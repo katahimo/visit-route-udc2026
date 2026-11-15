@@ -1,15 +1,17 @@
-# 訪問ルートAI デモ版
+# 訪問ルートAI × GTFS（アーバンデータチャレンジ2026 応募版）
 
-訪問型サービスの「だれを・どの順で」行かせるかを、ブラウザだけで試せるデモ。
+兵庫県などのバスの GTFS で、徒歩・待ち・乗換を含む移動時間を出し、車を使わないスタッフでも回れる訪問介護・看護・家事代行などの担当表を自動で作るアプリ。
+元は訪問型サービスの「だれを・どの順で」行かせるかを、ブラウザだけで試せるデモ（`katahimo/visit-route-demo`）。
 訪問を入れると担当を自動で組み、急な欠勤の振り直しと連絡文、問い合わせへの空き状況の答えまでを1つの画面で扱う。相性・スタッフの特性・顧客の希望は、項目と重み（0〜5）・必須で組み立てられる（エキスパート機能）。
 
 - データは**このブラウザの中だけ**に保存（localStorage）。サーバーへは送らない。実在の個人情報は入れない
-- 同梱のデータは架空（仙台市の公共施設を擬人化したスタッフ・訪問先）
+- 同梱のデータは架空（兵庫県豊岡市の公共施設を擬人化したスタッフ・訪問先）
+- 公共交通の移動時間は、GTFSデータリポジトリ（gtfs-data.jp）の GTFS-JP を端末に取り込み、端末の中で計算する。外に送るのは都道府県とフィードの ID だけで、利用者・スタッフの位置は送らない（ADR-0115）
 - 本体：`katahimo-dev/visit-route-poc`（Firebase 版 PoC）
 
 設計：[docs/prd.md](docs/prd.md)／[docs/design.md](docs/design.md)／[docs/adr/](docs/adr/)。AI エージェント向けのルールは [AGENTS.md](AGENTS.md)。
 
-公開先：https://staff-assign-demo.katahimo.com/ （Cloudflare Workers の静的アセット。ADR-0071）。main に push すると GitHub Actions がテスト→ビルド→公開
+公開先：Cloudflare Workers（Worker 名 `visit-route-udc2026`。独自ドメインなし。ADR-0071）。main に push すると GitHub Actions がテスト→ビルド→公開（リポジトリに `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID` が要る）
 
 ## 使い方（デモ）
 
