@@ -228,6 +228,8 @@ export async function importWorkbook(buf: ArrayBuffer, base: DemoData): Promise<
     reassigns: base.reassigns,
     // 道路の所要の表はシートに無い。位置で引くので、位置の変わらない地点はそのまま使える（ADR-0101）
     ...(base.roads ? { roads: base.roads } : {}),
+    // 公共交通の所要の表も同じ（位置で引く）
+    ...(base.transit ? { transit: base.transit } : {}),
     presets: preset.presets,
     scorePresetId: preset.scorePresetId,
   };

@@ -11,6 +11,7 @@ import { visitsOn } from '../patterns';
 import { conditionText, matches } from './conditions';
 import { roadModelOf } from './roads';
 import { EPS, fitStart } from './timing';
+import { transitModelOf } from './transit';
 import { travelMatrices, UNPLACED_TRAVEL_MIN } from './travel';
 
 const INF = Number.POSITIVE_INFINITY;
@@ -99,6 +100,7 @@ export type CompileInput = Pick<
   | 'patterns'
   | 'clientLeaves'
   | 'roads'
+  | 'transit'
 >;
 
 /** 訪問の種類の必要条件の理由の ruleId（条件 rules の ID ではない。ADR-0012） */
@@ -485,7 +487,9 @@ export function compile(data: CompileInput, date: string, pins?: Record<string, 
   ];
   // 道路の所要の表（ADR-0101）：取ってあれば車の区間に使う
   const road = roadModelOf(data.roads, data.org.roadTravel);
-  const { travel, meters } = travelMatrices(places, fixed, keys, staffDocs, road, data.org.lineTravel);
+  // 公共交通の所要の表（GTFS の時刻表）：作ってあれば公共交通の区間に使う
+  const transit = transitModelOf(data.transit);
+  const { travel, meters } = travelMatrices(places, fixed, keys, staffDocs, road, transit, data.org.lineTravel);
 
   // --- 可否・割当費用・理由 ---
   const working = new Set(staff.filter((s) => s.slots.length > 0).map((s) => s.id));

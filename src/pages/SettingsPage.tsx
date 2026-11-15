@@ -19,6 +19,7 @@ import {
 import { useDemoData } from '../store';
 import '../components/features.css';
 import { SettingsTabs } from '../components/SettingsTabs';
+import { TransitTableCard } from '../components/TransitTableCard';
 import { FeatureSwitchesCard } from './featureRows';
 import { MailScheduleSettingsCard } from './mailScheduleSettings';
 import { RoadTravelSettingsCard } from './roadTravelSettings';
@@ -121,6 +122,9 @@ export default function SettingsPage() {
 
       {/* 移動時間の見積もり方（PRD D436。ADR-0101）：車道の道のりは押したときだけ OSRM から取る */}
       <RoadTravelSettingsCard />
+
+      {/* 公共交通の時刻表（PRD D451。ADR-0115）：押したときだけ GTFSデータリポジトリから取り込み、端末の中で計算する */}
+      <TransitTableCard />
 
       {/* メールの予約送信（PRD D366。ADR-0069） */}
       <MailScheduleSettingsCard />

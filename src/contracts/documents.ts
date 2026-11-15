@@ -199,6 +199,60 @@ export const roadTableSchema = z.object({
 });
 export type RoadTable = z.infer<typeof roadTableSchema>;
 
+/** 公共交通の所要の表に入れる地点の上限（道路の表と同じ） */
+export const TRANSIT_POINTS_MAX = ROAD_POINTS_MAX;
+/** 地点ごとに残す行き先の数（公共交通の所要の近い順。遠い組は直線距離から見積もる。道路の表と同じ考え方） */
+export const TRANSIT_NEAR_K = ROAD_NEAR_K;
+/** 表に入れるフィードの数の上限 */
+export const TRANSIT_FEEDS_MAX = 100;
+/** 代表の時間帯の既定（この間の10分おきの出発の所要を平均する） */
+export const TRANSIT_FROM_DEFAULT = '09:00';
+export const TRANSIT_TO_DEFAULT = '17:00';
+
+/**
+ * 公共交通の所要の表に使った GTFS フィードの出典（GTFSデータリポジトリ gtfs-data.jp の1件）。
+ * 画面に出典とライセンスを出すために持つ（CC BY などの表示の義務）
+ */
+export const transitFeedSchema = z.object({
+  /** 組織 ID（gtfs-data.jp の organization_id） */
+  orgId: z.string().min(1).max(100),
+  /** フィード ID（gtfs-data.jp の feed_id） */
+  feedId: z.string().min(1).max(100),
+  orgName: z.string().max(200),
+  feedName: z.string().max(200),
+  /** ライセンスの名前（例 CC BY 4.0） */
+  license: z.string().max(200),
+  licenseUrl: z.string().max(500).optional(),
+  /** フィードの版（feed_info.txt の feed_version。無ければ無し） */
+  feedVersion: z.string().max(200).optional(),
+  /** 最終公開日（gtfs-data.jp の last_published_at。YYYY-MM-DD） */
+  publishedAt: dateSchema.optional(),
+});
+export type TransitFeed = z.infer<typeof transitFeedSchema>;
+
+/**
+ * 公共交通の所要の表：GTFS（GTFSデータリポジトリの時刻表）から押したときに作った、地点どうしの所要（秒）。
+ * 代表日 date の from〜to の10分おきの出発ごとに「着く時刻 − 出発時刻」（待ち・歩きを含む）を出し、その平均を所要とする
+ * （全部歩くほうが早い出発は歩きの所要）。地点ごとに所要の近い順に TRANSIT_NEAR_K 件だけ残す。
+ * near[i][k] は行き先の地点の番号、seconds[i][k] は points[i] → points[near[i][k]]。地点は緯度・経度（小数5桁）で重複なし。
+ * 道のり（m）は持たない（交通費は直線距離からの見積もりのまま）
+ */
+export const transitTableSchema = z.object({
+  /** 作った時刻（ms） */
+  at: z.number(),
+  /** 代表日（この日に走る便で計算した） */
+  date: dateSchema,
+  /** 代表の時間帯（出発の最初と最後） */
+  from: hhmmSchema,
+  to: hhmmSchema,
+  /** 使ったフィードの出典 */
+  feeds: z.array(transitFeedSchema).max(TRANSIT_FEEDS_MAX),
+  points: z.array(latLngSchema).max(TRANSIT_POINTS_MAX),
+  near: z.array(z.array(z.number().int().min(0)).max(TRANSIT_NEAR_K)),
+  seconds: z.array(z.array(z.number().min(0)).max(TRANSIT_NEAR_K)),
+});
+export type TransitTable = z.infer<typeof transitTableSchema>;
+
 export const orgSchema = z.object({
   name: z.string().min(1).max(100),
   industry: z.enum(INDUSTRIES),

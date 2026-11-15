@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import type { TransitTable } from '../contracts/documents';
+import { PREFECTURES, transitFeedText, transitProgressText, transitStatusText } from './transitView';
+
+const feed = { orgId: 'toyookacity', feedId: 'kobus', orgName: '豊岡市', feedName: 'コバス', license: 'CC BY 2.1 JP' };
+const table: TransitTable = {
+  at: 0,
+  date: '2026-11-18',
+  from: '09:00',
+  to: '17:00',
+  feeds: [feed],
+  points: [
+    { lat: 35.5439, lng: 134.8202 },
+    { lat: 35.5466, lng: 134.8143 },
+  ],
+  near: [[1], [0]],
+  seconds: [[600], [600]],
+};
+
+describe('transitView（PRD D451）', () => {
+  it('都道府県は47で、兵庫は28', () => {
+    expect(PREFECTURES).toHaveLength(47);
+    expect(PREFECTURES.find((p) => p.code === 28)?.name).toBe('兵庫県');
+  });
+  it('作っていないときは直線距離からの見積もりと出す', () => {
+    expect(transitStatusText(undefined, [], () => '')).toContain('作っていません');
+  });
+  it('作ったときは地点数・時刻表の数・代表日・時間帯を出し、表に無い地点を数える', () => {
+    const text = transitStatusText(table, [...table.points, { lat: 35.6, lng: 134.8 }], () => '11/15 10:00');
+    expect(text).toContain('2地点・時刻表1件で作りました（11/15 10:00）');
+    expect(text).toContain('11月18日（水）の 09:00〜17:00');
+    expect(text).toContain('表に無い地点が1あります');
+  });
+  it('進み具合の文', () => {
+    expect(transitProgressText({ phase: 'list', done: 0, total: 1 })).toBe('時刻表の一覧を取っています');
+    expect(transitProgressText({ phase: 'feeds', done: 3, total: 36 })).toBe('時刻表を取っています（3/36）');
+    expect(transitProgressText({ phase: 'compute', done: 0, total: 1 })).toBe('移動時間を計算しています');
+  });
+  it('出典の1行', () => {
+    expect(transitFeedText(feed)).toBe('豊岡市・コバス（CC BY 2.1 JP）');
+  });
+});

@@ -16,7 +16,7 @@ PoC本体（`katahimo-dev/visit-route-poc`）の管理者画面（予定・担�
 ## 2. やらないこと
 
 - ログイン・サーバー保存・事業所の分離・同時編集
-- 外部送信は地図タイルと、ボタンを押したときの郵便番号・住所の検索（ADR-0016）と、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。ADR-0069）と、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。ADR-0101）だけ。メールはほかは `mailto:` で端末のアプリを開くだけ（送信サービス・送った記録・HTML メールなし。ADR-0017）。道順は Maps URLs のリンクだけ（経路・時間を取らず、キーの要る API は使わない。ADR-0018）。画面への意見は端末に溜め、押した人が共有の画面・メールで送る（アプリは送らない。ADR-0114）
+- 外部送信は地図タイルと、ボタンを押したときの郵便番号・住所の検索（ADR-0016）と、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。ADR-0069）と、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。ADR-0101）と、押したときの公共交通の時刻表の取得（都道府県の番号とフィードの ID だけを GTFSデータリポジトリへ。所要は端末の中で計算する。ADR-0115）だけ。メールはほかは `mailto:` で端末のアプリを開くだけ（送信サービス・送った記録・HTML メールなし。ADR-0017）。道順は Maps URLs のリンクだけ（経路・時間を取らず、キーの要る API は使わない。ADR-0018）。画面への意見は端末に溜め、押した人が共有の画面・メールで送る（アプリは送らない。ADR-0114）
 - Firebase・Cloud Functions・Python 最適化・Google Maps Platform・自前の経路のサーバー。移動時間は直線距離からの概算（`estimateLeg`）と、押したときに取った車の道路の所要（ADR-0101）だけ。渋滞・時間帯で変わる移動時間
 - スタッフの記録・位置・ジオフェンス・勤怠・CSV・通知・PWA のオフライン対応、相性の学習
 - 勤務シフトの自動作成、日をまたいだ最適化（範囲の AI で組むは1日ずつ。ADR-0012）、定期パターンの日付指定・祝日（ADR-0013）
@@ -133,13 +133,16 @@ flowchart LR
   store -->|この端末の接続の設定・預けた記録（DemoData と別のキー）| mailSchedule
   roadTable["lib/roadTable（道路の所要の表を取る。ADR-0101）"]
   pages -->|押したときだけ地点の緯度・経度を送って表を取らせる（components/RoadTravelChoice。管理者設定・登録の案内の③）| roadTable
+  transitTable["lib/transitTable（公共交通の所要の表を作る。計算は transit/。ADR-0115）"]
+  pages -->|押したときだけ都道府県の番号を渡して表を作らせる（components/TransitTableCard。管理者設定）| transitTable
   roadTable -->|GET（Table API）| osrm["OSRM の公開サーバー（OpenStreetMap の道路・車）"]
+  transitTable -->|GET（フィード一覧・GTFS の zip）| gtfsRepo["GTFSデータリポジトリ（gtfs-data.jp）"]
   matching -->|表を引いて車の区間の移動を補正する（matching/roads）| domain
   mailSchedule -->|POST（text/plain の JSON）| gas["事業所の Google Apps Script（gas/Code.gs。シートに預け、5分ごとに送る）"]
 ```
 
 - 矢印は「読む・呼ぶ」。データを書き換えるのは store だけ
-- 外部の検索（`lib/geocode`）と予約送信（`lib/mailSchedule` の `postMailSchedule`）と道路の所要の取得（`lib/roadTable` の `fetchRoadTable`）を呼ぶのは画面だけ（ADR-0016・ADR-0069・ADR-0101）。`lib/mail`・`lib/mailto`・`lib/mapsLink` は URL の文字を作る純粋関数で通信しない
+- 外部の検索（`lib/geocode`）と予約送信（`lib/mailSchedule` の `postMailSchedule`）と道路の所要の取得（`lib/roadTable` の `fetchRoadTable`）と公共交通の時刻表の取得（`lib/transitTable` の `fetchTransitTable`）を呼ぶのは画面だけ（ADR-0016・ADR-0069・ADR-0101・ADR-0115）。`lib/mail`・`lib/mailto`・`lib/mapsLink` は URL の文字を作る純粋関数で通信しない
 - solver と evaluate は同じ費用表を使い、AI の提案と今の担当を**同じ物差し**で採点する
 
 ## 4. コンポーネントと責務
@@ -546,8 +549,8 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | 画面・最適化ワーカー | Cloudflare Workers（静的アセット配信） | 1 | 無料・push で即公開・サーバーなし・非公開リポジトリで可 |
 | ビルド | GitHub Actions（ubuntu-latest, Node 22） | push ごと | テストを通ったものだけ公開 |
 
-- 秘密情報の置き場所：なし（キー不要の地理院タイル・郵便番号検索・国土地理院の住所検索・OSRM の公開サーバーのみ。ビルド時の環境変数も使わない）
-- Content-Security-Policy は置いていない（置くときは `connect-src` に `https://zipcloud.ibsnet.co.jp https://msearch.gsi.go.jp https://router.project-osrm.org`、`script-src` に `https://zipcloud.ibsnet.co.jp`（JSONP）を足す）
+- 秘密情報の置き場所：なし（キー不要の地理院タイル・郵便番号検索・国土地理院の住所検索・OSRM の公開サーバー・GTFSデータリポジトリのみ。ビルド時の環境変数も使わない）
+- Content-Security-Policy は置いていない（置くときは `connect-src` に `https://zipcloud.ibsnet.co.jp https://msearch.gsi.go.jp https://router.project-osrm.org https://api.gtfs-data.jp https://*.s3.amazonaws.com`、`script-src` に `https://zipcloud.ibsnet.co.jp`（JSONP）を足す）
 - バックアップ・停止の許容：データは利用者のブラウザだけ。消えても「初期状態に戻す」で再開できる。大事な設定は JSON に書き出す
 - 費用の目安：0円
 
