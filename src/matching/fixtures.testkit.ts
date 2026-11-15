@@ -122,7 +122,7 @@ export function makeData(over: Partial<DemoData> = {}): DemoData {
   };
 }
 
-/** 乱数で作る仙台あたりのデータ（nStaff 人・nVisits 件）。同じ seed なら同じ */
+/** 乱数で作る座標は仙台あたりのデータ（nStaff 人・nVisits 件）。同じ seed なら同じ */
 export function randomData(nStaff: number, nVisits: number, seed: number, rules: Rule[] = []): DemoData {
   let a = seed >>> 0;
   const rand = () => {

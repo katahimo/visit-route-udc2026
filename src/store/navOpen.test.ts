@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEY } from '../contracts/data';
-import { columnsOpenKey, createNavOpenMemory, detailsOpenKey, NAV_OPEN_KEY } from './navOpen';
+import { columnsOpenKey, createNavOpenMemory, detailsOpenKey, LEGACY_NAV_OPEN_KEY, NAV_OPEN_KEY } from './navOpen';
 
 const fake = (init: Record<string, string> = {}) => {
   const m = new Map<string, string>(Object.entries(init));
@@ -10,6 +10,9 @@ const fake = (init: Record<string, string> = {}) => {
       getItem: (k: string) => m.get(k) ?? null,
       setItem: (k: string, v: string) => {
         m.set(k, v);
+      },
+      removeItem: (k: string) => {
+        m.delete(k);
       },
     },
   };
@@ -100,5 +103,28 @@ describe('columnsOpenKey（一覧の「くわしい列」の鍵）', () => {
     const again = createNavOpenMemory(() => ls).read();
     expect(again[columnsOpenKey('staff')]).toBe(true);
     expect(again[columnsOpenKey('clients')]).toBeUndefined();
+  });
+});
+
+describe('旧いキーからの引き継ぎ', () => {
+  it('新しいキーが無く旧いキーがあれば、旧い値を読んで新しいキーに書き、旧いキーを消す', () => {
+    const { m, ls } = fake({ [LEGACY_NAV_OPEN_KEY]: '{"month":true}' });
+    const nav = createNavOpenMemory(() => ls);
+    expect(nav.read()).toEqual({ month: true });
+    expect(m.get(NAV_OPEN_KEY)).toBe('{"month":true}');
+    expect(m.has(LEGACY_NAV_OPEN_KEY)).toBe(false);
+  });
+  it('新しいキーがあれば旧いキーには触らない', () => {
+    const { m, ls } = fake({ [NAV_OPEN_KEY]: '{}', [LEGACY_NAV_OPEN_KEY]: '{"month":true}' });
+    const x = createNavOpenMemory(() => ls);
+    x.read();
+    expect(m.get(NAV_OPEN_KEY)).toBe('{}');
+    expect(m.has(LEGACY_NAV_OPEN_KEY)).toBe(true);
+  });
+  it('どちらも無ければ何も書かない', () => {
+    const { m, ls } = fake();
+    const nav = createNavOpenMemory(() => ls);
+    nav.read();
+    expect(m.size).toBe(0);
   });
 });

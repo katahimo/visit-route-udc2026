@@ -25,7 +25,7 @@ describe('prefixOf', () => {
 describe('storage イベントのキー（普段の領域）', () => {
   it('接頭辞付きは無視し、ふつうのキーと null でないものは自分のもの', () => {
     expect(isOwnStorageKey('vrdemo:space:slides:x')).toBe(false);
-    expect(isOwnStorageKey('visit-route-demo:data')).toBe(true);
+    expect(isOwnStorageKey('vrdemo:data')).toBe(true);
     expect(isOwnStorageKey(null)).toBe(false);
     expect(ownKeyOf('abc')).toBe('abc');
   });

@@ -81,7 +81,7 @@ export function splitLatLng(text: string): { lat: string; lng: string } {
   return m ? { lat: m[1] ?? '', lng: m[2] ?? '' } : { lat: '', lng: '' };
 }
 
-/** 住所の先頭の郵便番号（「〒984-0802 仙台市…」「982-0037 仙台市…」）を分ける。無ければ郵便番号は空 */
+/** 住所の先頭の郵便番号（「〒668-8666 豊岡市…」「668-0025 豊岡市…」）を分ける。無ければ郵便番号は空 */
 export function splitPostal(address: string): { postal: string; address: string } {
   const m = /^〒?\s*(\d{3}[-－‐ー]?\d{4})\s*(.*)$/.exec(address.trim());
   const postal = m ? normalizePostalCode(m[1] ?? '') : null;

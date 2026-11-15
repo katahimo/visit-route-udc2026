@@ -10,7 +10,7 @@
 - メニューは見出しなしの1グループ。エキスパート機能（`expert`）切：予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ。入：〈スタッフ〉と設定のあいだに「組む」を足した6つ。左のメニュー・スマホの引き出しで同じ。下のタブは 切が 予定・空き状況・〈利用者さん〉・〈スタッフ〉、入が 予定・〈利用者さん〉・〈スタッフ〉・組む
 - 要対応は予定の上の要対応の帯、欠勤・キャンセルは予定の操作の行（その他 ▾）から開く。担当を組む（`/arrange`）は切ではメニューに出さず、日の予定などから開く
 - 子の項目を持つのは入の「組む」だけ：条件の重み・担当を組む。子は親の下の字下げした小さな行（`.nav-sub`・`.nav-child`）。親の行の右の ▾（`button.nav-toggle`・data-testid `nav-toggle`・`aria-expanded`・`aria-controls`＝`nav-sub-<key>`・名前「◯の項目を畳む／開く」）で畳める。設定は子を持たず、押すと最後に開いたタブ
-- 畳み：既定は `NAV_OPEN_DEFAULT`＝組むを開く。開け閉めは localStorage の `visit-route-demo:nav-open`（`store/navOpen` の `navOpenMemory`。`{ 親の key: boolean }` の JSON。読めなければ既定）。今の画面の親が畳んであれば、画面を移ったときに開く（自分で畳んだ開け閉めは、移るまで変えない）
+- 畳み：既定は `NAV_OPEN_DEFAULT`＝組むを開く。開け閉めは localStorage の `vrdemo:nav-open`（旧いキー `visit-route-demo:nav-open` は引き継いで消す。`store/navOpen` の `navOpenMemory`。`{ 親の key: boolean }` の JSON。読めなければ既定）。今の画面の親が畳んであれば、画面を移ったときに開く（自分で畳んだ開け閉めは、移るまで変えない）
 - 今の画面の印（`aria-current="page"`・`.active`）：親が開いていれば子に、畳んでいれば親に付ける。子のどれにも当たらなければ親。親の行は子が今の画面のとき太字だけ（`.has-current`）
 - 件数の印は「組む」の1つだけ（`span.nav-badge`・data-testid `nav-badge`・見える文字と `.sr-only` の読み上げ。`arrangeBadge`）：「N日」（組む月の担当なしの訪問がある日の数。0なら出さない）。親の行に付くので畳んでも見える。数えるのは `lib/scheduleMode` の `menuBadges`
 - 広い画面の左のメニュー（`.side-nav`）：項目（`.nav-link`）は `min-height: 34px`（上下 5px・行の高さ 1.4）、グループの間 10px、メニューの上下 14px・16px。1440×900 で最後の項目（設定）まで巻かずに見える。タッチできる端末（`any-pointer: coarse`）では `.nav-link` を `min-height: 44px`、［月｜週｜日］のタブ（見た目 36px）は `::before` で上下 4px 広げて 44px

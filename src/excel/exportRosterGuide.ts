@@ -43,13 +43,13 @@ const doc = (what: string, example: string, blank: string): ColDoc => ({ what, e
  */
 const newBlank = (value: string): string => `新しい人で空なら${value}`;
 
-/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は仙台市の公共施設 */
+/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は豊岡市（兵庫県）の公共施設の公開住所 */
 type Sample = Record<string, CellIn>;
 
 const PLACES = [
-  { address: '仙台市青葉区国分町3丁目7-1', postal: '9808671' },
-  { address: '仙台市青葉区春日町2-1', postal: '9800821' },
-  { address: '仙台市青葉区上杉1丁目5-1', postal: '9808701' },
+  { address: '豊岡市中央町2-4', postal: '6688666' },
+  { address: '豊岡市立野町20-34', postal: '6680025' },
+  { address: '豊岡市山王町7-51', postal: '6680044' },
 ];
 
 function staffDocs(data: DemoData): [string, ColDoc][] {

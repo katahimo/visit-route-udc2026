@@ -1,12 +1,15 @@
 // メニューの畳める項目の開け閉め（PRD D401）を覚える。この端末に残す（左のメニューと引き出しで1つ）。
 // DemoData とは別のキー（データの版・書き出し・読み込み・初期状態に戻すに入れない）。
 // localStorage を触るのは store の中だけ（AGENTS.md）。使えないブラウザでも、開いている間は覚える
+import { migrateLegacyKey } from './legacyKey';
 import { appLocalStorage } from './storageSpace';
 
 /** localStorage のキー（DemoData の STORAGE_KEY とは別） */
-export const NAV_OPEN_KEY = 'visit-route-demo:nav-open';
+export const NAV_OPEN_KEY = 'vrdemo:nav-open';
+/** 旧いキー（visit-route-demo の名前。新しいキーが無いとき読んで引き継ぐ） */
+export const LEGACY_NAV_OPEN_KEY = 'visit-route-demo:nav-open';
 
-type KeyStore = Pick<Storage, 'getItem' | 'setItem'>;
+type KeyStore = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
 /** 項目のキー → 開いているか */
 export type NavOpen = Record<string, boolean>;
 
@@ -21,6 +24,7 @@ export function createNavOpenMemory(getStorage: () => KeyStore | null) {
   const read = (): NavOpen => {
     let raw: string | null = null;
     try {
+      migrateLegacyKey(getStorage(), LEGACY_NAV_OPEN_KEY, NAV_OPEN_KEY);
       raw = getStorage()?.getItem(NAV_OPEN_KEY) ?? null;
     } catch {
       return cache.value;
