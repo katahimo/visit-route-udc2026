@@ -77,6 +77,26 @@ describe('parseGtfs・readGtfsZip', () => {
     ]);
   });
 
+  it('デマンド型（pickup_type・drop_off_type が 2 電話予約・3 運転手に伝える）の停車は乗れない・降りられない。0・空は乗り降りできる', () => {
+    const f = parseGtfs(
+      new Map(
+        Object.entries({
+          'stops.txt': 'stop_id,stop_name,stop_lat,stop_lon\na,a,35,135\nb,b,35.01,135\nc,c,35.02,135\nd,d,35.03,135\n',
+          'trips.txt': 'route_id,service_id,trip_id\nR,WK,T\n',
+          'stop_times.txt':
+            'trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nT,09:00:00,09:00:00,a,1,2,2\nT,09:05:00,09:05:00,b,2,3,3\nT,09:10:00,09:10:00,c,3,,\nT,09:15:00,09:15:00,d,4,0,0\n',
+          'calendar_dates.txt': 'service_id,date,exception_type\nWK,20261118,1\n',
+        }),
+      ),
+    );
+    expect(f.trips[0]!.times.map((x) => [x.board, x.alight])).toEqual([
+      [false, false],
+      [false, false],
+      [true, true],
+      [true, true],
+    ]);
+  });
+
   it('要るファイルが無ければ GtfsError', () => {
     const files = gtfsFiles(STOPS, []);
     const without = (name: string) => new Map(Object.entries(files).filter(([n]) => n !== name));

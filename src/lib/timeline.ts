@@ -2,7 +2,7 @@
 // 分 → px、列の背景（稼働時間帯の外・欠勤）、移動・待ちの区間、ドラッグ中の影の可否。データは書き換えない
 import type { ClientPlace } from '../contracts/documents';
 import type { Problem, StopTiming } from '../contracts/problem';
-import { bestInsertion, scheduleRoute } from '../matching';
+import { bestInsertion, scheduleRoute, travelOf } from '../matching';
 import { hasLocation, own } from './common';
 import { DAY_END, DAY_START, type Span } from './spans';
 
@@ -177,9 +177,12 @@ export function markLegs(
  */
 export function withLegMeters(legs: LegSpan[], problem: Problem | null, staffId: string, order: string[]): LegSpan[] {
   if (!problem) return legs;
-  const home = problem.staff.find((s) => s.id === staffId)?.point;
+  const si = problem.staff.findIndex((s) => s.id === staffId);
+  const home = problem.staff[si]?.point;
   const pointOf = new Map(problem.visits.map((v) => [v.id, v.point]));
   if (home === undefined) return legs;
+  // その人の手段の行列の距離（ADR-0116）
+  const meters = travelOf(problem, si).meters;
   const last = order.length > 0 ? pointOf.get(order[order.length - 1]!) : undefined;
   return legs.map((leg) => {
     if (leg.kind === 'wait') return leg;
@@ -188,7 +191,7 @@ export function withLegMeters(legs: LegSpan[], problem: Problem | null, staffId:
     const prev = k > 0 ? pointOf.get(order[k - 1]!) : undefined;
     const [from, to] = leg.kind === 'fromHome' ? [home, here] : leg.kind === 'drive' ? [prev, here] : [last, home];
     if (from === undefined || to === undefined) return leg;
-    return { ...leg, meters: problem.meters[from]?.[to] ?? 0 };
+    return { ...leg, meters: meters[from]?.[to] ?? 0 };
   });
 }
 

@@ -250,7 +250,7 @@ flowchart LR
 ### matching（項目・条件 → 費用表）
 - 責務：項目・特性・必要条件・希望・相性・条件を、solver が読む**問題（`Problem`）**に変換する。①可否 ②割当費用（§5「費用の物差し」）③負担の均等の目安 ④移動・待ちの行列と係数。訪問×スタッフごとの**理由**も返す
 - 持つデータ（持ち主）：なし
-- 提供するAPI：`compile(data: CompileInput, date, pins?)`（問題に入る〈スタッフ〉は利用中の人。`pins` の訪問はその担当だけ可＝理由 `pin`「ピン（手直し）」）、`matches(cond, item, value, date)`（開始年の項目は date の年までの年数で比べる）・`yearsSince(startYear, date)`・`conditionText`・`scheduleRoute`（時刻の唯一の実装）・`routeCost`・`balancePoints`・`balanceOff`・`totalPoints`・`dropPointsOf`・`fitStart`・`naiveSeqs`、`bestInsertion(problem, routes, visitId, staffId)`（strict で最も安い位置、無ければ開始の順に lenient で入れて違反として見せる）
+- 提供するAPI：`compile(data: CompileInput, date, pins?)`（問題に入る〈スタッフ〉は利用中の人。`pins` の訪問はその担当だけ可＝理由 `pin`「ピン（手直し）」）、`matches(cond, item, value, date)`（開始年の項目は date の年までの年数で比べる）・`yearsSince(startYear, date)`・`conditionText`・`scheduleRoute`（時刻の唯一の実装）・`routeCost`・`travelOf`（人の移動の行列。ADR-0116）・`blockedLegs`・`balancePoints`・`balanceOff`・`totalPoints`・`dropPointsOf`・`fitStart`・`naiveSeqs`、`bestInsertion(problem, routes, visitId, staffId)`（strict で最も安い位置、無ければ開始の順に lenient で入れて違反として見せる）
 - 可否で外す原因（`points` は Infinity）：
   - 必須の条件、相性 ×（重み・必須によらない）
   - 稼働時間帯（`slot`）：欠勤は差し引き、文は `ABSENT_ALL_DAY`「欠勤（終日）」・`ABSENT_NO_HOURS`「欠勤で稼働時間がない」・`ABSENCE_OVERLAP`「欠勤の時間と重なる」。最終勤務日の後は `AFTER_LAST_DAY`「最終勤務日の後」
@@ -258,8 +258,8 @@ flowchart LR
   - 担当を限る（`allowedStaff`）：`allowedStaffIds` のうち問題にいる人が1人以上いればその人たちだけ可。理由「担当を限る：山田、佐藤 ✗／✓」（問題にいる限った人を並べた順）
   - 種類と担当を限るは常に必須で、条件の重み・プリセット・達成の件数に関係しない
 - 期間つきの訪問先（住所2。ADR-0105）：その日の訪問先は `domain/place2` の `placeOn`・`clientOn` だけで決める（`Client.place2` の期間内なら住所2、ほかは `place`）。`compile` は〈利用者さん〉をその日の訪問先に置き換えてから移動の行列・遠方の印を作る。日の画面（`useDayModel`）・日のメール・訪問の詳細と道順も同じ置き換えを使い、置き換えた〈利用者さん〉でデータを書き換えない
-- 移動の行列（`matching/travel` の `travelMatrices`）：〈利用者さん〉に移動時間（片道・分。`place.travelMinutes`）があれば、その地点への・からの移動はその分数（両側にあれば長いほう）・0 m（ADR-0096）。それ以外で位置が未登録の地点への移動は `UNPLACED_TRAVEL_MIN`（30分）・0 m とみる（ADR-0093。移動時間がある〈利用者さん〉には `noPlace` の点を足さない）。地点の鍵（訪問は `'c:'+clientId`、自宅は `'s:'+staffId`）が同じ地点どうしは位置が無くても 0 分（同じ〈利用者さん〉の続けた訪問を同じ担当が持てる）。車の区間で道路の所要の表（`DemoData.roads`。地点ごとに近い順 50 件。`matching/roads` の `roadModelOf` が緯度・経度の小数5桁で引き、索引は表ごとに1回だけ作る）に組があれば、移動＝`org.roadTravel.parkMinutes` ＋ `trafficFactor` × 所要（分）・距離＝道のり（ADR-0101）。無ければ `estimateLeg`（直線距離 × `org.lineTravel.detourFactor` ÷ 車は `driveKmh`・ほかは決まった速さ）
-- 遠方（出張。ADR-0096）：`place.farTrip` の〈利用者さん〉の訪問は `ProblemVisit.solo`。`scheduleRoute`（strict）・`routeCost` は遠方の訪問とほかの〈利用者さん〉の訪問が同じ列なら不可（`soloBroken`）、列の最初の遠方の訪問は家を出る時刻を勤務の開始に縛らない。可否（`allowed`）には入れない。理由のキー・文（`FAR_TRIP_RULE_ID`「遠方（出張）の日はほかの訪問を入れません」・`TRAVEL_TOO_FAR_RULE_ID`「移動が間に合わない（片道 約N分）」）は `matching/travel` に置き、evaluate の explain（担当なしの理由）と採点（守れない条件）が使う。見分けと案内は `lib/travelReasons`
+- 移動の行列（`matching/travel` の `travelMatrices`）：〈利用者さん〉に移動時間（片道・分。`place.travelMinutes`）があれば、その地点への・からの移動はその分数（両側にあれば長いほう）・0 m（ADR-0096）。それ以外で位置が未登録の地点への移動は `UNPLACED_TRAVEL_MIN`（30分）・0 m とみる（ADR-0093。移動時間がある〈利用者さん〉には `noPlace` の点を足さない）。地点の鍵（訪問は `'c:'+clientId`、自宅は `'s:'+staffId`）が同じ地点どうしは位置が無くても 0 分（同じ〈利用者さん〉の続けた訪問を同じ担当が持てる）。車の区間で道路の所要の表（`DemoData.roads`。地点ごとに近い順 50 件。`matching/roads` の `roadModelOf` が緯度・経度の小数5桁で引き、索引は表ごとに1回だけ作る）に組があれば、移動＝`org.roadTravel.parkMinutes` ＋ `trafficFactor` × 所要（分）・距離＝道のり（ADR-0101）。無ければ `estimateLeg`（直線距離 × `org.lineTravel.detourFactor` ÷ 車は `driveKmh`・ほかは決まった速さ）。公共交通の区間は公共交通の所要の表（`DemoData.transit`。ADR-0115）に組があればその所要、表で「バスで行けない」組はその人のバスで行けないときの手段（自転車＝直線距離からの見積もり、車＝車の区間、なし＝つながない組 `TravelMatrix.blocked`。ADR-0116）。行列は手段の組（移動手段と、公共交通ならバスで行けないときの手段）ごとに1つ作り（`Problem.travels`・`ProblemStaff.travel`。同じ組の人は共有）、自宅が絡む区間も訪問先どうしの区間も、その行列の人の手段で計る。行列・距離を引くのは `travelOf(problem, staff)` だけ。点数の下限（`normalize`）は担当できる人の行列の最小
+- 遠方（出張。ADR-0096）：`place.farTrip` の〈利用者さん〉の訪問は `ProblemVisit.solo`。`scheduleRoute`（strict）・`routeCost` は遠方の訪問とほかの〈利用者さん〉の訪問が同じ列なら不可（`soloBroken`）、列の最初の遠方の訪問は家を出る時刻を勤務の開始に縛らない。可否（`allowed`）には入れない。理由のキー・文（`FAR_TRIP_RULE_ID`「遠方（出張）の日はほかの訪問を入れません」・`TRAVEL_TOO_FAR_RULE_ID`「移動が間に合わない（片道 約N分）」）は `matching/travel` に置き、evaluate の explain（担当なしの理由）と採点（守れない条件）が使う。つながない組（バスで行けない。ADR-0116）を含む列も `scheduleRoute`（strict）・`routeCost` で不可（可否には入れない）。担当なしの理由 `NO_TRANSIT_RULE_ID`「バスで行けない」は、どの位置に入れても来る・出る区間がつながらないとき（`staffCause`）。手で入れた担当は守れない条件。見分けと案内は `lib/travelReasons`
 - 問題に入れない訪問：取り消し、休み（`leaveOn`）の〈利用者さん〉の訪問。AI で組む（担当を組む・比較）・空き状況・振り直しはどれも compile を通る
 - いつもの担当（`continuity`）：訪問の `pattern` の繰り返しの `usualStaffId`（単発の訪問は無し）
 - 機能の入り切り：`compat` が切なら相性（値・条件・×）を、`allowedStaff` が切なら `allowedStaffIds` を読まない。切ったときの問題はデータが空のときと同じ。休み・欠勤・希望休・最終勤務日・繰り返しは常に読む
@@ -273,6 +273,7 @@ flowchart LR
   - [ ] 欠勤・種類・担当を限る・休み・最終勤務日の可否と理由が上のとおり。それが無い問題は変わらない。限った人が休みの日は infeasible に原因（テスト）
   - [ ] `compat`・`allowedStaff` を切った問題、stay の減点が上のとおり（テスト）
   - [ ] 移動時間（片道・分）の行列・遠方（出張）の列の不可と家を出る時刻・担当なしの理由（`travelTooFar`・`farTrip`）が上のとおり（テスト `matching/travel.test.ts`）
+  - [ ] 手段の組ごとの行列（同じ組の人は共有）・バスで行けない組の計り方（自転車・車・なし）・つながない組の不可と理由（`noTransit`）・印の無い古い表が上のとおり（テスト `matching/transitFallback.test.ts`）
 
 ### solver（最適化・Web Worker）
 - 責務：`Problem` を受け、時間の約束・稼働時間帯・可否を破らずに `移動分 + 待ち分×係数 + 割当費用 + 均等の費用 + 落とした訪問の点` を最小にする割当と順番を返す。焼きなまし。決定的な乱数（seed）と**反復回数**で止める（時刻で止めない。PRD D10）

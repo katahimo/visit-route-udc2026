@@ -5,6 +5,7 @@ import { type Condition, type Item, isStartYear } from '../contracts/rules';
 import { UNPLACED_POINTS } from './compile';
 import { client, DATE, ITEMS, makeData, randomData, rule, staff, visit } from './fixtures.testkit';
 import { compile, conditionText, matches, routeCost, scheduleRoute, yearsSince } from './index';
+import { travelOf } from './timing';
 import { UNPLACED_TRAVEL_MIN } from './travel';
 
 const [gender, license, years, pet] = ITEMS;
@@ -169,8 +170,8 @@ describe('compile：可否と割当費用', () => {
     expect(p.assignCost[1]![0]).toBeGreaterThanOrEqual(UNPLACED_POINTS);
     expect(p.visits[1]!.point).toBe(3);
     // 位置の無い訪問先への移動は、どこからでも見込みの分数
-    expect(p.travel[0]![p.staff.length + 1]).toBe(UNPLACED_TRAVEL_MIN);
-    expect(p.travel[p.staff.length + 1]![0]).toBe(UNPLACED_TRAVEL_MIN);
+    expect(travelOf(p, 0).minutes[0]![p.staff.length + 1]).toBe(UNPLACED_TRAVEL_MIN);
+    expect(travelOf(p, 0).minutes[p.staff.length + 1]![0]).toBe(UNPLACED_TRAVEL_MIN);
   });
   it('位置が未登録でも、同じ〈利用者さん〉の訪問どうしは移動0分、別の〈利用者さん〉なら見込みの分数（地点の鍵）', () => {
     const d = twoStaff();
@@ -183,9 +184,9 @@ describe('compile：可否と割当費用', () => {
     );
     const p = compile(d, DATE);
     const pt = (id: string) => p.visits.find((v) => v.id === id)!.point;
-    expect(p.travel[pt('v2')]![pt('v3')]).toBe(0);
-    expect(p.travel[pt('v3')]![pt('v2')]).toBe(0);
-    expect(p.travel[pt('v3')]![pt('v4')]).toBe(UNPLACED_TRAVEL_MIN);
+    expect(travelOf(p, 0).minutes[pt('v2')]![pt('v3')]).toBe(0);
+    expect(travelOf(p, 0).minutes[pt('v3')]![pt('v2')]).toBe(0);
+    expect(travelOf(p, 0).minutes[pt('v3')]![pt('v4')]).toBe(UNPLACED_TRAVEL_MIN);
     expect(UNPLACED_TRAVEL_MIN).toBe(30);
   });
   it('自宅の位置が未登録の担当も働く（訪問先の位置があれば組める。ADR-0093）', () => {
@@ -217,7 +218,7 @@ function timingProblem(slots: { start: number; end: number }[], visits: [number,
   const travel = Array.from({ length: P }, (_, i) => Array.from({ length: P }, (_, j) => (i === j ? 0 : 10)));
   return {
     date: DATE,
-    staff: [{ id: 's', name: 's', point: 0, slots }],
+    staff: [{ id: 's', name: 's', point: 0, slots, travel: 0 }],
     visits: visits.map(([earliest, latest, duration], i) => ({
       id: `v${i}`,
       clientId: `c${i}`,
@@ -226,8 +227,7 @@ function timingProblem(slots: { start: number; end: number }[], visits: [number,
       latest,
       duration,
     })),
-    travel,
-    meters: travel.map((r) => r.map((x) => x * 100)),
+    travels: [{ key: 'DRIVE', minutes: travel, meters: travel.map((r) => r.map((x) => x * 100)), blocked: null }],
     allowed: visits.map(() => [true]),
     assignCost: visits.map(() => [0]),
     reasons: visits.map(() => [[]]),

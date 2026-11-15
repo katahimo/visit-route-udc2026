@@ -1,5 +1,6 @@
 // 公共交通の所要の表（PRD D451。ADR-0115）のカードに出す文。純粋関数
 import type { LatLng, TransitTable } from '../contracts/documents';
+import { decodeMarks, hasMark } from '../transit/marks';
 import { roadMissingCount } from './roadTable';
 import type { TransitProgress } from './transitTable';
 
@@ -72,7 +73,20 @@ export function transitStatusText(
   const head =
     `${table.points.length}地点・時刻表${table.feeds.length}件で作りました（${at(table.at)}）。` +
     `${transitDateText(table.date)}の ${table.from}〜${table.to} に10分おきに出たときの平均（徒歩・待ち・乗換を含む）`;
-  return missing > 0 ? `${head}。表に無い地点が${missing}あります（作り直すと入ります）` : head;
+  const no = transitUnreachableCount(table);
+  const noText =
+    no > 0 ? `。バスで行けない組が${no}あります（その区間は人ごとのバスで行けないときの手段で計ります）` : '';
+  return missing > 0 ? `${head}${noText}。表に無い地点が${missing}あります（作り直すと入ります）` : `${head}${noText}`;
+}
+
+/** 表で「バスで行けない」と印を付けた組（向きのある組）の数（ADR-0116。印の無い古い表は 0） */
+export function transitUnreachableCount(table: TransitTable): number {
+  let n = 0;
+  for (const code of table.unreachable ?? []) {
+    const bits = decodeMarks(code);
+    for (let j = 0; j < table.points.length; j++) if (hasMark(bits, j)) n++;
+  }
+  return n;
 }
 
 /** 作っている途中の文 */

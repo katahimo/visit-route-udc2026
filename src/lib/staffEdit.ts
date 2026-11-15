@@ -11,7 +11,7 @@ import { staffIconError } from './staffMark';
 
 /** 節ごとに直す項目（基本情報・勤務時間のタブの節） */
 export const STAFF_SECTIONS = {
-  basic: ['name', 'icon', 'email', 'travelMode', 'active'],
+  basic: ['name', 'icon', 'email', 'travelMode', 'transitFallback', 'active'],
   lastDay: ['lastDay'],
   home: ['home'],
   traits: ['traits'],

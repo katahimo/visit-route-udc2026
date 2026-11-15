@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { TransitTable } from '../contracts/documents';
-import { PREFECTURES, transitFeedText, transitProgressText, transitStatusText } from './transitView';
+import { encodeMarks } from '../transit/marks';
+import {
+  PREFECTURES,
+  transitFeedText,
+  transitProgressText,
+  transitStatusText,
+  transitUnreachableCount,
+} from './transitView';
 
 const feed = { orgId: 'toyookacity', feedId: 'kobus', orgName: '豊岡市', feedName: 'コバス', license: 'CC BY 2.1 JP' };
 const table: TransitTable = {
@@ -30,6 +37,18 @@ describe('transitView（PRD D451）', () => {
     expect(text).toContain('2地点・時刻表1件で作りました（11/15 10:00）');
     expect(text).toContain('11月18日（水）の 09:00〜17:00');
     expect(text).toContain('表に無い地点が1あります');
+  });
+  it('バスで行けない組を数えて出す（印の無い古い表は出さない）', () => {
+    const marked = {
+      ...table,
+      near: [[], []],
+      seconds: [[], []],
+      unreachable: [encodeMarks([1], 2), encodeMarks([0], 2)],
+    };
+    expect(transitUnreachableCount(marked)).toBe(2);
+    expect(transitUnreachableCount(table)).toBe(0);
+    expect(transitStatusText(marked, marked.points, () => '')).toContain('バスで行けない組が2あります');
+    expect(transitStatusText(table, table.points, () => '')).not.toContain('バスで行けない');
   });
   it('進み具合の文', () => {
     expect(transitProgressText({ phase: 'list', done: 0, total: 1 })).toBe('時刻表の一覧を取っています');

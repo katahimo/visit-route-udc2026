@@ -8,7 +8,7 @@ import type { VacancyQuery } from '../contracts/vacancy';
 import { addDays, hhmmToMinutes, minutesToHhmm, weekday } from '../domain/time';
 import { baseOf } from '../lib/absences';
 import { writeRoutes } from '../lib/dayPlan';
-import { compile, naiveSeqs, scheduleRoute } from '../matching';
+import { compile, naiveSeqs, scheduleRoute, travelOf } from '../matching';
 import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testkit';
 import { placeVisit } from '../reassign';
 import { createDemoData } from '../seed';
@@ -297,7 +297,7 @@ describe('dayLoad', () => {
     expect(load[0]!.start).toBe(0);
     expect(load.at(-1)!.start).toBe(m('23:30'));
     const p = compile(d, MON1);
-    const travel = p.travel[p.staff[0]!.point]![p.visits[0]!.point]!;
+    const travel = travelOf(p, 0).minutes[p.staff[0]!.point]![p.visits[0]!.point]!;
     expect(travel).toBeGreaterThan(0);
     expect(travel).toBeLessThan(30);
     // 稼働時間外は働く人 0

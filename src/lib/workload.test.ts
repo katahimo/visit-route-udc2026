@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DemoData } from '../contracts/data';
 import { LINE_TRAVEL_DEFAULT, ROAD_TRAVEL_DEFAULT } from '../contracts/documents';
-import { compile } from '../matching';
+import { compile, travelOf } from '../matching';
 import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testkit';
 import { fareOf, hmText, isOverSpan, workDayOf, workloadTsv, workMonth, workStats, workTotals } from './workload';
 
@@ -54,7 +54,7 @@ describe('稼働の見込み（workStats）', () => {
     expect(x!.travel).toBeGreaterThan(0);
     expect(x!.home).toBeGreaterThan(0);
     // 距離は自宅→訪問…→自宅（行き帰りを含む）。交通費は距離×単価
-    const legs = p.meters;
+    const legs = travelOf(p, 0).meters;
     const at = (id: string) => p.visits.find((v) => v.id === id)!.point;
     const home = p.staff[0]!.point;
     const m = legs[home]![at('v1')]! + legs[at('v1')]![at('v2')]! + legs[at('v2')]![at('v3')]! + legs[at('v3')]![home]!;

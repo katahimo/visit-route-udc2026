@@ -62,9 +62,10 @@ export function hardLinks(v: Violation, clientId: string | undefined, terms: Ter
   const staffWords = [`${terms.staff}の必要条件`, `${terms.staff}の希望`, `${terms.staff}の自宅の緯度・経度`];
   const clientSide = staffWords.reduce((s, w) => s.split(w).join(''), label);
   const clientWords = ['必要条件：', '希望✗', '担当を限る', 'いつもの担当', `${terms.client}の緯度・経度`];
-  // 移動・遠方（出張）の理由（ADR-0096）は〈利用者さん〉の場所の節で直す
-  const travel = travelReasonOf({ label }, terms) !== null;
-  if (clientId && travel) add({ to: clientTravelHref(clientId), label: TRAVEL_LINK_LABEL });
+  // 移動・遠方（出張）の理由（ADR-0096）は〈利用者さん〉の場所の節、バスで行けない（ADR-0116）は〈スタッフ〉の画面（移動手段）で直す
+  const travel = travelReasonOf({ label }, terms);
+  if (clientId && travel?.at === 'client') add({ to: clientTravelHref(clientId), label: TRAVEL_LINK_LABEL });
+  if (travel?.at === 'staff') add({ to: staffPageHref(v.staffId), label: `${terms.staff}の画面` });
   if (clientId && clientWords.some((w) => clientSide.includes(w)))
     add({ to: clientPageHref(clientId), label: `${terms.client}の画面` });
   if (staffWords.some((w) => label.includes(w)) || label.includes(AFTER_LAST_DAY))

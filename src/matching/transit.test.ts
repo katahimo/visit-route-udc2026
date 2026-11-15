@@ -4,6 +4,7 @@ import type { TransitTable } from '../contracts/documents';
 import { estimateLeg } from '../domain/geo';
 import { client, DATE, makeData, staff, visit } from './fixtures.testkit';
 import { compile } from './index';
+import { travelOf } from './timing';
 import { transitModelOf } from './transit';
 
 const HOME = { lat: 34.69, lng: 135.19 };
@@ -51,25 +52,25 @@ describe('compile の移動の行列と公共交通の所要の表', () => {
 
   it('公共交通の区間は表の所要（分）。距離は直線距離からの見積もりのまま（交通費は変えない）', () => {
     const p = compile(data(), DATE);
-    expect(p.travel[0]![1]).toBe(25);
-    expect(p.travel[1]![0]).toBe(27);
-    expect(p.meters[0]![1]).toBe(estimateLeg(HOME, A, 'TRANSIT').meters);
+    expect(travelOf(p, 0).minutes[0]![1]).toBe(25);
+    expect(travelOf(p, 0).minutes[1]![0]).toBe(27);
+    expect(travelOf(p, 0).meters[0]![1]).toBe(estimateLeg(HOME, A, 'TRANSIT').meters);
   });
 
   it('表に残さなかった遠い組は、直線距離からの見積もりと残した一番遠い組の大きいほう', () => {
     const p = compile(data(), DATE);
-    expect(p.travel[0]![2]).toBe(Math.max(estimateLeg(HOME, B, 'TRANSIT').seconds, 1500) / 60);
+    expect(travelOf(p, 0).minutes[0]![2]).toBe(Math.max(estimateLeg(HOME, B, 'TRANSIT').seconds, 1500) / 60);
     const d = data();
     d.transit = { ...table, seconds: [[9000], [1620], []] };
-    expect(compile(d, DATE).travel[0]![2]).toBe(150);
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![2]).toBe(150);
     // B の行は空：直線距離からの見積もり
-    expect(compile(d, DATE).travel[2]![0]).toBe(estimateLeg(B, HOME, 'TRANSIT').seconds / 60);
+    expect(travelOf(compile(d, DATE), 0).minutes[2]![0]).toBe(estimateLeg(B, HOME, 'TRANSIT').seconds / 60);
   });
 
   it('車の区間は使わない。表が無ければ今までどおり', () => {
-    expect(compile(data('DRIVE'), DATE).travel[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60);
+    expect(travelOf(compile(data('DRIVE'), DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60);
     const d = data();
     delete d.transit;
-    expect(compile(d, DATE).travel[0]![1]).toBe(estimateLeg(HOME, A, 'TRANSIT').seconds / 60);
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'TRANSIT').seconds / 60);
   });
 });

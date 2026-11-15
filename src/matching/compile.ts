@@ -452,11 +452,13 @@ export function compile(data: CompileInput, date: string, pins?: Record<string, 
 
   const S = staffDocs.length;
   const daySlots = staffDocs.map((s) => slotsOf(data, s, date));
+  // 移動の行列は地点と移動を決めたあと（下）で人ごとの添字を入れる
   const staff: ProblemStaff[] = staffDocs.map((s, i) => ({
     id: s.id,
     name: s.name,
     point: i,
     slots: daySlots[i]!.slots,
+    travel: 0,
   }));
   const visits: ProblemVisit[] = visitDocs.map((v, j) => {
     const earliest = hhmmToMinutes(v.earliestStart);
@@ -489,7 +491,11 @@ export function compile(data: CompileInput, date: string, pins?: Record<string, 
   const road = roadModelOf(data.roads, data.org.roadTravel);
   // 公共交通の所要の表（GTFS の時刻表）：作ってあれば公共交通の区間に使う
   const transit = transitModelOf(data.transit);
-  const { travel, meters } = travelMatrices(places, fixed, keys, staffDocs, road, transit, data.org.lineTravel);
+  // 手段の組ごとの行列と、人ごとの行列の添字（ADR-0116）
+  const { travels, staffTravel } = travelMatrices(places, fixed, keys, staffDocs, road, transit, data.org.lineTravel);
+  staff.forEach((st, i) => {
+    st.travel = staffTravel[i]!;
+  });
 
   // --- 可否・割当費用・理由 ---
   const working = new Set(staff.filter((s) => s.slots.length > 0).map((s) => s.id));
@@ -557,8 +563,7 @@ export function compile(data: CompileInput, date: string, pins?: Record<string, 
     date,
     staff,
     visits,
-    travel,
-    meters,
+    travels,
     allowed,
     assignCost,
     reasons,

@@ -10,7 +10,7 @@ import { timeText } from '../domain/availability';
 import { jstDate } from '../domain/time';
 import { areaOf } from '../lib/area';
 import { STAGE_LABELS } from '../lib/clientStage';
-import { TRAVEL_MODE_LABELS, WEEKDAY_LABELS } from '../lib/common';
+import { TRANSIT_FALLBACK_LABELS, TRANSIT_FALLBACK_TERM, TRAVEL_MODE_LABELS, WEEKDAY_LABELS } from '../lib/common';
 import { staffCompatCounts, traitText, weeklyHours } from '../lib/compatView';
 import { condText } from '../lib/condText';
 import { dateText } from '../lib/dateText';
@@ -85,9 +85,16 @@ export function DlRow({ term, value }: { term: string; value: ReactNode }) {
   );
 }
 
-/** 〈スタッフ〉の移動手段 */
+/** 〈スタッフ〉の移動手段（公共交通なら、バスで行けないときの手段も。無ければ「なし」。ADR-0116） */
 export function StaffTravelRow({ staff: s }: { staff: Staff }) {
-  return <DlRow term="移動手段" value={TRAVEL_MODE_LABELS[s.travelMode]} />;
+  return (
+    <>
+      <DlRow term="移動手段" value={TRAVEL_MODE_LABELS[s.travelMode]} />
+      {s.travelMode === 'TRANSIT' && (
+        <DlRow term={TRANSIT_FALLBACK_TERM} value={TRANSIT_FALLBACK_LABELS[s.transitFallback ?? 'NONE']} />
+      )}
+    </>
+  );
 }
 
 /** 〈スタッフ〉の特性（〈スタッフ〉の項目すべて。値が空なら「—」） */

@@ -1,6 +1,7 @@
 // Excel のブックを読む部品（全体のブック importBook・名簿のブック importRoster で共通）。
 // セルの値の読み取り・見出しで列を引く行とシート・ID と名前の重なり・特性と条件の列（ADR-0006）
 import ExcelJS from 'exceljs';
+import type { TransitFallback } from '../contracts/codes';
 import type { DemoData, ImportError } from '../contracts/data';
 import { graphemeCount, STAFF_ICON_MAX, STAFF_ICON_MAX_UNITS, TRAVEL_MINUTES_MAX } from '../contracts/documents';
 import type { Condition, Item, ItemTarget, Traits, TraitValue } from '../contracts/rules';
@@ -23,6 +24,7 @@ import {
   dateToYmd,
   FIXED_SHEETS,
   isTimeOnlyDate,
+  lookup,
   multiFromMarks,
   NO_TEXTS,
   nfkc,
@@ -34,6 +36,7 @@ import {
   parseTrait,
   serialToDate,
   serialToTime,
+  transitFallbackLabels,
   YES,
   YES_TEXTS,
 } from './text';
@@ -117,6 +120,18 @@ export function readStaffIcon(r: Row, h: string): string | null {
     return null;
   }
   return t;
+}
+
+/**
+ * 〈スタッフ〉の「バスで行けないときの手段」の列（ADR-0116）：列が無い古いブック・空は undefined（無し＝なし）。
+ * 「なし」「自転車」「車（運転できる）」（NONE などの鍵も）でなければ行付きで止めて null
+ */
+export function readTransitFallback(r: Row, h: string): TransitFallback | undefined | null {
+  const t = r.text(h);
+  if (t === '') return undefined;
+  const v = lookup(transitFallbackLabels, t);
+  if (v === null) r.err(h, `「${Object.values(transitFallbackLabels).join('」「')}」のどれかで書いてください`);
+  return v;
 }
 
 /**

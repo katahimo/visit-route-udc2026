@@ -4,8 +4,9 @@ import { TRANSIT_NEAR_K } from '../contracts/documents';
 import { distanceMeters } from '../domain/geo';
 import { parseGtfs } from './gtfs';
 import { gtfsFeed, gtfsFiles, north, type TestTrip } from './gtfs.testkit';
+import { decodeMarks, encodeMarks, hasMark } from './marks';
 import { walkSeconds } from './network';
-import { buildTransitTable, feedNearPoints, transitSeconds } from './table';
+import { buildTransitTable, feedNearPoints, pairSeconds, transitSeconds } from './table';
 
 const WED = '2026-11-18';
 const A = { lat: 35, lng: 135 };
@@ -32,8 +33,8 @@ describe('transitSeconds', () => {
     const f = gtfsFeed(STOPS, [...ab([9]), ...ab([9], '30')]);
     const m = transitSeconds([A, B], [f], { date: WED, from: '09:00', to: '09:20' });
     expect(m[0]![1]).toBeCloseTo(30 * 60, 6);
-    // 逆向きの便は無い → 歩き
-    expect(m[1]![0]).toBeCloseTo(walk(A, B), 6);
+    // 逆向きの便は無く、歩くと 20分を超える → バスで行けない
+    expect(m[1]![0]).toBe(Number.POSITIVE_INFINITY);
     expect(m[0]![0]).toBe(0);
   });
 
@@ -44,7 +45,7 @@ describe('transitSeconds', () => {
     const m = transitSeconds([near, far, B], [f], { date: WED, from: '08:50', to: '08:50' });
     // 8:50 に出て 500m（約 8.7分）歩き、9:00 の便で 9:20 着 → 30 分
     expect(m[0]![2]).toBeCloseTo(30 * 60, 6);
-    expect(m[1]![2]).toBeCloseTo(walk(far, B), 6);
+    expect(m[1]![2]).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('乗継：b で 9:25 の便に乗り換えて c に 9:45（同じ停留所・300m 以内の別の停留所）。300m を超えると乗り継げない', () => {
@@ -64,9 +65,8 @@ describe('transitSeconds', () => {
       6,
     );
     const tooFar = gtfsFeed(b2(400), [...ab([9]), toC('b2')]);
-    expect(transitSeconds([A, C], [tooFar], { date: WED, from: '09:00', to: '09:00' })[0]![1]).toBeCloseTo(
-      walk(A, C),
-      6,
+    expect(transitSeconds([A, C], [tooFar], { date: WED, from: '09:00', to: '09:00' })[0]![1]).toBe(
+      Number.POSITIVE_INFINITY,
     );
   });
 
@@ -146,7 +146,7 @@ describe('transitSeconds', () => {
     const w = { date: WED, from: '09:00', to: '09:00' };
     expect(transitSeconds([A, B], [gtfsFeed(STOPS, trips, cal)], w)[0]![1]).toBeCloseTo(20 * 60, 6);
     const removed = gtfsFeed(STOPS, trips, cal, ['WK,20261118,2']);
-    expect(transitSeconds([A, B], [removed], w)[0]![1]).toBeCloseTo(walk(A, B), 6);
+    expect(transitSeconds([A, B], [removed], w)[0]![1]).toBe(Number.POSITIVE_INFINITY);
     const added = gtfsFeed(STOPS, trips, cal, ['WK,20261118,2', 'EX,20261118,1']);
     expect(transitSeconds([A, B], [added], w)[0]![1]).toBeCloseTo(40 * 60, 6);
   });
@@ -159,13 +159,16 @@ describe('transitSeconds', () => {
       'T,09:00:00,09:00:00,a,1,0,1\nT,09:20:00,09:20:00,b,2,0,1\nT,09:40:00,09:40:00,c,3,1,0\n';
     const f = parseGtfs(new Map(Object.entries(files)));
     const m = transitSeconds([A, B, C], [f], { date: WED, from: '09:00', to: '09:00' });
-    expect(m[0]![1]).toBeCloseTo(walk(A, B), 6);
+    expect(m[0]![1]).toBe(Number.POSITIVE_INFINITY);
     expect(m[0]![2]).toBeCloseTo(40 * 60, 6);
     expect(m[1]![2]).toBeCloseTo(40 * 60, 6);
   });
 });
 
-/** 素朴な答え：出発ごとに前から時刻表を探す（profile 版と同じ決まり：地点から 1km、乗換 300m、自分の停留所の 0 秒） */
+/**
+ * 素朴な答え：出発ごとに前から時刻表を探す（profile 版と同じ決まり：地点から 1km、乗換 300m、自分の停留所の 0 秒。
+ * 経路が無く歩くと 20分を超える出発は行けない。半分を超えて行けない組は Infinity）
+ */
 function naive(points: (typeof A)[], f: ReturnType<typeof gtfsFeed>, deps: number[]): number[][] {
   const conns = f.trips
     .flatMap((t, ti) => t.times.slice(1).map((b, i) => ({ a: t.times[i]!, b, ti })))
@@ -176,10 +179,11 @@ function naive(points: (typeof A)[], f: ReturnType<typeof gtfsFeed>, deps: numbe
     points.map((t, ti) => {
       if (si === ti) return 0;
       let sum = 0;
+      let n = 0;
       for (const tau of deps) {
         const boardAt = stops.map((p) => tau + ws(s, p, 1000));
         const inTrip = new Set<number>();
-        let best = tau + walk(s, t);
+        let best = Infinity;
         for (const c of conns) {
           if (!inTrip.has(c.ti) && !(c.a.board && boardAt[c.a.stop]! <= c.a.dep)) continue;
           inTrip.add(c.ti);
@@ -190,9 +194,12 @@ function naive(points: (typeof A)[], f: ReturnType<typeof gtfsFeed>, deps: numbe
             boardAt[y] = Math.min(boardAt[y]!, c.b.arr + w);
           });
         }
-        sum += best - tau;
+        const w = walk(s, t);
+        if (best === Infinity && w > 20 * 60) continue;
+        sum += Math.min(best - tau, w);
+        n++;
       }
-      return sum / deps.length;
+      return (deps.length - n) * 2 > deps.length ? Infinity : sum / n;
     }),
   );
 }
@@ -230,7 +237,8 @@ describe('素朴な探索と同じ答え', () => {
     let better = 0;
     points.forEach((_, i) => {
       points.forEach((_, j) => {
-        expect(got[i]![j]).toBeCloseTo(want[i]![j]!, 6);
+        if (want[i]![j] === Infinity) expect(got[i]![j]).toBe(Infinity);
+        else expect(got[i]![j]).toBeCloseTo(want[i]![j]!, 6);
         if (i !== j && got[i]![j]! < walk(points[i]!, points[j]!) - 1) better++;
       });
     });
@@ -241,7 +249,8 @@ describe('素朴な探索と同じ答え', () => {
 
 describe('buildTransitTable・feedNearPoints', () => {
   it('地点ごとに所要の近い順 K 件（自分は除く）と、代表日・時間帯・出典', () => {
-    const points = Array.from({ length: TRANSIT_NEAR_K + 10 }, (_, i) => north(A, i * 100));
+    // 10m おき（どの組も歩いて 20分以内）
+    const points = Array.from({ length: TRANSIT_NEAR_K + 10 }, (_, i) => north(A, i * 10));
     const meta = { orgId: 'o', feedId: 'f', orgName: '市', feedName: 'バス', license: 'CC BY 4.0' };
     const t = buildTransitTable(points, [{ data: gtfsFeed(STOPS, []), meta }], { date: WED, at: 5 });
     expect(t).toMatchObject({ at: 5, date: WED, from: '09:00', to: '17:00', feeds: [meta] });
@@ -252,6 +261,24 @@ describe('buildTransitTable・feedNearPoints', () => {
     expect(t.seconds[0]![0]).toBe(Math.round(walk(A, points[1]!)));
     expect(t.near.every((ns, i) => !ns.includes(i))).toBe(true);
     expect(t.seconds[0]).toEqual([...t.seconds[0]!].sort((a, b) => a - b));
+    expect(t.unreachable).toEqual(points.map(() => ''));
+  });
+
+  it('バスで行けない組は near に入れず、unreachable に印を付ける（近い順 K 件に入らない遠い組と分ける）', () => {
+    const meta = { orgId: 'o', feedId: 'f', orgName: '市', feedName: 'バス', license: 'CC BY 4.0' };
+    // A → B は便あり、B → A・C との組は便なし（歩くと 20分を超える）。A の近く 300m の D は A と歩ける
+    const D = north(A, 300);
+    const t = buildTransitTable([A, B, C, D], [{ data: gtfsFeed(STOPS, ab([9, 10, 11, 12, 13, 14, 15, 16])), meta }], {
+      date: WED,
+      at: 1,
+    });
+    expect(t.near[0]).toEqual([3, 1]);
+    expect(t.near[1]).toEqual([]);
+    const marked = (i: number) => [0, 1, 2, 3].filter((j) => hasMark(decodeMarks(t.unreachable![i]!), j));
+    expect(marked(0)).toEqual([2]);
+    expect(marked(1)).toEqual([0, 2, 3]);
+    // D は停留所 a まで歩いて乗れる
+    expect(marked(3)).toEqual([2]);
   });
 
   it('地点から 1km 以内に停留所のあるフィードだけ使う', () => {
@@ -259,5 +286,34 @@ describe('buildTransitTable・feedNearPoints', () => {
     expect(feedNearPoints(f, [north(A, -900)])).toBe(true);
     expect(feedNearPoints(f, [north(A, -1200)])).toBe(false);
     expect(feedNearPoints(f, [])).toBe(false);
+  });
+});
+
+describe('encodeMarks・decodeMarks', () => {
+  it('番号の集まりを bit の列にして戻す。空は空文字。読めない文字は印なし', () => {
+    const code = encodeMarks([0, 7, 8, 499], 500);
+    expect(code.length).toBeLessThanOrEqual(84);
+    const bits = decodeMarks(code);
+    expect([0, 1, 7, 8, 9, 499].map((j) => hasMark(bits, j))).toEqual([true, false, true, true, false, true]);
+    expect(hasMark(bits, 600)).toBe(false);
+    expect(encodeMarks([], 10)).toBe('');
+    expect(hasMark(decodeMarks('***'), 0)).toBe(false);
+  });
+});
+
+describe('pairSeconds（行けない出発と、バスで行けない組）', () => {
+  const MAX = 20 * 60;
+  const INF = Number.POSITIVE_INFINITY;
+  it('経路の無い出発は、歩いて 20分以内なら歩き、超えれば行けない（平均に入れない）', () => {
+    expect(pairSeconds([INF, INF], 600, MAX)).toBe(600);
+    expect(pairSeconds([1800, INF, 1200], 3600, MAX)).toBe(1500);
+    // 経路があれば歩くのと短いほう
+    expect(pairSeconds([1800, 600], 900, MAX)).toBe(750);
+  });
+
+  it('半分を超えて行けなければバスで行けない（ちょうど半分なら行ける出発の平均）', () => {
+    expect(pairSeconds([1800, INF, INF], 3600, MAX)).toBe(INF);
+    expect(pairSeconds([1800, INF], 3600, MAX)).toBe(1800);
+    expect(pairSeconds([], 3600, MAX)).toBe(INF);
   });
 });

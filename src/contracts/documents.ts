@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { INDUSTRIES, TRAVEL_MODES, WINDOW_KINDS } from './codes';
+import { INDUSTRIES, TRANSIT_FALLBACKS, TRAVEL_MODES, WINDOW_KINDS } from './codes';
 import { featuresSchema } from './features';
 import { conditionSchema, traitsSchema } from './rules';
 import { MAX_SLOTS, slotsError } from './slots';
@@ -208,6 +208,8 @@ export const TRANSIT_FEEDS_MAX = 100;
 /** 代表の時間帯の既定（この間の10分おきの出発の所要を平均する） */
 export const TRANSIT_FROM_DEFAULT = '09:00';
 export const TRANSIT_TO_DEFAULT = '17:00';
+/** 歩きの上限（分）：時刻表の経路が無く直接歩くとこれを超える出発は「行けない」。出発の半分を超えて行けない組は「バスで行けない」（ADR-0116） */
+export const TRANSIT_WALK_MAX_MIN = 20;
 
 /**
  * 公共交通の所要の表に使った GTFS フィードの出典（GTFSデータリポジトリ gtfs-data.jp の1件）。
@@ -235,7 +237,9 @@ export type TransitFeed = z.infer<typeof transitFeedSchema>;
  * 代表日 date の from〜to の10分おきの出発ごとに「着く時刻 − 出発時刻」（待ち・歩きを含む）を出し、その平均を所要とする
  * （全部歩くほうが早い出発は歩きの所要）。地点ごとに所要の近い順に TRANSIT_NEAR_K 件だけ残す。
  * near[i][k] は行き先の地点の番号、seconds[i][k] は points[i] → points[near[i][k]]。地点は緯度・経度（小数5桁）で重複なし。
- * 道のり（m）は持たない（交通費は直線距離からの見積もりのまま）
+ * 道のり（m）は持たない（交通費は直線距離からの見積もりのまま）。
+ * 出発のうち「行けない」（TRANSIT_WALK_MAX_MIN）ものは平均に入れず、半分を超えて行けない組は「バスで行けない」として
+ * near に入れず unreachable に印を付ける（ADR-0116）
  */
 export const transitTableSchema = z.object({
   /** 作った時刻（ms） */
@@ -250,6 +254,12 @@ export const transitTableSchema = z.object({
   points: z.array(latLngSchema).max(TRANSIT_POINTS_MAX),
   near: z.array(z.array(z.number().int().min(0)).max(TRANSIT_NEAR_K)),
   seconds: z.array(z.array(z.number().min(0)).max(TRANSIT_NEAR_K)),
+  /**
+   * バスで行けない組の印（ADR-0116）。[i] は points[i] から行けない行き先の番号を地点の数の bit の列（j は j>>3 バイト目の j&7 bit）
+   * にした base64（無ければ ''）。near に無い組を「遠いが行ける」と「行けない」に正確に分ける。番号の配列でなく bit の列なのは、
+   * 行けない組が大半の地方でも少ない都市でも大きさが地点の数で決まる（500 地点で1行 84 文字）ため。無い古い表は今までどおり
+   */
+  unreachable: z.array(z.string().max(84)).max(TRANSIT_POINTS_MAX).optional(),
 });
 export type TransitTable = z.infer<typeof transitTableSchema>;
 
@@ -281,6 +291,11 @@ export const staffSchema = z.object({
   name: z.string().min(1).max(50),
   home: placeSchema,
   travelMode: z.enum(TRAVEL_MODES),
+  /**
+   * バスで行けないときの手段（PRD D452。ADR-0116）。travelMode が TRANSIT のときだけ効き、公共交通の所要の表で「バスで行けない」組を
+   * この手段で計る（NONE はその組をつながない）。無い（古いデータ・未設定）＝NONE
+   */
+  transitFallback: z.enum(TRANSIT_FALLBACKS).optional(),
   /** 0=日〜6=土 */
   workDays: z.array(z.number().int().min(0).max(6)).max(7),
   shiftStart: hhmmSchema,

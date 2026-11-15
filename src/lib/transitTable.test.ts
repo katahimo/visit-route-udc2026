@@ -13,7 +13,8 @@ import {
 } from './transitTable';
 
 const A = { lat: 35.54321, lng: 134.81234 };
-const B = north(A, 11_000);
+// 歩いて 20分以内（バスで行けない組にならない）
+const B = north(A, 1_000);
 const NOW = Date.parse('2026-11-15T03:00:00Z');
 
 const entry = (orgId: string, feedId: string, over: Record<string, unknown> = {}) => ({
@@ -41,7 +42,7 @@ const nearZip = makeZip({
         service: 'WK',
         stops: [
           ['a', '9:00'],
-          ['b', '9:20'],
+          ['b', '9:05'],
         ],
       },
     ],
@@ -111,8 +112,9 @@ describe('fetchTransitTable', () => {
     expect(r.table.at).toBe(NOW);
     expect(r.table.points).toEqual([A, B]);
     expect(r.table.near).toEqual([[1], [0]]);
-    // 9:00〜17:00 の 49 回のうち 9:00 だけ 20 分の便、ほかは歩き → 平均は歩きより短い
+    // 9:00〜17:00 の 49 回のうち 9:00 だけ 5 分の便、ほかは歩き → 平均は歩きより短い
     expect(r.table.seconds[0]![0]).toBeLessThan(r.table.seconds[1]![0]!);
+    expect(r.table.unreachable).toEqual(['', '']);
     // 廃止のフィードは取らない。地点の緯度・経度は URL に入らない
     expect(calls).not.toContain(transitFeedZipUrl('old', 'bus'));
     expect(calls).toHaveLength(4);

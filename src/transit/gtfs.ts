@@ -5,7 +5,10 @@ import { readZip } from './zip';
 
 /** 停留所（標柱。location_type が 0・空のもの） */
 export type GtfsStop = { id: string; name: string; lat: number; lng: number };
-/** 便の1つの停車（stop は stops の番号）。board＝乗れる・alight＝降りられる（pickup_type・drop_off_type が 1 でない） */
+/**
+ * 便の1つの停車（stop は stops の番号）。board＝乗れる・alight＝降りられる（pickup_type・drop_off_type が 0 か空。
+ * 1＝扱わない、2＝電話予約（デマンド型）、3＝運転手に伝える、は乗れない・降りられないとみる。ADR-0116）
+ */
 export type GtfsStopTime = { stop: number; arr: number; dep: number; board: boolean; alight: boolean };
 /** 便（停車は stop_sequence の順。時刻の無い停車は除く） */
 export type GtfsTrip = { id: string; serviceId: string; times: GtfsStopTime[] };
@@ -62,6 +65,12 @@ function readStops(text: string): { stops: GtfsStop[]; index: Map<string, number
   return { stops, index };
 }
 
+/**
+ * pickup_type・drop_off_type の値で、予約なしに乗り降りできるか（0・空だけ）。2（電話予約）・3（運転手に伝える）は
+ * 予約の要るデマンド型の停車で、時刻表どおりに乗れるとは限らないので除く（ADR-0116）
+ */
+const gtfsOpenStop = (v: string): boolean => v === '' || v === '0';
+
 /** 便と停車（stop_sequence の順にそろえる。知らない停留所・時刻の無い停車は除く。停車が2つ未満の便は落とす） */
 function readTrips(tripsText: string, timesText: string, stopIndex: Map<string, number>): GtfsTrip[] {
   const tt = csvTable(tripsText);
@@ -91,7 +100,13 @@ function readTrips(tripsText: string, timesText: string, stopIndex: Map<string, 
     if (Number.isNaN(arr)) arr = dep;
     if (Number.isNaN(dep)) dep = arr;
     if (Number.isNaN(arr)) continue;
-    t.trip.times.push({ stop, arr, dep, board: cellOf(r, pickC!) !== '1', alight: cellOf(r, dropC!) !== '1' });
+    t.trip.times.push({
+      stop,
+      arr,
+      dep,
+      board: gtfsOpenStop(cellOf(r, pickC!)),
+      alight: gtfsOpenStop(cellOf(r, dropC!)),
+    });
     t.seq.push(Number(cellOf(r, seqC!)));
   }
   const out: GtfsTrip[] = [];

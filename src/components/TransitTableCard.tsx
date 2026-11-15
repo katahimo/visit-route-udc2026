@@ -2,7 +2,7 @@
 // 徒歩・待ち・乗換を含む公共交通の移動時間の表を作る。送るのは都道府県の番号とフィードの ID だけ
 import { Bus } from 'lucide-react';
 import { useId } from 'react';
-import { TRANSIT_POINTS_MAX } from '../contracts/documents';
+import { TRANSIT_POINTS_MAX, TRANSIT_WALK_MAX_MIN } from '../contracts/documents';
 import { jstDate, jstHhmm } from '../domain/time';
 import { PREFECTURES, transitFeedText, transitProgressText, transitStatusText } from '../lib/transitView';
 import { useConfirm } from './ConfirmDialog';
@@ -50,7 +50,10 @@ export function TransitTableCard() {
         だけで、自宅・訪問先の位置や名前は送りません。
       </p>
       <p className="road-formula">
-        移動（分）＝ 平日日中に10分おきに出たときの「着く時刻 − 出る時刻」の平均（歩いたほうが早ければ歩き）
+        移動（分）＝ 平日日中に10分おきに出たときの「着く時刻 −
+        出る時刻」の平均（歩いたほうが早ければ歩き。便が無く歩くと
+        {TRANSIT_WALK_MAX_MIN}
+        分を超える出発は行けないとし、半分を超えて行けない組は「バスで行けない」。予約の要る便は除く）
       </p>
       <div className="row road-settings">
         <label className="road-setting" htmlFor={prefId}>
