@@ -215,7 +215,8 @@ export function dayMailText(
         ? withTrip && hasTrip
           ? routeBlock(true)
           : []
-        : compact && !withTrip && route.modeNotes.length === 0
+        : // リンクだけの段（bare）は移動手段の一言も省く（自転車の一言で 2000字を超え、区間の道順が消えるのを防ぐ）
+          compact && !withTrip && (legs === 'bare' || route.modeNotes.length === 0)
           ? []
           : routeBlock(withTrip);
     return [
