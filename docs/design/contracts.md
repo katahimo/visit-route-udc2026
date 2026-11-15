@@ -28,7 +28,7 @@
 
 ## データ一式・伝えた内容・振り直し（`src/contracts/data.ts`。ADR-0008・ADR-0010・ADR-0011・ADR-0020・ADR-0028・ADR-0053）
 
-`STORAGE_KEY = 'vrdemo:data:v1'`（版2も同じキー）、`DATA_VERSION = 2`、`ImportError = { code: 'INVALID_ARGUMENT'; message }`。
+`STORAGE_KEY = 'vrdemo:data:v1'`（版が上がっても同じキー）、`DATA_VERSION = 3`、`ImportError = { code: 'INVALID_ARGUMENT'; message }`。
 
 ```ts
 DemoData = { version: 2, baseDate /* seed の基準日 */, seed /* 乱数の種 */, org, items,
@@ -62,7 +62,7 @@ BookingImportResult = { data /* migrate 済み */, added, updated, removed /* �
 
 ### 版と移行
 
-今の版は2。版1（`version: 1`）のデータは移さない：`loadWithStatus` は版1を見つけたら初期データで始め（`outdated: true`）、画面が「データの形が変わったので初期データで始めます」（`OUTDATED_MESSAGE`）と知らせる。控えのファイル（JSON）の読み込みも版1なら同じ文で断る。版2の中で無いものは zod の既定値・`migrate` で読む：`absences`・`visitTypes`・`patterns`・`clientLeaves` は `[]`（null も）、`snapshots`・`reassigns` は `{}`、`presets` は `INITIAL_PRESETS`、`scorePresetId` は repair が先頭、`Visit.start` は null・`pinned` は false、`Pattern.usualStarts` は `[]`、`standard` は無し（登録していない）、`roads` は無し（取っていない）・`org.roadTravel`・`org.lineTravel` は既定、〈利用者さん〉の `stage` は `stageOfLegacy`、`org.features` は知らない ID・真偽でない値を捨てオブジェクトでなければ `{}`。ほかは上の表の（　）。
+今の版は3（版2で担当を訪問に持った。ADR-0053。版3は初期のプリセット「バランス」。ADR-0064）。前の版（`version` が 1・2）のデータは移さない：`loadWithStatus` は前の版を見つけたら初期データで始め（`outdated: true`）、画面が「データの形が変わったので初期データで始めます」（`OUTDATED_MESSAGE`）と知らせる。控えのファイル（JSON）の読み込みも前の版なら同じ文で断る。版3の中で無いものは zod の既定値・`migrate` で読む：`absences`・`visitTypes`・`patterns`・`clientLeaves` は `[]`（null も）、`snapshots`・`reassigns` は `{}`、`presets` は `INITIAL_PRESETS`、`scorePresetId` は repair が先頭、`Visit.start` は null・`pinned` は false、`Pattern.usualStarts` は `[]`、`standard` は無し（登録していない）、`roads` は無し（取っていない）・`org.roadTravel`・`org.lineTravel` は既定、〈利用者さん〉の `stage` は `stageOfLegacy`、`org.features` は知らない ID・真偽でない値を捨てオブジェクトでなければ `{}`。ほかは上の表の（　）。
 
 ## 項目・条件・プリセット（`src/contracts/rules.ts`。ADR-0002・ADR-0008・ADR-0010・ADR-0035・ADR-0070）
 

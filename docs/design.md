@@ -1,31 +1,30 @@
-# 設計書：訪問ルートAI デモ版（ブラウザ完結）
+# 設計書：訪問ルートAI × GTFS（ブラウザ完結）
 
 - PRD：[docs/prd.md](prd.md)
 - 作成者：松浦（草案：Claude）
-- 更新日：2026-11-04
-- 状態：合意済み（2026-10-11）
+- 更新日：2026-11-15
+- 状態：**ベースライン**（2026-11-15。`katahimo/visit-route-demo` @ 9399d36 を複製し、公共交通の移動時間を足した時点）
 - 読み方：今の仕様だけを書く。判断の理由は `docs/adr/`、経緯は git の履歴、型の正は `src/contracts/`
 
 ## 1. 背景と目的
 
-PoC本体（`katahimo-dev/visit-route-poc`）の管理者画面（予定・担当の割当・AI の提案）を、サーバーなしでブラウザだけで動く静的サイトに移し、Cloudflare Workers（静的アセット）で公開する。
-データは localStorage に残し、JSON で書き出し・読み込みする。
-最適化は Python（OR-Tools）の代わりに Web Worker 上の焼きなましで解き、ClassClassify のように**項目・条件・重み（0〜5）・必須**で、相性・スタッフの特性・顧客の希望を柔軟に足せるようにする。
-目的は、協力法人に触ってもらって割当の考え方を集めるサイクルを速く回すこと（PRD §1）。
+訪問型サービスの担当表（だれを・どの順で）を、サーバーなしでブラウザだけで組む静的サイト。Cloudflare Workers（静的アセット）で公開する。
+データは localStorage に残し、JSON・Excel・CSV で書き出し・読み込みする。
+最適化は Web Worker 上の焼きなましで、**項目・条件・重み（0〜5）・必須**で相性・スタッフの特性・顧客の希望を足せる。
+移動時間は〈スタッフ〉の移動手段ごとに計る。公共交通は GTFS-JP の時刻表から、徒歩・待ち・乗車・乗換を含む所要の表を**端末の中で**作り（`transit/`）、バスで行けない組は人ごとの代わりの手段で計る（PRD §1）。
 
 ## 2. やらないこと
 
 - ログイン・サーバー保存・事業所の分離・同時編集
-- 外部送信は地図タイルと、ボタンを押したときの郵便番号・住所の検索（ADR-0016）と、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。ADR-0069）と、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。ADR-0101）と、押したときの公共交通の時刻表の取得（都道府県の番号とフィードの ID だけを GTFSデータリポジトリへ。所要は端末の中で計算する。ADR-0115）だけ。メールはほかは `mailto:` で端末のアプリを開くだけ（送信サービス・送った記録・HTML メールなし。ADR-0017）。道順は Maps URLs のリンクだけ（経路・時間を取らず、キーの要る API は使わない。ADR-0018）。画面への意見は端末に溜め、押した人が共有の画面・メールで送る（アプリは送らない。ADR-0114）
-- Firebase・Cloud Functions・Python 最適化・Google Maps Platform・自前の経路のサーバー。移動時間は直線距離からの概算（`estimateLeg`）と、押したときに取った車の道路の所要（ADR-0101）だけ。渋滞・時間帯で変わる移動時間
-- スタッフの記録・位置・ジオフェンス・勤怠・CSV・通知・PWA のオフライン対応、相性の学習
+- 外部送信は AGENTS.md「規約」の一覧だけ：地図タイル、押したときの郵便番号・住所の検索（ADR-0016）、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。ADR-0101）、押したときの公共交通の時刻表の取得（都道府県の番号とフィードの ID だけを GTFSデータリポジトリへ。ADR-0115）、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。ADR-0069）。メールはほかは `mailto:` で端末のアプリを開くだけ（ADR-0017）。道順は Maps URLs のリンクだけ（ADR-0018）。画面への意見は端末に溜め、押した人が共有の画面・メールで送る（ADR-0114）
+- 自前の経路のサーバー・キーの要る API（Google Maps Platform など）。時刻で変わる移動時間（渋滞・朝夕の便・最終便）。公共交通の所要は日中の平均1つ（ADR-0115）
+- スタッフの記録・位置・ジオフェンス・勤怠・通知・PWA のオフライン対応、相性の学習
 - 勤務シフトの自動作成、日をまたいだ最適化（範囲の AI で組むは1日ずつ。ADR-0012）、定期パターンの日付指定・祝日（ADR-0013）
 - 休みでの自動の振り替え、伝えた日の自動の組み直し（休みの人の訪問は除く。ADR-0111）、決まりごとを割当の条件に使うこと、案内文の送信（ADR-0013）
 - 希望休の申請・承認・日数の確認と、それを考えたシフト作成、担当を限る期間・「なるべく」、印刷の書式設定・PDF（ADR-0014）
 - 実績・打刻・請求・LINE・集金。勤務の見込みは予定からの見込み。拘束の上限を AI の条件にすること、退職者の訪問の自動の作り直し、段階ごとの期日管理、紹介元とのやりとりの記録、当日キャンセルの請求（ADR-0015）
-- 欠勤の受付・通知の自動送信・複数日の一括入力（貼り付けは D418、休みのカレンダーの取り込みは D440）・有給の管理、欠勤を入れただけで振り直すこと（取り込み・貼り付け・希望休のあとの自動の組みは除く。ADR-0108・ADR-0111）、中止・日時変更の自動提案（ADR-0011）
+- 欠勤の受付・通知の自動送信・有給の管理、欠勤を入れただけで振り直すこと（取り込み・貼り付け・希望休のあとの自動の組みは除く。ADR-0108・ADR-0111）、中止・日時変更の自動提案（ADR-0011）
 - 名簿で人を消すこと（総入れ替えも終了・休止まで）、ほかのシートだけの入出力、読み込みの取り消し（ADR-0020）
-- PoC本体へのコードの書き戻し。共通の純粋関数は**写して**使い、同期しない（ADR-0001）
 
 ## 3. 全体図
 
@@ -33,20 +32,26 @@ PoC本体（`katahimo-dev/visit-route-poc`）の管理者画面（予定・担�
 
 ```mermaid
 flowchart TB
-  user["デモの利用者［人］<br/>協力法人の管理者・社内"]
+  user["事業所の管理者・事務［人］"]
   dev["開発者［人］"]
-  sys["訪問ルートAI デモ版"]
-  tiles["地図タイル配信［外部］<br/>背景地図の画像"]
-  host["静的サイト公開サービス［外部］"]
-  zip["郵便番号検索［外部］<br/>郵便番号 → 住所"]
-  geo["住所検索［外部］<br/>住所 → 位置"]
+  sys["訪問ルートAI × GTFS"]
+  tiles["地理院タイル［外部］<br/>背景地図の画像"]
+  host["静的サイトの配信［外部］"]
+  zip["郵便番号検索 zipcloud［外部］"]
+  geo["国土地理院の住所検索［外部］"]
+  osrm["OSRM の公開サーバー［外部］<br/>車の道路の所要"]
+  gtfs["GTFSデータリポジトリ［外部］<br/>GTFS-JP の時刻表"]
+  gas["事業所の Google Apps Script［外部］<br/>メールの予約送信"]
   gmaps["Google マップ［外部］<br/>道順の表示"]
-  user -->|予定・割当・条件を編集し、AI の提案を見て反映する| sys
+  user -->|予定・担当・条件を直し、自動で組んだ担当表を見る| sys
   sys -->|背景地図を取得する| tiles
-  sys -->|ボタンを押したときだけ郵便番号を送る| zip
-  sys -->|ボタンを押したときだけ住所を送る| geo
+  sys -->|押したときだけ郵便番号を送る| zip
+  sys -->|押したときだけ住所を送る| geo
+  sys -->|押したときだけ地点の緯度・経度を送る| osrm
+  sys -->|押したときだけ都道府県の番号とフィードの ID を送る（位置は送らない）| gtfs
+  sys -->|押したときだけ宛先・件名・本文を預ける| gas
   user -->|道順のリンクを押すと端末が開く（アプリからは送らない）| gmaps
-  dev -->|変更を送ると自動で公開される| host
+  dev -->|main へ push すると自動で公開される| host
   host -->|画面一式を配る| user
 ```
 
@@ -55,23 +60,31 @@ flowchart TB
 ```mermaid
 flowchart TB
   subgraph browser["利用者のブラウザ"]
-    ui["画面［React + Vite + TypeScript, HashRouter］<br/>予定・条件・相性・比較・データ管理"]
+    ui["画面［React 19 + Vite + TypeScript, HashRouter］<br/>予定・人・条件・空き状況・データ・設定"]
     worker["最適化ワーカー［Web Worker, TypeScript］<br/>焼きなましで割当と順番を解く（状態を持たない）"]
-    ls[("端末保存［localStorage］<br/>データ一式（版付きJSON・1キー）")]
+    ls[("端末保存［localStorage］<br/>データ一式（版付き JSON・1キー）")]
+    idb[("端末保存［IndexedDB］<br/>画面への意見")]
   end
-  gh["Cloudflare Workers［静的アセット］"]
-  ci["GitHub Actions<br/>test → build → deploy／e2e（PR・夜間）"]
+  cf["Cloudflare Workers［静的アセット］"]
+  ci["GitHub Actions<br/>test → build → deploy／検査・e2e（PR・夜間）"]
   gsi["地理院タイル［外部］"]
   zipcloud["郵便番号検索 zipcloud［外部］"]
   gsiAddr["国土地理院の住所検索［外部］"]
+  osrm["OSRM［外部］"]
+  gtfs["api.gtfs-data.jp ＋ S3［外部］"]
+  gas["事業所の GAS［外部］"]
   ui -->|postMessage: 問題・seed・反復回数| worker
   worker -->|postMessage: 進捗・結果| ui
   ui -->|同期で読み書き（保存は変更のたび、間引き）| ls
+  ui -->|意見と画面の写し| idb
   ui -->|HTTPS: 画像| gsi
   ui -->|HTTPS: fetch（JSON）、読めなければ JSONP。押したときだけ| zipcloud
   ui -->|HTTPS: fetch（GeoJSON）。押したときだけ| gsiAddr
-  ci -->|成果物を公開| gh
-  gh -->|HTTPS: HTML/JS| ui
+  ui -->|HTTPS: GET Table API。押したときだけ| osrm
+  ui -->|HTTPS: GET フィード一覧・zip。押したときだけ| gtfs
+  ui -->|HTTPS: POST（text/plain の JSON）。押したときだけ| gas
+  ci -->|成果物を公開| cf
+  cf -->|HTTPS: HTML/JS| ui
 ```
 
 ### L3 コンポーネント
@@ -83,7 +96,7 @@ flowchart LR
   end
   store["store"]
   seed["seed"]
-  domain["domain（PoC本体から写した純粋関数）"]
+  domain["domain（日付・時刻・距離などの純粋関数）"]
   matching["matching（項目・条件 → 費用表）"]
   solver["solver（焼きなまし・Worker）"]
   evaluate["evaluate（採点と説明）"]
@@ -137,7 +150,10 @@ flowchart LR
   pages -->|押したときだけ都道府県の番号を渡して表を作らせる（components/TransitTableCard。管理者設定）| transitTable
   roadTable -->|GET（Table API）| osrm["OSRM の公開サーバー（OpenStreetMap の道路・車）"]
   transitTable -->|GET（フィード一覧・GTFS の zip）| gtfsRepo["GTFSデータリポジトリ（gtfs-data.jp）"]
+  transit["transit（GTFS の読み取り・乗り継ぎの探索・所要の表）"]
+  transitTable -->|zip を渡して表を作らせる| transit
   matching -->|表を引いて車の区間の移動を補正する（matching/roads）| domain
+  matching -->|公共交通の表を引く・バスで行けない組（matching/transit・travel）| domain
   mailSchedule -->|POST（text/plain の JSON）| gas["事業所の Google Apps Script（gas/Code.gs。シートに預け、5分ごとに送る）"]
 ```
 
@@ -149,7 +165,7 @@ flowchart LR
 
 型・関数の形は §5。「決定的」＝乱数・`Date.now` を使わず、今日・今の時刻は引数で受ける純粋関数。
 
-データの版は2（ADR-0053）：担当は訪問に持ち（`Visit` の `staffId`・`start`・`pinned`）、AI の提案は「反映する」で訪問に書く。確定＝〈スタッフ〉に伝えた内容（`snapshots`）。その日の担当の並びは `lib/dayPlan` の `dayRoutes`。
+データの版は3（`DATA_VERSION`。版2で担当を訪問に持った。ADR-0053。版3は初期のプリセット「バランス」。ADR-0064）：担当は訪問に持ち（`Visit` の `staffId`・`start`・`pinned`）、AI の提案は「反映する」で訪問に書く。確定＝〈スタッフ〉に伝えた内容（`snapshots`）。その日の担当の並びは `lib/dayPlan` の `dayRoutes`。
 
 確定（伝えた）の扱いはエキスパート機能（expert）の入り切りで分かれる（PRD D382。見せ方は `lib/settledView` の1か所）。
 - 入：日・月・週の「確定（伝えた）」で `snapshots` に残し、あとの変更は「未連絡の変更」
@@ -161,19 +177,19 @@ flowchart LR
 - 「変更あり」の印はマウスで押す（日・週・月のマスと札）。キーボードは日の画面の上の「変更あり N件」のチップ（Tab・Enter で連絡の一覧）。札の読み上げの名前に「変更あり：…」を含める
 
 ### store（データ一式の保存）
-- 責務：`DemoData` の読み込み・保存・検査（zod）・版の確かめ（版1は移さず初期データで始める）・修復（repair）、JSON の書き出し・読み込み、初期状態に戻す、置き換える前の1世代の控え。書き換えは `update`・`replace`・`reset`・`restorePrevious`・`startFirstRun` だけ
+- 責務：`DemoData` の読み込み・保存・検査（zod）・版の確かめ（前の版（1・2）は移さず初期データで始める）・修復（repair）、JSON の書き出し・読み込み、初期状態に戻す、置き換える前の1世代の控え。書き換えは `update`・`replace`・`reset`・`restorePrevious`・`startFirstRun` だけ
 - 画面へ：`useDemoData()`＝`data`・`update(fn, label?, opts?)`・`undo()`・`redo()`・`replace(d)`・`reset(features?)`・`saveError`・`keepPrevious(reason)`・`restorePrevious()`・`previous`・`broken`・`outdated`・`brokenKept`・`dismissBroken()`・`needsFirstRun`・`redoingFirstRun`・`cancelFirstRun()`・`startFirstRun(answer)`・`askFirstRun()`・`externalReloads`・`replacedCount`・`previousDrops`
 - 持つデータ（持ち主）：localStorage の次のキー
   - `vrdemo:data:v1`：`DemoData`（1つの JSON）。`vrdemo:data:broken`：読めなかった元の文字
   - `vrdemo:data:prev`・`vrdemo:data:prev:info`：1世代の控え（置き換える前の `DemoData`）と `{ at, reason }`（時刻 ms・操作の名前）
   - DemoData の外（ブラウザごとの記録。版・書き出し・読み込み・初期状態に戻すの対象外。`src/contracts/` に足さない）：`vrdemo:features:start`（`all` なら最初の2問を出さない）・`vrdemo:booking:last`（最後の問2の答え `oneOff`／`regular`）・`vrdemo:backup:last`（`{ date: 'YYYY-MM-DD', kind: 'json' | 'excel' }`）・`vrdemo:backup:reminded`（'YYYY-MM-DD'）
 - 提供するAPI（`persist.ts`）：
-  - `load()`・`loadWithStatus()`：保存データが無ければ、印 `all` なら `createInitialData(今日, {})`（すべて入）を書いて始め、無ければ最初の2問（`firstRun: true`。答えるまで書かず、読み直してもまた2問。仮のデータは空のデータ）。読めなければ元の文字を `vrdemo:data:broken` に退避して初期データで `broken: true`（退避が容量超過なら控えを捨ててもう1回。退避できたら初期データを書き、読み直すたびに作り直さない。できなければ元の文字を残して `brokenKept: false`）。版1なら初期データで `outdated: true`（画面が「データの形が変わったので初期データで始めます」）
+  - `load()`・`loadWithStatus()`：保存データが無ければ、印 `all` なら `createInitialData(今日, {})`（すべて入）を書いて始め、無ければ最初の2問（`firstRun: true`。答えるまで書かず、読み直してもまた2問。仮のデータは空のデータ）。読めなければ元の文字を `vrdemo:data:broken` に退避して初期データで `broken: true`（退避が容量超過なら控えを捨ててもう1回。退避できたら初期データを書き、読み直すたびに作り直さない。できなければ元の文字を残して `brokenKept: false`）。前の版なら初期データで `outdated: true`（画面が「データの形が変わったので初期データで始めます」）
   - `brokenText()`：退避した元の文字（無ければ開いたときに覚えた文字、それも無ければ本体のキーの文字）
   - `save(data, onResult)`：300ms 間引き・`flushSave()`。結果は `(message, droppedPrevious)`（容量のために控えを捨てたか）
   - `startWithAnswer(answer)`：問2の答えを `vrdemo:booking:last` に残し、`lib/firstRun` の `createFirstRunData(answer, 今日)` を書く（呼び名・ひな形・データが答えで決まる）
   - `reset(features)`：features の既定は今の入り切り（今のデータが無ければ、印があれば答えのひな形、無ければ `{}`）。印 `vrdemo:booking:last` があれば `createFirstRunData({ start: 'demo', booking: 印 }, 今日, features)`、無い・印 `all` なら `createInitialData(今日, features)`
-  - `exportJson`・`importJson`（版1は `OUTDATED_MESSAGE` で断る）・`migrate(raw)`（既定値で読み必ず `repair`。§5「版と移行」）・`isOutdated(raw)`・`repair`
+  - `exportJson`・`importJson`（前の版は `OUTDATED_MESSAGE` で断る）・`migrate(raw)`（既定値で読み必ず `repair`。§5「版と移行」）・`isOutdated(raw)`・`repair`
   - `backup()`：例外の画面の控え。待っている保存を先に書き、画面の最新のデータ（`rememberCurrent`。`load`・`save`・`reset` でも覚える）か保存してある文字と、退避した壊れた文字を別のファイルとして返し、保存の失敗の文言を添える
 - 〈スタッフ〉のアイコン `icon`（PRD D299）：zod は形だけ（前後の空白なし・32コード単位まで。無ければ ''。合わなければ読み込みを止める）。2文字までは入れる所（画面・Excel）で見る（`Intl.Segmenter` の無い環境でも読めるように）。repair は触らない。画像は持たない
 - repair（いない物を指す参照を除き、ID の重複は最初の1件）：
@@ -201,7 +217,7 @@ flowchart LR
 - 依存するもの：seed（`seed/plans` の `createInitialData` も）、presets（重みをそろえる）、zod
 - 配置：`src/store/`（保存・読み込み・控え・検査は React に依存しない `persist.ts`、Provider と `useDemoData` は `react.tsx`、入口は `index.ts`）
 - 完了の条件：
-  - [ ] 壊れた JSON は元のデータを残して日本語のエラーを返す（画面が真っ白にならない）。版1のデータは移さず初期データで始め、知らせる（テスト）
+  - [ ] 壊れた JSON は元のデータを残して日本語のエラーを返す（画面が真っ白にならない）。前の版のデータは移さず初期データで始め、知らせる（テスト）
   - [ ] 書き出し → 読み込みで同じデータに戻る（欠勤・振り直し・種類・パターン・休み・伝えた内容を含む。テスト）
   - [ ] 容量超過で書き出しと「古い訪問を片づける」を促す（`QUOTA_MESSAGE`）
   - [ ] 置き換える前の1世代の控え・取り消しで前の世代・容量超過なら残さず理由（テスト）
@@ -236,7 +252,7 @@ flowchart LR
   - [ ] `createInitialData`：過去（前の月の1日〜昨日）は確定済み・今日からは伝えた内容が無く、保存した回はその日に担当できない回の担当なしだけ（ほかは繰り返しの担当のまま）（テスト）
   - [ ] 性別希望・NG・種類・繰り返し・訪問の ID が上のとおり、プリセットは §5 の3種（テスト）
 
-### domain（PoC本体から写した純粋関数）
+### domain（日付・時刻・距離などの純粋関数）
 - 責務：時刻（`hhmmToMinutes` など）、距離と移動の概算（`distanceMeters`・`estimateLeg`。係数は `Org.lineTravel`）、稼働時間帯（`availabilityOf`・`withinSlots`）、担当の列の時刻の補助（`domain/scheduleModel.ts`。PoC本体 `web/src/features/admin/schedule/model.ts` の `timeOrder`・`timesOf`・`windowText`）
 - 持つデータ（持ち主）：なし
 - 提供するAPI：PoC本体と同じ名前・引数（写したコミットをファイル先頭に書く）。デモ独自（コメントに明記）：`withoutAbsences(slots, absences)`（`domain/availability.ts`。「その日に働ける時間帯」を決めるのはこのファイルだけ）、`afterLastDay(base, date)`（`availabilityOf` は最終勤務日の後なら上書きがあっても空）、`leaveOn(leaves, clientId, date)`・`isOnLeave(leaves, visit)`（`domain/leaves.ts`。休みの判定はこれだけ）
@@ -354,6 +370,20 @@ flowchart LR
   - [ ] 毎週・隔週・4週ごと・第N（第5）・`from`/`to` の端・複数の曜日・曜日ごとの時刻・利用中でない人で、回が正しい（テスト）
   - [ ] 保存した回があれば計算した回を出さない、同じ入力で同じ訪問（順も）（テスト）
   - [ ] `splitPattern`・`removePattern` が上のとおり（テスト）。seed の20人・1か月の計算が1秒以内
+
+### transit（公共交通の所要の表。ADR-0115・ADR-0116）
+- 責務：GTFS-JP の zip から、地点×地点の公共交通の所要（停留所までの徒歩・待ち・乗車・乗換の徒歩を含む）と「バスで行けない」組を計算する。通信しない純粋な計算（取るのは `lib/transitTable`）
+- 持つデータ（持ち主）：なし
+- 結果の置き場所：画面が store の `update` で `DemoData.transit` に書く
+- 中身：`zip`（標準の `DecompressionStream('deflate-raw')` で開く）→ `csv`・`gtfs`（stops・trips・stop_times・calendar・calendar_dates・feed_info。乗り降りできるのは pickup_type・drop_off_type が 0・空の停車だけ）→ `calendar`（代表日：作った日から4週の平日で走る便のあるフィードが多い日）→ `network`（地点→停留所の徒歩 1000m・乗換の徒歩 300m まで）→ `profile`（Connection Scan の profile 版。目的地ごとに1回）→ `table`（`buildTransitTable`。09:00〜17:00 に10分おきに出たときの所要の平均。直接歩くほうが早ければ歩き。経路が無く歩いて20分を超える出発は「行けない」、半分を超えて行けない組は `unreachable`）・`marks`（バスで行けない組の bit 列の base64）・`grid`（地点の格子索引）
+- 提供するAPI：`buildTransitTable`・`feedNearPoints`・`pairSeconds`・`transitSeconds`・`nearestTransit`（`transit/index.ts`）
+- 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
+- 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
+- 配置：`src/transit/`。デモの初期の表は `src/seed/transitToyooka.json`（豊岡市の2フィード・28地点。`scripts/build-seed-transit.ts` で作る）
+- 完了の条件：
+  - [ ] zip・GTFS の読み取り、所要の平均・歩きとの比較・行けない組の判定が上のとおり（テスト `transit/*.test.ts`）
+  - [ ] 同じ zip・地点・代表日から同じ表（`Date.now`・乱数を使わない）
+  - [ ] 送るのは都道府県の番号とフィードの ID だけ（`lib/transitTable` の1か所）
 
 ### vacancy（空き状況・問い合わせの試算。ADR-0012・ADR-0013）
 - 責務：先の数週（既定4週）の各日の**元の案**（`lib/absences` の `baseOf`＝その日の訪問の担当の並び）に、仮の訪問を他の人を変えずに入れられるかを曜日×開始時刻ごとに数える。空き状況の表（目安）・問い合わせの試算（移動込み）・日の混み具合（`dayLoad`）・案内文（`vacancyNotice`）。決定的。データは読むだけ
@@ -547,7 +577,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 ## 6. デプロイ構成
 | コンテナ | 実行環境 | 台数・複製 | 理由 |
 |---|---|---|---|
-| 画面・最適化ワーカー | Cloudflare Workers（静的アセット配信） | 1 | 無料・push で即公開・サーバーなし・非公開リポジトリで可 |
+| 画面・最適化ワーカー | Cloudflare Workers（静的アセット配信） | 1 | 無料・push で即公開・サーバーなし |
 | ビルド | GitHub Actions（ubuntu-latest, Node 22） | push ごと | テストを通ったものだけ公開 |
 
 - 秘密情報の置き場所：なし（キー不要の地理院タイル・郵便番号検索・国土地理院の住所検索・OSRM の公開サーバー・GTFSデータリポジトリのみ。ビルド時の環境変数も使わない）
@@ -560,14 +590,14 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 
 | 論点 | 選んだ案 | ADR |
 |---|---|---|
-| 置き場所・コード | 新リポジトリ・Cloudflare Workers。純粋関数は写す | 0001・0071 |
+| 置き場所 | ブラウザ完結の静的サイト・Cloudflare Workers | 0001・0071 |
 | 保存 | localStorage（1キー JSON）。数百KB で足り、同期 API で単純 | — |
 | データを守る | 1世代の控え・書き出した日の知らせ・古い訪問の片づけ | 0032 |
 | 条件の表し方 | 項目＋条件の型＋重み0〜5＋必須 | 0002 |
 | 最適化 | 焼きなまし（Web Worker） | 0003 |
-| 時間の約束 | 必須のまま（PoC本体と同じ前提で比べる） | — |
+| 時間の約束 | 必須のまま | — |
 | 手直し・比較 | 担当は訪問に持ち、AI の提案は「反映する」で書く。手で替えた訪問はピン。比較はその場の提案どうし | 0004・0005・0053 |
-| データの形（版2） | 担当・開始・ピンを訪問に、確定は `snapshots`、繰り返しの回は見るときに計算、要対応は訪問ごとの検査。版1は移さない | 0053 |
+| データの形（版3） | 担当・開始・ピンを訪問に、確定は `snapshots`、繰り返しの回は見るときに計算、要対応は訪問ごとの検査。前の版は移さない | 0053 |
 | Excel | マスタと予定だけ・名前で参照・ExcelJS | 0006・0053 |
 | 点数 | 100 −（費用 − 下限）÷ 件数、基準のプリセットで固定 | 0007・0010 |
 | プリセット・条件の重み | データに持たせ、考え方として選ぶ。重みの保存は「調整した重み」1つに上書き。条件の重みは「組む」の子 | 0008・0035・0048・0100 |
@@ -579,6 +609,10 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | 第N曜日・休み・決まりごと・案内文 | パターンに項目を足す、休みは別の記録で派生、固定の4項目、純粋関数で文 | 0013 |
 | 担当を限る・希望休・印刷 | compile が可否で外す、欠勤のメモで見分ける、印刷専用の経路 | 0014 |
 | 退職・拘束・段階 | 最終勤務日＋一括振り直し、上限は注意だけ、段階が正 | 0015 |
+| 車の移動時間 | 押したときに OSRM の道路の所要の表を取り、地点ごとに近い50件を残す | 0101 |
+| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（日中の平均1つ） | 0115 |
+| バスで行けない組 | 表に bit 列で印し、〈スタッフ〉ごとの代わりの手段で計る。移動の行列は手段の組ごと | 0116 |
+| 位置の無い人・遠方 | 位置が無くても組む（移動は30分とみる）。遠方は手で決めた片道の分数 | 0093・0096 |
 | 住所から位置 | 押したときだけ外部の検索。名簿の読み込みの続きで位置の無い人を自動で置く | 0016・0094 |
 | 新しい〈スタッフ〉の既定の勤務 | 単発の予約なら毎日 7:00〜22:00、ほかは月〜金 9:00〜18:00（`lib/staffDefaultHours`） | 0095 |
 | メール・道順 | `mailto:` と Maps URLs のリンク。日の予定は事業所の GAS で予約送信も | 0017・0018・0069 |
@@ -601,15 +635,16 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 ## 8. 未決事項
 | 項目 | いつ・何をもとに決めるか |
 |---|---|
-| 時間の約束を緩める条件を足すか | 初回デモで「少し遅れてもよい」訪問の話が出たら |
-| 項目の初期セット | 初回デモ前に、alca様・フォール様のヒアリング内容から |
-| 写した純粋関数を PoC本体と揃え直す時期 | PoC本体の α版リリース後（11月） |
-| 空き状況の余白（前後15分）・週の数（4週） | 空き状況のデモの反応から |
-| 連絡文のひな形・「変更を減らす」の既定（3） | 欠勤の振り直しのデモの反応から |
-| 希望休の見分け方・欠勤の種類、限った人が全員いなくなったら止めるか、印刷の1マスの件数・文字（ADR-0014） | 訪問看護事業所でのデモから |
-| 段階の名前・拘束の上限の既定（10時間）・実働の上限・見本の期間（28日）（ADR-0015） | 訪問介護の事業所でのデモから |
-| mailto の長さの目安（実機で未測定）・要点の項目・件名（ADR-0017） | 実際のメールアプリで開いた反応から |
-| 経由地の上限（3件）・公共交通・自転車・区間ごとのリンクの置き方（ADR-0018） | 実機の Google マップで開いた反応から |
-| ひな形の入・切と名前・機能の分け方（ADR-0028） | ほかの法人でのデモから |
-| 控えの世代数（1）・知らせの日数（14日）・片づけの既定（3か月前）（ADR-0032） | 実際に一月分以上を使った容量と、戻したい場面の声から |
-| 月のマスの中で訪問を直接選ぶ形（ADR-0057） | 月の一覧の行で動かす声より、マスの中で直接選びたい声が多ければ |
+| 公共交通の時間帯ごとの表（朝・日中・夕）・最終便の判定（ADR-0115） | 事業所で日中の平均では合わない組が出たら |
+| 幹線（全但バス・神姫バス・JR）の取り込み（ADR-0115） | GTFSデータリポジトリに幹線の GTFS が公開されたら |
+| 「バスで行けない」の閾値（20分・出発の半分）を事業所ごとに変えるか（ADR-0116） | 事業所から求められたら |
+| 時間の約束を緩める条件を足すか | 「少し遅れてもよい」訪問の話が出たら |
+| 空き状況の余白（前後15分）・週の数（4週） | 空き状況の反応から |
+| 連絡文のひな形・「変更を減らす」の既定（3） | 欠勤の振り直しの反応から |
+| 希望休の見分け方・限った人が全員いなくなったら止めるか・印刷の1マスの件数（ADR-0014） | 訪問看護の事業所の反応から |
+| 段階の名前・拘束の上限の既定（10時間）・見本の期間（28日）（ADR-0015） | 訪問介護の事業所の反応から |
+| mailto の長さの目安・要点の項目・件名（ADR-0017） | 実際のメールアプリで開いた反応から |
+| 道順のリンクの経由地の上限（3件）（ADR-0018） | 実機の Google マップで開いた反応から |
+| ひな形の入・切と名前・機能の分け方（ADR-0028） | ほかの法人の反応から |
+| 控えの世代数（1）・知らせの日数（14日）・片づけの既定（3か月前）（ADR-0032） | 一月分以上を使った容量と、戻したい場面の声から |
+| 月のマスの中で訪問を直接選ぶ形（ADR-0057） | マスの中で直接選びたい声が多ければ |

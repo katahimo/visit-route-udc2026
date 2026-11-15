@@ -6,11 +6,11 @@
 
 ### 責務・持つデータ・依存
 
-- 責務：PoC本体の管理者画面（予定・稼働時間帯・〈スタッフ〉・訪問先）を Firebase なしで動かす。加えて 月・週・担当を組む・提案を比べる・空き状況・勤務の見込み・項目・条件（重みのスライダー 0〜5・必須の切り替え。ClassClassify の Setup にならう）・訪問の種類・相性の表・データ・管理者設定・〈スタッフ〉の今日の順番を見る画面（D16。表示だけ）
+- 責務：管理者の画面（予定・稼働時間帯・〈スタッフ〉・訪問先・月・週・担当を組む・提案を比べる・空き状況・勤務の見込み・項目・条件（重みのスライダー 0〜5・必須の切り替え。）・訪問の種類・相性の表・データ・管理者設定（移動時間の見積もり方・公共交通の時刻表）・〈スタッフ〉の今日の順番を見る画面（D16。表示だけ））
 - 最初に開く画面：予定の画面（繰り返しを使うなら月、使わないなら週。`lib/nav` の `homePath`）。`#/home`・`#/`・知らない URL・切った機能の URL もここへ移る
 - 持つデータ（持ち主）：画面の一時状態のみ。`DemoData` を書き換えるのは store だけで、画面は `update(fn)` を通す
 - 提供するAPI：なし（ルートは下の表）
-- 依存するもの：store・matching・solver（Worker）・evaluate・reassign・patterns・vacancy・features、Leaflet（PoC本体 `RouteMap.tsx` を写す）
+- 依存するもの：store・matching・solver（Worker）・evaluate・reassign・patterns・vacancy・features、Leaflet（`components/LeafletMap`・`RouteMap`）
 - 配置：`src/pages/`、`src/components/`、画面用の純粋関数は `src/lib/`（テストあり）
 
 ### ルート一覧

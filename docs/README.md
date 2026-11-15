@@ -1,6 +1,8 @@
 # docs の索引
 
-知りたいことに当たるファイル・節だけを読む。
+訪問ルートAI × GTFS（アーバンデータチャレンジ2026 応募版）の文書。知りたいことに当たるファイル・節だけを読む。
+
+- ベースライン：`katahimo/visit-route-demo` @ 9399d36 を複製し、公共交通（GTFS）の移動時間を足した時点（2026-11-15）。ADR-0001〜0114 はデモ版から引き継いだ判断、0115 から UDC2026 で足した判断。ADR・D番号はコードが参照するので振り直さない
 
 - どの文書も今の仕様だけを書く。経緯は git、判断の理由は ADR
 - 食い違ったら：契約は `src/contracts/`、要件は `prd.md`（＋ `prd/`）、設計は `design.md`（＋ `design/`）が正
@@ -14,10 +16,11 @@
 | 全体図・コンポーネントの責務・データの持ち主 | [design.md](design.md) §3・§4 |
 | 型・データの版・エラー・費用（契約） | [design.md](design.md) §5 → [design/contracts.md](design/contracts.md)。正は `src/contracts/` |
 | 画面の仕様（ルート・部品・文言・data-testid） | [design/pages.md](design/pages.md) → 画面別の `design/pages-*.md` |
+| 公共交通（GTFS）の移動時間・バスで行けない組 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451・D452・ADR-0115・0116 |
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
 | e2e の走らせ方・書き方 | [e2e.md](e2e.md) |
-| 事業所向けの取扱説明書（型ごと。名簿・予約の CSV の取り込み・デモ例） | 訪問介護・移動支援 [manual/取扱説明書_訪問介護.md](manual/取扱説明書_訪問介護.md)・訪問看護 [manual/取扱説明書_訪問看護.md](manual/取扱説明書_訪問看護.md)・ベビーシッター [manual/取扱説明書_ベビーシッター.md](manual/取扱説明書_ベビーシッター.md)（Word 版は同じ名前の `.docx`。サンプル CSV は `manual/samples/`） |
+| 事業所向けの取扱説明書（型ごと。名簿・予約の CSV の取り込み・デモ例） | 訪問介護・移動支援 [manual/取扱説明書_訪問介護.md](manual/取扱説明書_訪問介護.md)・訪問看護 [manual/取扱説明書_訪問看護.md](manual/取扱説明書_訪問看護.md)・ベビーシッター [manual/取扱説明書_ベビーシッター.md](manual/取扱説明書_ベビーシッター.md)（Word 版は同じ名前の `.docx`。サンプル CSV は `manual/samples/`）。デモ例・サンプルの住所はデモ版のまま仙台市（豊岡市へ直すのは未決。prd.md §8） |
 | 操作説明の Web スライド（訪問介護・移動支援。実アプリを iframe で動かす） | `../public/slides/`（公開先 `/slides/`。`?to=名前` で表紙に「〇〇様向け」。アプリは `?space=slides` の別の保存領域。ADR-0112） |
 
 ## 画面別の設計（design/）
@@ -48,7 +51,7 @@
 
 | 番号 | 決めたこと |
 |---|---|
-| [0001](adr/0001-browser-only-github-pages.md) | ブラウザ完結の静的サイト |
+| [0001](adr/0001-browser-only-github-pages.md) | ブラウザ完結の静的サイト（公開先は 0071） |
 | [0002](adr/0002-flexible-matching-rules.md) | 項目＋条件の型＋重み0〜5＋必須 |
 | [0003](adr/0003-js-annealing-solver.md) | Web Worker 上の焼きなまし |
 | [0004](adr/0004-ai-plan-as-base-with-pins.md) | AI の提案を土台に手直し・ピン |
@@ -151,11 +154,14 @@
 | [0106](adr/0106-mail-excel-always-on.md) | メールと Excel の入出力を入り切りせず、いつも入にする |
 | [0107](adr/0107-staff-off-from-google-calendar.md) | 〈スタッフ〉の休みを Google カレンダーの書き出し（zip）から毎日取り込み、カレンダーから入れた欠勤を合わせる |
 | [0108](adr/0108-imports-mirror-source.md) | 予約・名簿・休みのファイルの読み込みは総入れ替え（予約システム・カレンダーを写す）と、読み込みのあとの自動の組み |
+| [0109](adr/0109-qualification-options-from-ledger.md) | 資格・研修の選択肢は職員台帳から足す |
+| [0110](adr/0110-place-runner-app-wide.md) | 住所からの位置の検索はアプリで1つの入れ物で続け、予定のある人から探して組む |
+| [0111](adr/0111-rearrange-off-visits-on-settled-days.md) | 休みの人の訪問は、決まった日（伝えた日）でも自動で組み直し、希望休のあとも自動で組む |
 | [0112](adr/0112-storage-space-for-slides.md) | 説明用スライドの iframe は `?space=` の接頭辞で保存領域を分け、普段のデータを壊さない |
-| [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
-| [0115](adr/0115-transit-gtfs-table.md) | 公共交通の移動時間を GTFSデータリポジトリの時刻表から端末の中で計算する（送るのは都道府県とフィードの ID だけ） |
-| [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
 | [0113](adr/0113-backup-before-rebuild.md) | 今のデータがあるときは、控えを書き出すまで作り直せない（最初の2問・例外の画面） |
+| [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
+| [0115](adr/0115-transit-gtfs-table.md) | 公共交通の移動時間を GTFSデータリポジトリの時刻表から端末の中で計算する（送るのは都道府県とフィードの ID だけ） |
+| [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
 
 ## 文書の保ち方
 
