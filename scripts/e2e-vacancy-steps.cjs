@@ -37,7 +37,7 @@ const PERF_MS = perfMs('PERF_MS_VACANCY', 5000);
 const GSI_ONE = [
   {
     type: 'Feature',
-    geometry: { type: 'Point', coordinates: [140.8716, 38.2601] },
+    geometry: { type: 'Point', coordinates: [134.8196, 35.5441] },
     properties: { title: '宮城県仙台市青葉区一番町一丁目' },
   },
 ];
@@ -548,7 +548,7 @@ async function placeLater(page) {
   await page.getByTestId('vacancy-place-toggle').click();
   check(
     (await page.getByTestId('vacancy-address').inputValue()) === '宮城県仙台市青葉区一番町1-1' &&
-      /38\.26/.test(await page.getByTestId('vacancy-place').getByTestId('place-pin-text').textContent()),
+      /35\.54/.test(await page.getByTestId('vacancy-place').getByTestId('place-pin-text').textContent()),
     '開き直しても住所とピンは残る',
   );
   await page.screenshot({ path: path.join(OUT_DIR, 'vacancy-place-1280.png'), fullPage: true });
@@ -565,7 +565,7 @@ async function placeLater(page) {
     (k) => JSON.parse(localStorage.getItem(k)).clients.find((x) => x.displayName === '段階 確認さん'),
     STORAGE_KEY,
   );
-  check(c && c.tentative === true && c.place.lat === 38.2601, '仮押さえで仮の利用者さんと場所が入る', c?.place);
+  check(c && c.tentative === true && c.place.lat === 35.5441, '仮押さえで仮の利用者さんと場所が入る', c?.place);
 }
 
 async function narrow(page) {

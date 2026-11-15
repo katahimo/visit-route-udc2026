@@ -88,7 +88,7 @@ async function realDrag(page, src, to, name) {
 /** 一覧から開く・タブ・予定のカレンダーで回を押すと欄 */
 async function fromList(page) {
   await open(page, '/clients', '[data-testid="client-row"]');
-  await page.getByTestId('client-row').filter({ hasText: '図書館 ふみ' }).first().locator('td').nth(2).click();
+  await page.getByTestId('client-row').filter({ hasText: 'じばさん ふみ' }).first().locator('td').nth(2).click();
   await cal(page).waitFor();
   await settle(page, 400);
   const tabs = await page
@@ -615,7 +615,7 @@ async function staffPage(page) {
   );
   await other.close();
   await settle(page, 300);
-  await page.getByTestId('staff-row').filter({ hasText: '市役所 まち子' }).first().locator('td').nth(2).click();
+  await page.getByTestId('staff-row').filter({ hasText: '市役所 とよ子' }).first().locator('td').nth(2).click();
   await cal(page).waitFor();
   await settle(page, 400);
   const tabs = await page

@@ -23,7 +23,9 @@ describe('伝えた内容と繰り返しを分けたとき（1）', () => {
   it('「これ以降」で分けて ID が変わっても、中身が同じなら未連絡の変更にしない', () => {
     const day = addDays(TODAY, 1);
     let d = tellDay(base(), day, dayProblemOf(base(), day)!, 1);
-    const v = visitsOn(d, day).find((x) => x.pattern && x.staffId)!;
+    // 担当が繰り返しのいつもの担当と同じ回（分けた新しい回の担当はいつもの担当になる）
+    const usual = (pid: string) => d.patterns.find((p) => p.id === pid)?.usualStaffId;
+    const v = visitsOn(d, day).find((x) => x.pattern && x.staffId && usual(x.pattern.id) === x.staffId)!;
     const pid = v.pattern!.id;
     const r = splitPattern(d, pid, { ...restOf(d, pid), note: 'メモだけ' }, TODAY, TODAY, 'ptNEW');
     d = { ...d, patterns: r.patterns, visits: r.visits };

@@ -205,7 +205,7 @@ flowchart LR
   - [ ] 古いデータが §5 の既定値で読め、repair が効き、直す所の無い〈利用者さん〉は同じ物（テスト）
 
 ### seed（デモの初期データ）
-- 責務：PoC本体 `scripts/seedDemo.ts` の生成（仙台・〈スタッフ〉8人・訪問先20か所・稼働時間帯の上書き）を写し、項目・条件・相性・種類・繰り返し・プリセットの初期値を足す。起動したときの初期データは過去の日（前の月の1日〜昨日）を伝えた状態、今日からは繰り返しの担当のまま（AI で組まない。PRD D322）。日付だけで結果が決まる
+- 責務：PoC本体 `scripts/seedDemo.ts` の生成（〈スタッフ〉8人・訪問先20か所・稼働時間帯の上書き）を写し（名前・住所・位置・移動手段は豊岡市の公共施設に置き換えた。位置の多くはコミュニティバスの停留所の近く）、項目・条件・相性・種類・繰り返し・プリセットの初期値を足す。起動したときの初期データは過去の日（前の月の1日〜昨日）を伝えた状態、今日からは繰り返しの担当のまま（AI で組まない。PRD D322）。日付だけで結果が決まる
 - 持つデータ（持ち主）：なし
 - 提供するAPI：
   - `createDemoData(today)`（繰り返しと繰り返しの担当。保存した回は入れない）
@@ -213,7 +213,7 @@ flowchart LR
   - `seed/oneOff` の `createOneOffDemoData(today, features)`、`seed/blank` の `createBlankData(today, org, visitTypes)`・`ONE_OFF_VISIT_TYPES`・`REGULAR_VISIT_TYPES`
   - `seedPatternStart(today)`・`seedPatterns`、`INITIAL_PRESETS`・`initialPresets()`・`applyPreset(rules, preset)`・`matchesPreset`・`presetOf(rules, presets)`・`scorePresetOf(presets, id)`（無ければ先頭）・`scoreRulesOf(data)`（条件に点数の基準のプリセットを当てたもの。0件なら条件そのもの）
   - テスト用：`seed/plans.testkit.ts` の `withSeedPlans(data, today, days = 7)`（AI で組んだ日のあるデータ）
-- 単発のデモ（`seed/oneOff.ts`。PRD D380）：ベビーシッター型の架空の事業所。お客様6・シッター4（仙台の公共施設の近く）と、今日から14日（`ONE_OFF_DEMO_DAYS`）の単発の予約（日の番号を7で割った余りで1〜3件、同じ日に同じお客様は重ならない。繰り返し・伝えた記録なし）。担当は `generateDay`（手作業らしい割当）。種類は「見守り・保育」（必要条件なし）
+- 単発のデモ（`seed/oneOff.ts`。PRD D380）：ベビーシッター型の架空の事業所。お客様6・シッター4（豊岡市の公共施設の近く）と、今日から14日（`ONE_OFF_DEMO_DAYS`）の単発の予約（日の番号を7で割った余りで1〜3件、同じ日に同じお客様は重ならない。繰り返し・伝えた記録なし）。担当は `generateDay`（手作業らしい割当）。種類は「見守り・保育」（必要条件なし）
 - 空のデータ（`seed/blank.ts`。PRD D381）：人・訪問・繰り返しなし。訪問の種類（定期＝介護・リハビリ、単発＝見守り・保育）・呼び名・機能の入り切りと、今の初期データと同じ項目・条件・プリセット。事業所名は `OWN_ORG_NAME`「自分の事業所」。単発のデモと共通の土台
 - 初期データ：
   - 繰り返しは前の月の1日（`seedPatternStart`）から。前の月の1日〜昨日は `withPastTold` で伝えた内容を入れる（取り消していない訪問の繰り返しの担当。開始は null。確定の時刻はその日の18:00（日本時間））
