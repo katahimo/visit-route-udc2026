@@ -40,10 +40,10 @@ const feature = (lng, lat, title) => ({
   properties: { title },
 });
 const GSI_TWO = [
-  feature(140.8716, 38.2601, '宮城県仙台市青葉区一番町一丁目'),
-  feature(140.88, 38.27, '宮城県仙台市青葉区一番町二丁目'),
+  feature(134.8196, 35.5441, '宮城県仙台市青葉区一番町一丁目'),
+  feature(134.825, 35.545, '宮城県仙台市青葉区一番町二丁目'),
 ];
-const GSI_ONE = [feature(140.8716, 38.2601, '宮城県仙台市青葉区一番町一丁目')];
+const GSI_ONE = [feature(134.8196, 35.5441, '宮城県仙台市青葉区一番町一丁目')];
 
 /**
  * 偽の検索サービス。mode：ok（応答を返す）・notFound・abort（つながらない）・hang（応答しない）。delay で応答を遅らせる。
@@ -173,25 +173,25 @@ async function basics(page, fake) {
   fake.gsi.body = GSI_TWO;
   await page.getByTestId('client-address').fill('宮城県仙台市青葉区一番町1-1');
   await page.getByTestId('client-geo-search').click();
-  await until(box.getByTestId('place-pin-text'), /38\.26010/);
+  await until(box.getByTestId('place-pin-text'), /35\.54410/);
   const q = fake.calls.at(-1);
   check(/AddressSearch\?q=宮城県仙台市青葉区一番町1-1$/.test(q), '送るのは q だけ', q);
   check((await page.getByTestId('geo-candidate').count()) === 2, '住所の候補が出る');
   await page.getByTestId('geo-candidate').nth(1).click();
-  check(/38\.27000/.test(await pinText(page, 'client')), '候補を押すとピンを置き直す');
+  check(/35\.54500/.test(await pinText(page, 'client')), '候補を押すとピンを置き直す');
   // ピンがある状態で郵便番号から住所を差し替えても、ピンは残る
   fake.zip.body = ZIP_ONE;
   await page.getByTestId('client-address').fill('東京都');
   await page.getByTestId('client-postal-search').click();
   const s = await until(box.getByTestId('place-lookup-status'), /緯度・経度は前のまま/);
   check(/『住所から入れ直す』を押してください/.test(s), 'ピンがあれば入れ直しを促す知らせ', s);
-  check(/38\.27000/.test(await pinText(page, 'client')), 'ピンは消さずに残す');
+  check(/35\.54500/.test(await pinText(page, 'client')), 'ピンは消さずに残す');
   // 9 保存で postalCode が入る
   await page.getByRole('button', { name: '保存' }).click();
   await settle(page, 400);
   const c1 = (await stored(page)).clients.find((c) => c.id === 'c1');
   check(
-    c1.place.postalCode === '9800811' && c1.place.address === '宮城県仙台市青葉区一番町' && c1.place.lat === 38.27,
+    c1.place.postalCode === '9800811' && c1.place.address === '宮城県仙台市青葉区一番町' && c1.place.lat === 35.545,
     '〈利用者さん〉：保存で郵便番号・住所・位置が入る',
     c1.place,
   );
@@ -356,7 +356,7 @@ async function vacancy(page) {
   await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町1-1');
   const gridBefore = await page.getByTestId('vacancy-grid').textContent();
   await page.getByTestId('vacancy-geo-search').click();
-  await until(page.getByTestId('vacancy-place').getByTestId('place-pin-text'), /38\.26010/);
+  await until(page.getByTestId('vacancy-place').getByTestId('place-pin-text'), /35\.54410/);
   await settle(page, 1200);
   const t1 = await title();
   check(/宮城県仙台市青葉区一番町1-1への移動を含む/.test(t1), 'ピンで見出しが「移動を含む」に切り替わる', t1);
@@ -376,7 +376,7 @@ async function vacancy(page) {
   await page.getByTestId('vacancy-postal-search').click();
   const s = await until(page.getByTestId('vacancy-status'), /緯度・経度は前のまま/);
   check(
-    /『住所から入れ直す』/.test(s) && /38\.26010/.test(await pinText(page, 'vacancy')),
+    /『住所から入れ直す』/.test(s) && /35\.54410/.test(await pinText(page, 'vacancy')),
     '空き状況：住所を差し替えてもピンは残る',
   );
   check(/一番町1-1への移動を含む/.test(await title()), '差し替えても見出しはピンを置いたときの住所');
@@ -388,7 +388,7 @@ async function vacancy(page) {
   await settle(page, 600);
   const c = (await stored(page)).clients.find((x) => x.displayName === '問い合わせ 確認さん');
   check(
-    c && c.place.postalCode === '9800811' && c.place.lat === 38.2601,
+    c && c.place.postalCode === '9800811' && c.place.lat === 35.5441,
     '仮押さえで postalCode・位置が入る',
     c?.place,
   );

@@ -859,7 +859,14 @@ async function narrowWide(page) {
   check((await page.locator('[data-testid="map-collapse"]').count()) === 0, '1400px：地図を畳むボタンは無い');
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page, 400);
-  await page.locator('.tl-head .col-focus').first().click();
+  // 訪問のある最初の列（先頭の人に訪問が無いこともある）
+  const withVisits = await page.locator('.route-col:not(.route-col-none)').evaluateAll((cols) =>
+    Math.max(
+      0,
+      cols.findIndex((c) => c.querySelector('.tl-band')),
+    ),
+  );
+  await page.locator('.tl-head .col-focus').nth(withVisits).click();
   await page.locator('.map-dock').waitFor({ timeout: 5000 });
   check(true, '1400px：地図が画面の外のとき〈スタッフ〉の列を押すと浮かせた地図が開く');
   await page.setViewportSize({ width: 390, height: 844 });

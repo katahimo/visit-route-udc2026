@@ -68,7 +68,11 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     // 問題の無い担当のある訪問は入らない
     expect(t[0]?.ids).not.toContain(`${TODAY}_c14`);
     // 保存のあとに足す対象（issueTargets）は担当のある要対応だけ（前からの担当なしは入れない）
-    expect(issueTargets(late, TODAY, [TODAY])).toEqual([{ date: TODAY, ids: [C1] }]);
+    // （豊岡市の初期データは、遠い訪問先（城崎・日高・港）で初めから重なる訪問がある。それは c1 の有無によらない）
+    const first = issueTargets(late, TODAY, [TODAY])[0]?.ids ?? [];
+    const own = issueTargets(createDemoData(TODAY), TODAY, [TODAY])[0]?.ids ?? [];
+    expect(first).toContain(C1);
+    expect(first.filter((id) => id !== C1).sort()).toEqual([...own].sort());
   });
 
   it('間に合わない訪問は組み直されて要対応が減り、問題の無い訪問は動かない', () => {
@@ -136,7 +140,10 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     expect(findVisit(r.data, c12.id)?.staffId).toBeNull();
     expect(findVisit(r.data, C1)).toEqual(findVisit(d, C1));
     const after = [...dayBandIssues(r.data, TODAY)].filter(([, k]) => k === 'overlap');
-    expect(after).toEqual([[C1, 'overlap']]);
+    // 初めから重なる訪問（遠い訪問先）は増えず、c1 は元の担当のまま重なっている
+    const own = [...dayBandIssues(createDemoData(TODAY), TODAY)].filter(([, k]) => k === 'overlap');
+    expect(after.filter(([id]) => id !== C1)).toEqual(own.filter(([id]) => id !== C1));
+    expect(after).toContainEqual([C1, 'overlap']);
   });
 
   it('伝えた日の訪問は動かさない（担当なしは今までどおり埋める）。ピンの訪問・エキスパート入も動かさない', () => {

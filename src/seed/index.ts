@@ -12,6 +12,7 @@ import {
   type Staff,
 } from '../contracts/documents';
 import type { Compat } from '../contracts/rules';
+import { estimateLeg } from '../domain/geo';
 import { DEFAULT_TERMS } from '../domain/terms';
 import { addDays } from '../domain/time';
 import { expandPattern } from '../patterns';
@@ -37,7 +38,7 @@ function initialStaff(): Staff[] {
     id: s.id,
     name: s.name,
     home: { address: s.address, lat: s.lat, lng: s.lng },
-    travelMode: 'DRIVE' as const,
+    travelMode: s.travelMode,
     workDays: s.workDays,
     shiftStart: s.shift[0],
     shiftEnd: s.shift[1],
@@ -91,7 +92,7 @@ export function createDemoData(today: string): DemoData {
     baseDate: today,
     seed: 1,
     org: {
-      name: 'デモ訪問サービス（架空）',
+      name: 'コウノトリ訪問ケア（架空）',
       industry: 'care',
       terms: { client: DEFAULT_TERMS.care.client, staff: 'スタッフ' },
       fareYenPerKm: 10,
@@ -120,7 +121,7 @@ export function createDemoData(today: string): DemoData {
     scorePresetId: INITIAL_PRESETS[0]!.id,
   };
   const { availability, owners } = generateDays(base, today, DEMO_DAYS);
-  return { ...base, availability, patterns: withUsualStaff(base.patterns, owners, staff) };
+  return { ...base, availability, patterns: withUsualStaff(base.patterns, owners, staff, base.clients) };
 }
 
 /** 繰り返しの担当を決めるときの、前後の訪問との間（分。移動の目安） */
@@ -135,7 +136,18 @@ function withUsualStaff(
   patterns: DemoData['patterns'],
   owners: Map<string, { clientId: string; staffId: string }>,
   staff: readonly Staff[],
+  clients: readonly Client[],
 ): DemoData['patterns'] {
+  const placeOf = new Map(clients.map((c) => [c.id, c.place]));
+  /** 2つの繰り返しの〈利用者さん〉の間を、その人の移動手段（と公共交通の速さ）で行く分。位置が無ければ 0 */
+  const travelMin = (s: Staff, a: DemoData['patterns'][number], b: DemoData['patterns'][number]) => {
+    const x = placeOf.get(a.clientId);
+    const y = placeOf.get(b.clientId);
+    if (!x || !y || x.lat === null || x.lng === null || y.lat === null || y.lng === null) return 0;
+    const at = { lat: x.lat, lng: x.lng };
+    const to = { lat: y.lat, lng: y.lng };
+    return Math.ceil(Math.max(estimateLeg(at, to, s.travelMode).seconds, estimateLeg(at, to, 'TRANSIT').seconds) / 60);
+  };
   const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
   const span = (p: DemoData['patterns'][number]) => ({
     start: toMin(p.earliestStart),
@@ -149,7 +161,8 @@ function withUsualStaff(
     return (taken.get(sid) ?? []).every((q) => {
       if (!q.weekdays.some((w) => p.weekdays.includes(w))) return true;
       const b = span(q);
-      return a.end + USUAL_GAP_MINUTES <= b.start || b.end + USUAL_GAP_MINUTES <= a.start;
+      const gap = Math.max(USUAL_GAP_MINUTES, travelMin(s, p, q));
+      return a.end + gap <= b.start || b.end + gap <= a.start;
     });
   };
   for (const p of patterns)
