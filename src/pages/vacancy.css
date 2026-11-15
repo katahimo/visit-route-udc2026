@@ -1,0 +1,401 @@
+/* 空き状況と問い合わせの試算（#/vacancy。ADR-0012。段階3） */
+/* 段階1のチップ（PRD D411）：曜日・時間帯・所要。時間帯は文字が長いので横に余白 */
+.vacancy-chip-row {
+  gap: 4px;
+}
+.vacancy-chip {
+  padding: 0 12px;
+}
+/* くわしい条件 ▾（閉じて始める） */
+.vacancy-more > summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.vacancy-more > summary::-webkit-details-marker {
+  display: none;
+}
+.vacancy-more-body {
+  padding-top: 8px;
+}
+/* 段階（PRD D184）：1 いつ・何を → 2 場所（任意。畳む）→ 3 受けられる曜日・時間帯 → 4 次の一手 */
+.vacancy-step-no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.vacancy-stage > .section-title h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+/* 畳む段階（場所・案内文）：見出しの行と要約の行 */
+.vacancy-place-stage > summary,
+.vacancy-notice > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.vacancy-place-stage > summary::-webkit-details-marker,
+.vacancy-notice > summary::-webkit-details-marker {
+  display: none;
+}
+/* 「開く ▾」「畳む ▴」は aria-hidden の要素（読み上げの名前に入れない） */
+.vacancy-fold-mark {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--primary-dark);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vacancy-fold-mark .when-open,
+details[open] > summary .vacancy-fold-mark .when-closed {
+  display: none;
+}
+details[open] > summary .vacancy-fold-mark .when-open {
+  display: inline;
+}
+.vacancy-place-stage > summary:focus-visible,
+.vacancy-notice > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.vacancy-place-stage[open] > summary {
+  margin-bottom: 12px;
+}
+.vacancy-notice[open] > summary {
+  margin-bottom: 8px;
+}
+.vacancy-stage-head {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.vacancy-stage-line {
+  flex: 1 1 260px;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.vacancy-stage-line.is-set {
+  color: var(--ink);
+  font-weight: 700;
+}
+.vacancy-notice {
+  border-top: 1.5px solid var(--line);
+  padding-top: 12px;
+}
+.vacancy-sub-title {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.vacancy-when-line {
+  margin: 0;
+}
+/* マスの読み方（PRD D187）：見本の印と短い文 */
+.vacancy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.vacancy-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.vacancy-legend-face {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  line-height: 1.05;
+}
+.vacancy-legend-face small {
+  font-size: 0.62rem;
+}
+.vacancy-legend-note {
+  margin: 0;
+}
+/* 凡例は1か所（PRD D258）：印・色・数字の読み方をひとまとめ */
+.vacancy-legend-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+/* 答えのカード（PRD D258・D412）：結果の一番上。受けられる＝緑、一部・足りない＝黄、受けられない・数えられない＝灰。
+   中に答える文と［要約をコピー］ */
+.vacancy-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--card);
+}
+.vacancy-answer.is-ok {
+  border-color: var(--ok);
+  background: #eef7f1;
+}
+.vacancy-answer.is-partial {
+  border-color: var(--warn);
+  background: #fdf4e3;
+}
+.vacancy-answer.is-ng,
+.vacancy-answer.is-unknown {
+  border-color: var(--line-strong);
+  background: var(--soft);
+}
+.vacancy-answer-main {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+.vacancy-answer.is-ok .vacancy-answer-head {
+  color: var(--ok-ink);
+}
+.vacancy-answer.is-partial .vacancy-answer-head {
+  color: var(--warn-ink);
+}
+.vacancy-answer-body {
+  font-weight: 700;
+}
+.vacancy-answer-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vacancy-answer-note {
+  margin: 0;
+}
+.vacancy-answer .inquiry-summary {
+  background: #fff;
+}
+@media (max-width: 600px) {
+  .vacancy-answer-main {
+    font-size: 1.05rem;
+  }
+}
+@media print {
+  .vacancy-fold-mark {
+    display: none;
+  }
+}
+.vacancy-noplan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fbefd6;
+  color: #8a5a06;
+}
+.vacancy-noplan p {
+  margin: 0;
+  flex: 1 1 260px;
+}
+@media print {
+  .vacancy-noplan .btn {
+    display: none;
+  }
+}
+.vacancy-scroll {
+  overflow-x: auto;
+}
+.vacancy-grid {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.78rem;
+}
+.vacancy-grid th {
+  font-weight: 700;
+  color: var(--sub);
+  white-space: nowrap;
+  padding: 2px 4px;
+}
+.vacancy-grid thead th {
+  font-size: 0.7rem;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  height: 3.6em;
+  vertical-align: bottom;
+}
+.vacancy-grid thead th.is-hour {
+  color: var(--ink);
+}
+.vacancy-grid thead th.vacancy-corner {
+  writing-mode: horizontal-tb;
+  font-size: 0.7rem;
+}
+.vacancy-grid th.is-sun {
+  color: #c0504d;
+}
+.vacancy-grid th.is-sat {
+  color: #4a78b5;
+}
+.vacancy-grid td {
+  padding: 0;
+}
+.vacancy-cell {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  /* 背景と文字の色はマスの段階（lv-*）で付ける */
+  font: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+  padding: 0;
+}
+.vacancy-cell:hover {
+  border-color: var(--primary);
+}
+.vacancy-cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.vacancy-cell.is-picked {
+  border: 2.5px solid var(--primary);
+}
+.vacancy-mark {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.vacancy-count {
+  font-size: 0.68rem;
+}
+/* 色と模様は components/glance.css の lv-*（受けられる人数の段階。PRD D78）。印 ○△×？ と人数も出す */
+.vacancy-dates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vacancy-dates li {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+/* その日の案を見る（PRD D204） */
+.vacancy-day-open {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* 入らない日付は灰の文字（受けられないだけで要対応ではない。PRD D228） */
+.vacancy-dates li.is-ng {
+  color: var(--sub);
+}
+.inquiry-summary {
+  display: block;
+  margin: 0;
+  white-space: pre-wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+  font-weight: 700;
+}
+
+/* 問い合わせの試算の週ごとのマス（PRD D79） */
+.inquiry-weeks {
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.8rem;
+}
+.inquiry-weeks th {
+  font-weight: 700;
+  color: var(--sub);
+  white-space: nowrap;
+  padding: 2px 4px;
+  text-align: left;
+}
+.inquiry-weeks td {
+  padding: 0;
+  width: 46px;
+}
+.inquiry-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  line-height: 1.1;
+}
+.inquiry-day-mark {
+  font-weight: 700;
+}
+.inquiry-day-date {
+  font-size: 0.66rem;
+}
+
+/* 空き枠の案内文を紹介元へメール（PRD D95。ADR-0017） */
+.notice-mail-to {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.notice-mail-to legend {
+  padding: 0 4px;
+  font-size: 0.9rem;
+}
+/* 390px：1段目の入力は2列にして縦の長さを抑える（PRD D184） */
+@media (max-width: 600px) {
+  .vacancy-stage .form-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+}

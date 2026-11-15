@@ -1,0 +1,32 @@
+/* 「定期の予定を追加」の引き出し（components/AddPlanPanel。PRD D402） */
+.add-plan {
+  gap: 12px;
+}
+.add-plan-days {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.add-plan-days > legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+/* 引き出しは狭いので1列（〈利用者さん〉・曜日・くり返し・時刻・所要を上から） */
+.add-plan .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* 予約の CSV を読み込む（components/PlanCsvSection。単発の引き出しのいちばん上。ADR-0090）：下の入力の欄と線で分ける */
+.add-plan-csv {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.add-plan-csv-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}

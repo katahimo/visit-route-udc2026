@@ -1,0 +1,116 @@
+/* 日の混み具合バー（D54）と種類の積み上げバー（D53） */
+/* 3段（PRD D60・D82）：8〜12時・12〜16時・16〜20時（区切りは lib/barRows）。段ごとに左右の端に時刻、8時より前・20時以降があれば ◀・▶。
+   見た目（PRD D85）：1段＝1時間ずつ4ブロック、中身は連続の塗り。色・形の言葉は components/barMarks.css */
+.load-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+}
+.load-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.load-row-edge {
+  flex: none;
+  width: 1.3em;
+  font-size: 0.56rem;
+  line-height: 1;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.load-row-edge:first-child {
+  text-align: right;
+}
+/* 8時より前・20時以降がある印（PRD D82）：文字の印（色だけに頼らない）。濃く太く */
+.load-row-edge.is-mark {
+  color: var(--primary-dark);
+  font-weight: 700;
+  cursor: help;
+}
+/* 段の地（勤務外・働く人なし＝ほぼ背景のまま）。中身は components/barMarks.css の .bar-seg（連続の塗り）と .bar-hours（1時間の区切り） */
+.load-row-slots {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--bar-track);
+}
+/* 案が無くて数えていない日：案なしと同じ破線の枠 */
+.load-bar.is-empty .load-row-slots {
+  box-sizing: border-box;
+  border: 1px dashed var(--bar-noplan-line);
+  background: var(--bar-noplan);
+}
+.load-bar.is-sample {
+  width: 120px;
+}
+/* 30分のマス：塗りは下の .bar-seg が持ち、マスは title（マウスを乗せたときの文）だけの透明な当たり */
+.load-slot {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+/* 3段とも休みの日：3段の上に1枚の淡い灰と「休み」の文字を重ねる（PRD D85。6段に見えないように） */
+.load-bar-cover {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  /* 端の時刻の幅（.load-row-edge の 1.3em × 0.56rem）と隙間 2px を空ける */
+  left: calc(0.73rem + 2px);
+  right: calc(0.73rem + 2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--bar-rest);
+  color: var(--bar-rest-ink);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+.load-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.78rem;
+  color: var(--sub);
+}
+.load-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 凡例の見本（中に段と同じ .bar-seg を置く。地は段の地） */
+.load-swatch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--bar-track);
+}
+.type-stack {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 1px;
+  background: #fff;
+}
+.type-stack-part {
+  flex-basis: 0;
+  min-width: 3px;
+}

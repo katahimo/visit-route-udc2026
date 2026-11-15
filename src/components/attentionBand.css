@@ -1,0 +1,106 @@
+/* 予定の上の要対応の帯（PRD D400・D403・D404）：文と［要対応を組む］（従のボタン）・［‹ 前へ］「n/N」（2件目から）・［見に行く ›］。無ければ出さない。下に来月の確認（PRD D413） */
+.attention-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px 4px 16px;
+  font-weight: 700;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 9%, white);
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+}
+.attention-band .band-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attention-band .with-icon:has(> .band-text) > svg {
+  flex: none;
+}
+.attention-band-title {
+  margin-right: 4px;
+}
+.attention-band-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+.attention-band-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--danger);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.attention-band-go:hover {
+  background: color-mix(in srgb, var(--danger) 16%, white);
+}
+.attention-band-arrange {
+  white-space: nowrap;
+}
+.attention-band-place {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 来月の確認（PRD D413）：要対応の帯の下の1行。急ぎではないので色は地の文。狭い幅では折り返す */
+.next-month-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 2px 8px 2px 16px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.next-month-check .band-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.next-month-check .with-icon:has(> .band-text) > svg {
+  flex: none;
+}
+.next-month-check-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--primary-dark);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.next-month-check-go:hover {
+  background: var(--primary-soft);
+}
+@media print {
+  .attention-band,
+  .next-month-check {
+    display: none;
+  }
+}
+/* 担当なしの組めない理由の内訳（PRD D430） */
+.attention-band-why {
+  font-size: 0.85rem;
+  color: var(--muted, #7a6e64);
+}

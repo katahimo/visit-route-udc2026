@@ -1,0 +1,1029 @@
+/* 日の予定・比較の画面の見た目（plan.css） */
+
+.plan-compare-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.plan-compare-link:hover {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+/*
+ * 日の画面の並び（PRD D63）：見出し → 1行のまとめ → あるときだけの帯 → 操作の行 → 本体と地図。
+ * ドラッグ中は本体より上の高さを変えない（帯・まとめはドラッグで増減しない。メニューは浮かせて出す）
+ */
+/* 段の間。担当ごとの1日を今の担当の1行につなげる所（components/dayLines.css）も同じ値を使う */
+.plan-page {
+  --plan-gap: 10px;
+  gap: var(--plan-gap);
+}
+.plan-oneline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.plan-oneline strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.plan-oneline-title {
+  color: var(--sub);
+  font-weight: 700;
+}
+.plan-oneline-score strong {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+/* 入らない・必須の違反があるときだけ要対応の色（PRD D266・D228）。点が低いだけでは赤にしない */
+.plan-oneline-score.is-alert strong {
+  color: var(--danger);
+}
+.plan-oneline-score .chip {
+  margin-left: 4px;
+}
+.plan-oneline-more {
+  margin-left: auto;
+}
+.plan-oneline .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary-dark);
+  cursor: pointer;
+}
+.plan-oneline .link-btn:hover {
+  text-decoration: underline;
+}
+/* あるときだけの帯 */
+.plan-band {
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1.5px solid #f2c4b9;
+}
+.plan-band.is-warn {
+  background: #fbefd6;
+  border-color: #ecc97e;
+  color: #7a5208;
+}
+/* 帯の文（名前のボタンを並べても折り返す。with-icon の横並びの中で1つの要素にする） */
+.band-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 文が長くても印（アイコン）を縮めない */
+.plan-band .with-icon:has(> .band-text) > svg {
+  flex: none;
+}
+/* 入らなかった訪問の i と理由の札（狭い画面では札の中でも折り返す） */
+.unplaced-reasons {
+  min-width: 0;
+}
+.unplaced-reasons .chip {
+  max-width: 100%;
+  white-space: normal;
+}
+/* 担当なしの札ごとの「理由 N ▾」（入。閉じて始める） */
+.unplaced-reasons-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--sub);
+}
+.unplaced-reasons-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.unplaced-reasons-fold[open] > summary {
+  margin-bottom: 4px;
+}
+/* 拘束が上限を超える人の1人ぶん（狭い画面でも名前・拘束・リンクを同じ行に） */
+.over-span-item {
+  display: inline-block;
+  max-width: 100%;
+}
+/* 拘束が上限を超える人が2人以上のとき、名前ごとの稼働の見込みへのリンク（PRD D207）。印刷では出さない */
+.over-span-link {
+  margin-left: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  white-space: nowrap;
+}
+@media print {
+  .over-span-link {
+    display: none;
+  }
+}
+p.plan-band.error {
+  background: #fbe1dd;
+  border-color: #efb3a8;
+}
+/* 操作の行 */
+.plan-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan-toolbar .segmented {
+  align-self: center;
+}
+.plan-toolbar > .hint {
+  margin-left: auto;
+}
+.plan-progress {
+  /* 操作の行では次の行に1本で出す（使い方の位置を動かさない） */
+  flex-basis: 100%;
+  order: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.plan-progress progress {
+  width: 160px;
+}
+/* 比較の画面の「もう1案作って比べる」（PRD D317）。狭い画面では縦に並べ、ボタンは幅いっぱい */
+.compare-another {
+  align-items: center;
+  text-align: center;
+}
+.compare-another-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+.compare-another-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.compare-another-pick select {
+  max-width: 100%;
+}
+.compare-another-status .plan-progress {
+  justify-content: center;
+}
+@media (max-width: 520px) {
+  .compare-another-row,
+  .compare-another-pick {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .compare-another-row .btn {
+    width: 100%;
+  }
+}
+@media print {
+  .compare-another {
+    display: none;
+  }
+}
+/* 本体（時間軸・順番・一覧）と地図。地図は本体の下に全幅で置く（比較の画面と同じ。PRD D300） */
+.plan-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.plan-body {
+  min-width: 0;
+}
+
+/* 件数の偏り：横棒（目安の帯と件数） */
+.balance {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #faf6f2;
+}
+.balance-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.balance-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 120px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.balance-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.balance-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #efe6de;
+  overflow: hidden;
+}
+.balance-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 5px;
+  background: rgba(46, 125, 80, 0.22);
+  border-left: 2px solid var(--ok);
+  border-right: 2px solid var(--ok);
+}
+.balance-fill {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+}
+.balance-fill.tone-ok {
+  background: var(--ok);
+}
+.balance-fill.tone-warn {
+  background: #d99a1f;
+}
+.balance-fill.tone-red {
+  background: var(--danger);
+}
+.balance-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.balance-num small {
+  color: var(--sub);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.balance-num.tone-warn {
+  color: var(--warn-ink);
+}
+.balance-num.tone-red {
+  color: var(--danger);
+}
+
+/* 順番カード：時刻を強く、移動・待ちは小さく */
+.route-item {
+  gap: 6px;
+}
+.visit-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.visit-tags {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.visit-tags .icon-btn {
+  margin-left: auto;
+}
+.icon-btn-sm {
+  width: 26px;
+  height: 26px;
+}
+/* タッチの端末では押せる所を 44px に（見た目の 26px は変えない） */
+@media (pointer: coarse) {
+  .icon-btn-sm::before {
+    inset: -9px;
+  }
+}
+.leg-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.reason-timing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+/* プリセット・重みのパネル */
+.side-panel .section-title h2 {
+  font-size: 0.95rem;
+}
+.preset-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f3ebe4;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+
+/* 比較：A・B の目印と選択 */
+.ab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.ab-badge.ab-a,
+.ab-pick.ab-a input:checked + span {
+  background: var(--sub);
+}
+.ab-badge.ab-b,
+.ab-pick.ab-b input:checked + span {
+  background: var(--primary);
+}
+.ab-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.runs-table .ab-col {
+  width: 44px;
+  text-align: center;
+}
+.ab-pick {
+  display: inline-flex;
+  cursor: pointer;
+}
+.ab-pick input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
+.ab-pick span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--sub);
+  font-weight: 700;
+}
+.ab-pick input:checked + span {
+  border-color: transparent;
+  color: #fff;
+}
+.ab-pick input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.runs-table .actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.compare-table th svg {
+  vertical-align: -3px;
+}
+
+/* 狭い幅：比較の担当ごとの欄を縦に並べ、記録の表は横にスクロール */
+@media (max-width: 700px) {
+  .compare-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-header {
+    display: none;
+  }
+  .compare-col::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--sub);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .compare-col[data-side]::before {
+    content: attr(data-side);
+  }
+  .runs-table {
+    min-width: 560px;
+  }
+}
+
+/* 条件ごとの達成の件数（D25） */
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+}
+.achievement {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--soft);
+  border-left: 4px solid var(--ok);
+  font-size: 0.9rem;
+}
+.achievement.tone-warn {
+  border-left-color: var(--warn);
+}
+.achievement-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-off {
+  background: #ece5df;
+  color: var(--sub);
+  font-weight: 700;
+}
+
+/* 急な欠勤（ADR-0011）：列の見出しの下の小さなボタン「この人の欠勤を登録」（PRD D231）・差の欄・変わらない人の列・受けられる人。
+   狭い列では語の途中で切らず「この人の／欠勤を登録」で折り返す（keep-all と wbr） */
+.absence-btn {
+  margin-left: auto;
+  padding: 1px 8px;
+  word-break: keep-all;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.8rem;
+  /* font: inherit の後ろに置く（前に置くと上書きされる） */
+  line-height: 1.35;
+  color: var(--sub);
+  cursor: pointer;
+}
+.absence-btn:hover,
+.absence-btn:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+/* 変わらない人の列：文字のコントラストは保ち、背景・枠線・見出しの印だけを薄くする（a11y） */
+.route-col.is-unchanged {
+  background: var(--soft);
+  border-style: dashed;
+  /* 列の色（style の borderTopColor）より優先して薄くする */
+  border-top-color: var(--line) !important;
+}
+.route-col-none {
+  /* 「入らなかった訪問」へ移る近道で、上の帯に隠れない */
+  scroll-margin-top: calc(var(--header-h) + 8px);
+}
+.route-col.is-unchanged .staff-mark {
+  opacity: 0.4;
+}
+.reassign-bar {
+  border-left: 4px solid var(--accent);
+  scroll-margin-top: calc(var(--header-h) + 8px);
+}
+.reassign-bar:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* 欠勤の人に残る訪問・入らない訪問の理由 */
+.left-box {
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.left-box-warn {
+  border-color: var(--line);
+  background: var(--soft);
+}
+/* 欠勤の人の列の見出しの近道 */
+.col-reassign {
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.col-reassign .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--primary-dark);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.chip-btn {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+/* 差の欄が画面の外のときの帯（左下。左のメニュー 232px の右から。右下の地図（MapDock）の位置は --map-dock-* で避ける） */
+.reassign-dock {
+  position: fixed;
+  left: 252px;
+  bottom: 20px;
+  z-index: 900;
+  /* 右下の地図（MapDock。--map-dock-left は画面の右端から地図の左端まで）と重ならない幅。1行に収める */
+  max-width: calc(100vw - 264px - var(--map-dock-left, 0px));
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(40, 25, 15, 0.2);
+}
+.reassign-dock > * {
+  flex-shrink: 0;
+}
+.reassign-dock .reassign-dock-title {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.reassign-dock .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 狭い画面では、右下の地図（開いた地図・地図のボタン）の上に重ねずに積む（列の見出しを覆わないよう下に出す） */
+@media (max-width: 1100px) {
+  .reassign-dock {
+    right: 20px;
+    bottom: max(20px, calc(var(--map-dock-top, 0px) + 8px));
+    max-width: none;
+  }
+}
+/* スマホのメニューの幅（下のタブ（--bottom-tabs-h）の上に出す。PRD D401） */
+@media (max-width: 860px) {
+  .reassign-dock {
+    left: 8px;
+    right: 8px;
+    bottom: max(calc(12px + var(--bottom-tabs-h)), calc(var(--map-dock-top, 0px) + 8px));
+    padding: 6px 8px;
+  }
+}
+.candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 候補の名前（PRD D206）：箱は縮められるだけにし、名前はボタンの中の span で「…」にする */
+.candidate-name {
+  display: flex;
+  min-width: 0;
+  padding: 2px;
+}
+.candidate-name .person-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+/* 候補の札の長い文は折り返す（390px で横にはみ出さない） */
+.candidate-row .chip {
+  max-width: 100%;
+  white-space: normal;
+}
+.candidate-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+/* 案B「少し動かしてよい」（ADR-0011） */
+.anneal-box {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+.anneal-weight .weight {
+  min-width: 160px;
+}
+.anneal-table th,
+.anneal-table td {
+  font-size: 0.85rem;
+  padding: 4px 8px;
+}
+.anneal-current {
+  margin-left: 6px;
+}
+/* 連絡の一覧（PRD D35） */
+.contact-section h3 {
+  margin: 4px 0;
+  font-size: 1rem;
+}
+.contact-table td,
+.contact-table th {
+  font-size: 0.85rem;
+  padding: 4px 8px;
+}
+.contact-staff {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.contact-staff > li {
+  margin-bottom: 6px;
+}
+.contact-staff .chip {
+  margin-left: 6px;
+}
+.contact-msg {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--soft);
+}
+.contact-msg-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.contact-msg pre {
+  flex: 1;
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+/* 連絡の一覧を開いて印刷すると、一覧だけを出す */
+@media print {
+  body:has(.contact-sheet) > :not(.drawer-wrap) {
+    display: none !important;
+  }
+  body:has(.contact-sheet) .drawer-wrap {
+    position: static;
+    display: block;
+  }
+  body:has(.contact-sheet) .drawer-backdrop,
+  body:has(.contact-sheet) .drawer-foot,
+  body:has(.contact-sheet) .drawer-head button,
+  body:has(.contact-sheet) .no-print {
+    display: none !important;
+  }
+  body:has(.contact-sheet) .drawer {
+    width: auto;
+    height: auto;
+    box-shadow: none;
+    animation: none;
+  }
+  body:has(.contact-sheet) .drawer-body {
+    overflow: visible;
+  }
+  .contact-msg {
+    break-inside: avoid;
+    background: none;
+  }
+}
+
+@media print {
+  .plan-toolbar .menu-wrap {
+    display: none;
+  }
+}
+
+/* 列の見出しの詳細の「i」（PRD D124）。2行目（稼働時間・急な欠勤）の右端。急な欠勤のボタンが無い列でも右へ寄せる */
+.col-hours .col-info {
+  margin-left: auto;
+}
+.col-hours .absence-btn + .col-info {
+  margin-left: 0;
+}
+/* 訪問の詳細の〈利用者さん〉・担当の名前（押すと詳細の吹き出し） */
+.visit-who {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0;
+  font-size: 0.85rem;
+}
+
+/* 「欠勤・キャンセル」の入口と欄（PRD D167〜D170）。入口は枠のボタン（主ボタンに見せない。PRD D238）。
+   見つけやすさは操作の行の先頭という位置と、朱のアイコン（色以外にアイコンの形も）で持つ */
+.plan-sudden-btn svg {
+  color: var(--primary);
+}
+@media print {
+  .plan-sudden-btn {
+    display: none;
+  }
+}
+.sudden-step-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.sudden-step-title:focus {
+  outline: none;
+}
+.sudden-step-title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* 休み・キャンセルを選ぶ（PRD D414）：2つを欄の幅いっぱいに並べ、390px でも1行の名前 */
+.sudden-kind {
+  display: flex;
+  align-self: stretch;
+}
+.sudden-kind button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 6px;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .sudden-kind svg {
+    display: none;
+  }
+}
+/* 欠勤の時間とメモ（AbsenceFields）。計算中はまとめて押せなくするため fieldset にしている（枠は付けない） */
+fieldset.absence-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.sudden-targets {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sudden-impact {
+  font-size: 1.05rem;
+}
+.sudden-recommend {
+  margin: 0;
+  font-weight: 700;
+}
+/* ほかのやり方（PRD D414）：もう一方の案・欠勤だけ登録・変更を減らすを畳む。中のボタンは控えめな文字のボタン */
+.sudden-alt > summary {
+  cursor: pointer;
+  color: var(--sub);
+}
+.sudden-alt .btn {
+  padding: 6px 8px;
+  font-size: 0.9rem;
+}
+.sudden-result-box > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+/* 担当が移る訪問の一覧（PRD D265。欄の1段目・差の欄）。390px でも1行ずつ折り返して見える */
+.reassign-moves {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.reassign-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 0.92rem;
+}
+.reassign-move-visit {
+  font-weight: 700;
+}
+.reassign-move-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.reassign-move.is-unplaced {
+  border-color: var(--danger);
+}
+.reassign-move.is-unplaced .reassign-move-who {
+  color: var(--danger);
+  font-weight: 700;
+}
+/* 2段目の連絡の一覧（PRD D244）：1人に1枚。上に宛名と種類の印、文、下に［文をコピー］・メール・［連絡した］ */
+.sudden-contacts-count {
+  margin: 0;
+  font-weight: 700;
+}
+.sudden-contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sudden-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.sudden-contact.is-sent {
+  background: none;
+}
+.sudden-contact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sudden-contact-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.sudden-contact-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.sudden-contact-sent {
+  margin-left: auto;
+}
+/* 2段目の案A・案B の表は欄の幅に収め、はみ出す分は表だけ横に巻く */
+.sudden-panel .anneal-box {
+  overflow-x: auto;
+}
+
+/* 訪問ごとの理由（PRD D229）：符号の無い言葉。✓ はよい点（緑の文字）、! は気になる点（注意の文字） */
+.reason-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.reason-mark {
+  flex-shrink: 0;
+  width: 1em;
+  font-weight: 700;
+  text-align: center;
+}
+.reason-line.is-good .reason-mark {
+  color: var(--ok-ink);
+}
+.reason-line.is-bad .reason-mark {
+  color: var(--warn-ink);
+}
+/* いちばんの理由の次の一手（PRD D229）：今の担当の1行の中、理由のすぐ後ろ（PRD D237） */
+.score-next {
+  font-size: 0.85rem;
+}
+.score-next .link-btn,
+.score-next a {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media print {
+  .score-next {
+    display: none;
+  }
+}
+/* 案B の「変更を減らす」は「詳しく」に畳む（PRD D265） */
+.anneal-more > summary {
+  cursor: pointer;
+  color: var(--sub);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.anneal-more[open] > summary {
+  margin-bottom: 4px;
+}
+/* 差の欄の「担当が変わった訪問を見る」（PRD D296）。はじめ畳み、開くと欄と同じ一覧 */
+.reassign-moves-box > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.reassign-moves-box[open] > summary {
+  margin-bottom: 6px;
+}
+@media print {
+  .reassign-moves-box > summary {
+    display: none;
+  }
+}
+/* 使い方の箇条書き（PRD D306） */
+.plan-help-list {
+  margin: 0 0 8px;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 理由と次の一手（広い画面は1行の続き） */
+.plan-oneline-why {
+  display: contents;
+}
+/*
+ * スマホ（600px 以下。PRD D334）：最初の画面に訪問が見えるよう、見出しの説明・アイコンを出さず、今の担当の1行は
+ * 訪問・入らない・点数・詳しくだけ（ほかは「詳しく」の欄で見る）
+ */
+@media (max-width: 600px) {
+  .plan-page .page-lead,
+  .plan-page .page-icon {
+    display: none;
+  }
+  .plan-page .page-title {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  .plan-page .page-title h1 {
+    font-size: 1.15rem;
+  }
+  .plan-page .page-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .plan-page .page-actions .btn {
+    white-space: nowrap;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .plan-page .page-actions .chip {
+    white-space: nowrap;
+  }
+  .plan-oneline {
+    gap: 2px 12px;
+    padding: 6px 12px;
+  }
+  .plan-oneline .m-hide,
+  .plan-oneline-why {
+    display: none;
+  }
+}
+
+/* 例外だけ見せる（エキスパート機能が切。PRD D384）：訪問の札は時刻・名前（担当は列）の1行 */
+.route-item.is-oneline .route-btn {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+/* 担当なしの訪問の組めない理由の短い内訳（入切とも控えめに。PRD D430） */
+.unplaced-why {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}

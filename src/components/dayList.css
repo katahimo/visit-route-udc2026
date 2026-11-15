@@ -1,0 +1,49 @@
+/* スマホの日ごとのリスト（PRD D334。ADR-0055） */
+.day-list {
+  padding: 10px 0 4px;
+  /* 横のスワイプで日を送る（縦の巻きはブラウザに任せる） */
+  touch-action: pan-y;
+}
+.day-list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.day-list-head strong {
+  flex: none;
+  white-space: nowrap;
+}
+.day-list-head .btn {
+  flex: none;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.day-list-swipe {
+  font-size: 0.75rem;
+  min-width: 0;
+}
+.day-list-head .btn.is-on {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+.day-list-empty {
+  padding: 16px 12px;
+  margin: 0;
+}
+.day-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.day-rows > li + li {
+  border-top: 1px solid var(--line);
+}
+@media print {
+  .day-list-head .btn,
+  .day-list-swipe {
+    display: none;
+  }
+}

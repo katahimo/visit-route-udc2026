@@ -1,0 +1,496 @@
+/* 週間（#/week。ADR-0012の段階2） */
+.week-nav,
+.week-tools {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.week-title {
+  margin: 0 4px;
+  font-size: 1.1rem;
+  min-width: 12em;
+  text-align: center;
+}
+.week-views {
+  margin-left: auto;
+}
+/* 表示の切り替えは1つ（PRD D188）。狭い画面では幅いっぱいの2列×2段（時間軸の2つが上、表の2つが下） */
+@media (max-width: 600px) {
+  .week-views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-left: 0;
+  }
+  .week-views button {
+    padding: 7px 6px;
+    font-size: 0.85rem;
+  }
+  .segmented.week-views button + button {
+    border-left: 0;
+  }
+  /* .segmented.week-views button + button（border-left: 0）より強くして、2列目の縦の線を出す */
+  .segmented.week-views button:nth-child(even) {
+    border-left: 2px solid var(--line);
+  }
+  .segmented.week-views button:nth-child(n + 3) {
+    border-top: 2px solid var(--line);
+  }
+}
+.week-tools {
+  align-items: center;
+}
+.week-legend {
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.week-legend-item {
+  gap: 4px;
+}
+.week-legend-dash {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border: 2px dashed var(--sub);
+  border-radius: 4px;
+}
+.week-legend-dash.is-unassigned {
+  border-color: var(--danger);
+}
+.week-notice {
+  border: 2px solid var(--warn);
+}
+.week-card {
+  padding: 10px;
+  overflow-x: auto;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(124px, 1fr));
+  column-gap: 4px;
+  row-gap: 6px;
+  min-width: 860px;
+}
+.week-day-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+.week-day-head:hover {
+  border-color: var(--primary);
+}
+.week-day-head.is-today {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.week-day-head.is-sun strong {
+  color: #c0504d;
+}
+.week-day-head.is-sat strong {
+  color: #4a78b5;
+}
+.week-gutter {
+  position: relative;
+}
+.week-hour {
+  position: absolute;
+  right: 4px;
+  transform: translateY(-50%);
+  font-size: 0.72rem;
+  color: var(--sub);
+}
+.week-col {
+  position: relative;
+  border-radius: 8px;
+  background-color: #fff;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0,
+    var(--line) 1px,
+    transparent 1px,
+    transparent 48px
+  );
+  border: 1px solid var(--line);
+}
+.week-band {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 2px 4px;
+  /* 縁の色は担当（〈利用者さん〉で見るときは〈利用者さん〉）の色。style の borderColor で上書き */
+  border: 2px solid rgba(59, 47, 42, 0.25);
+  border-radius: 6px;
+  background: #e2d8cf;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: left;
+  cursor: grab;
+  z-index: 1;
+}
+.week-band:hover,
+.week-band:focus-visible {
+  outline: 3px solid var(--focus);
+  z-index: 2;
+}
+/* 担当の無い帯：入らない（案があるのに入らない）は要対応の赤、案なし（その日に案がまだ無い）は注意の黄（PRD D228） */
+.week-band.is-unassigned {
+  border: 2px dashed var(--danger);
+  background-color: #fff !important;
+  background-image: none;
+}
+.week-band-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+}
+.week-band-marks .vmark {
+  min-width: 13px;
+  height: 13px;
+  font-size: 0.58rem;
+}
+.week-band-client,
+.week-band-staff {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.week-drop {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border: 2px dashed var(--primary);
+  border-radius: 6px;
+  background: var(--primary-soft);
+  font-size: 0.7rem;
+  color: var(--primary-dark);
+  pointer-events: none;
+  z-index: 3;
+}
+.week-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.week-table th,
+.week-table td {
+  border: 1px solid var(--line);
+  padding: 6px;
+  vertical-align: top;
+  text-align: left;
+}
+.week-table td {
+  min-width: 84px;
+}
+.week-table td > strong,
+.week-table td > .sub {
+  display: block;
+}
+/* 〈スタッフ〉×曜日のマスの3段バー（PRD D76）と件数 */
+.week-table td[data-testid='week-cell'] {
+  min-width: 96px;
+}
+.week-table td[data-testid='week-cell'] .load-row-slots {
+  height: 10px;
+}
+.week-table td[data-testid='week-cell'] .load-bar {
+  gap: 2px;
+}
+/* マスの訪問（選ぶ・キーで動かす・ドラッグ。PRD D340） */
+.week-table td.week-cell {
+  position: relative;
+}
+.week-table td.week-cell.is-drop {
+  background: var(--primary-soft);
+}
+.week-tdrop {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: flex-end;
+  padding: 2px;
+}
+/* 〈利用者さん〉×曜日の札の「代」（いつもの担当でない） */
+.week-chip-sub {
+  margin-left: 2px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--sub);
+}
+/* 今日より前の日は薄く（月のマスの is-past と同じ） */
+.week-table td.is-past {
+  opacity: 0.6;
+}
+.week-cell-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 3px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+.week-cell-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.week-table-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+.week-table-legend-rows {
+  gap: 6px;
+}
+.week-table td.is-off {
+  background: #f3efeb;
+}
+.week-diff {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.week-diff.is-strong {
+  color: var(--danger);
+  background: #fdecea;
+}
+.week-table tfoot th,
+.week-table tfoot td {
+  background: var(--soft);
+}
+
+/* ---- 月間・週間の改定（D56・D57） ---- */
+/* 担当が種類の必要条件を満たさない帯：赤い枠と「資格✗」 */
+.week-band.is-unfit,
+.week-citem.is-unfit {
+  border: 3px solid var(--danger);
+}
+.week-legend-unfit {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.week-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 1px 3px;
+}
+.week-allowed {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ok-ink);
+  /* 1行に収める（ドラッグの始まりで行の数が変わると時間軸がずれる） */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.week-allowed.is-idle {
+  font-weight: 400;
+  color: var(--sub);
+}
+.week-quals .week-qual {
+  gap: 6px;
+  padding: 3px 10px;
+}
+.week-quals .week-qual:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+/* 〈利用者さん〉×曜日の表 */
+.week-client-name {
+  gap: 6px;
+  white-space: nowrap;
+}
+.week-client-color {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.week-clients td.week-ccell {
+  position: relative;
+  min-width: 100px;
+  height: 48px;
+  vertical-align: top;
+}
+.week-clients td.is-past {
+  background: #f1ece7;
+}
+.week-clients td.is-drop {
+  outline: 2px dashed var(--primary);
+  outline-offset: -3px;
+  background: var(--primary-soft);
+}
+.week-cdrop {
+  display: block;
+  margin-top: 2px;
+  padding: 1px 2px;
+  font-size: 0.72rem;
+}
+.week-clients {
+  table-layout: fixed;
+}
+.week-clients th:first-child {
+  width: 150px;
+}
+/* 〈利用者さん〉の休み（ADR-0013）のため無しの訪問：薄い破線の帯（動かさない） */
+.week-band.is-leave {
+  border: 1.5px dashed #9aa8b8;
+  background: repeating-linear-gradient(135deg, #f6f8fb 0 6px, #e9eef4 6px 12px) !important;
+  color: #3f4f63;
+  cursor: pointer;
+}
+
+/* 週の予定をメールで送る（PRD D93） */
+
+/* 時間軸の〈利用者さん〉のチップの上限の文と、畳んだ「ほかの人を探す」（PRD D138） */
+/* 上限の文の枠はいつも描く（空なら高さ0。読み上げの live 領域を消さない） */
+.week-client-message {
+  display: block;
+  min-height: 0;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+.week-client-search > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--sub);
+  font-size: 0.85rem;
+}
+.week-client-search > summary:hover,
+.week-client-search[open] > summary {
+  color: var(--ink);
+}
+.week-client-search[open] > summary {
+  margin-bottom: 6px;
+}
+@media print {
+  .week-client-search {
+    display: none;
+  }
+}
+/* 空の画面の帯（PRD D176）：時間軸の上で高さを取らない */
+.week-empty-card {
+  padding: 10px 14px;
+}
+
+/* 狭い画面（PRD D222）：表は名前の列を、時間軸は時刻の列を止める。今日の列の見出しに印 */
+@media (max-width: 600px) {
+  .week-table thead th:first-child,
+  .week-table tbody th[scope="row"],
+  .week-table tfoot th {
+    position: sticky;
+    left: 0;
+    /* マスの中の重なり（.load-slot・.bar-hours::after・.load-bar-cover・.cbar-item。1〜3）より上に（.week-gutter と同じ）。
+       右へ巻いてもマスが名前の上に出ず、名前を押せる */
+    z-index: 4;
+  }
+  .week-table thead th:first-child,
+  .week-table tbody th[scope="row"] {
+    background: var(--card);
+  }
+  .week-table thead th.is-today {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+  .week-corner,
+  .week-gutter {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+    background: var(--card);
+  }
+}
+
+/* 週の主ボタン（PRD D328。ADR-0046）：作る → 確定 → 済み の1つ。押せない理由は下に見える文で */
+.week-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 100%;
+}
+.week-next:focus {
+  outline: none;
+}
+.week-next:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.week-next-why {
+  font-size: 0.8rem;
+  text-align: right;
+  max-width: 22em;
+}
+.week-next-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.week-next-status.is-done {
+  color: var(--ok-ink);
+  font-weight: 700;
+}
+.week-next-short {
+  display: none;
+}
+/* 上のナビの行（PRD D347）では、1400px 未満は短い文にして1行に収める */
+@media (max-width: 1399px) {
+  .sched-nav .week-next-long {
+    display: none;
+  }
+  .sched-nav .week-next-short {
+    display: inline;
+  }
+}
+/* 日の見出しの「未作成」（PRD D314）：0件と分ける。注意の色にはしない（まだ作っていないだけ） */
+.week-day-unmade {
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+@media (max-width: 600px) {
+  .week-next {
+    align-items: stretch;
+    width: 100%;
+  }
+  .week-next-why {
+    text-align: left;
+  }
+  .week-next-long {
+    display: none;
+  }
+  .week-next-short {
+    display: inline;
+  }
+}
+@media print {
+  .week-next {
+    display: none;
+  }
+}

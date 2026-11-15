@@ -1,0 +1,150 @@
+// 画面に出る用語の言い換えと短い説明（PRD D174・D175。ADR-0025）。
+// 表示だけを変える：契約・データのキー名（span・wait・seed など）は変えない。説明は用語の説明の部品（components/Term）で出す。
+// 文の中の〈staff〉〈client〉は事業所の呼び方（org.terms）に置き換える（「お客様」「シッター」を直書きしない）
+import type { Terms } from '../contracts/documents';
+
+/** 用語のキー */
+export type GlossaryKey =
+  | 'span'
+  | 'wait'
+  | 'seed'
+  | 'scoreBase'
+  | 'dropped'
+  | 'hard'
+  | 'travel'
+  | 'loadCount'
+  | 'freeZero'
+  | 'backup'
+  | 'terms'
+  | 'typeUnfit'
+  | 'limitUnfit'
+  | 'vacancyCount'
+  | 'vacancyEstimate'
+  | 'proposal'
+  | 'pinned'
+  | 'confirmed'
+  | 'unconfirmed'
+  | 'confirmDiff'
+  | 'preset'
+  | 'attention'
+  | 'unassignedWhy'
+  | 'score';
+
+export type GlossaryEntry = {
+  /** 画面に出す言い換えた名前 */
+  label: string;
+  /** その場で読める短い説明（1〜2文） */
+  text: string;
+};
+
+/**
+ * 用語の一覧（PRD D174 の表の「言い換える」「説明を付ける」）。長い説明が要るもの（点のしくみ・点数の決め方）は
+ * 今の「説明」（Hint）のまま
+ */
+export const GLOSSARY: Record<GlossaryKey, GlossaryEntry> = {
+  span: {
+    label: '出勤〜退勤（拘束）',
+    text: '最初の訪問の開始から、最後の訪問の終わりまでの時間です。自宅との行き帰りは入れません。',
+  },
+  wait: {
+    label: '空き時間（待ち）',
+    text: '訪問と訪問のあいだの、移動を除いた空き時間です。休憩に使えます。長いほど点が下がります。',
+  },
+  seed: {
+    label: '乱数の種',
+    text: 'AI が担当の組み方を探す順番を決める番号です。同じデータで同じ番号なら、同じ提案になります。',
+  },
+  scoreBase: {
+    label: '点数の基準',
+    text: 'ふだん使う重みです。「AI で組む」はこの重みで組み、点数もこの重みで付けます。',
+  },
+  dropped: {
+    label: '入らない',
+    text: 'どの〈staff〉の予定にも入れられなかった訪問の数です。1件でもあると点が大きく下がります。',
+  },
+  hard: {
+    label: '守れない条件',
+    text: '「必須」にした条件・約束の時間・働ける時間を守れていない訪問の数です。1件でもあると、点数は参考です。',
+  },
+  travel: {
+    label: '移動',
+    text: 'その日の全員の移動の合計（分）です。直線距離から見積もり、自宅との行き帰りも入れます。',
+  },
+  loadCount: {
+    label: '空きを数える人',
+    text: '月のマスの混み具合で、空いている人数を数える〈staff〉です。種類を選ぶと、その種類を担当できる人だけを数えます。',
+  },
+  freeZero: {
+    label: '空き 0人',
+    text: 'その30分に、手の空いている〈staff〉がいないことです。',
+  },
+  backup: {
+    label: '控え（バックアップ）',
+    text: '全部のデータを1つのファイルに書き出したものです。読み込むと、そのときの状態に戻せます。',
+  },
+  terms: {
+    label: '画面での呼び方',
+    text: '画面に出す「訪問する人」と「訪問先」の呼び名です（例：〈staff〉・〈client〉）。データの中身は変わりません。',
+  },
+  typeUnfit: {
+    label: '資格✗',
+    text: '担当が、訪問の種類に必要な条件（資格など）を満たしていません。',
+  },
+  limitUnfit: {
+    label: '限✗',
+    text: '担当できる人を限っている〈client〉で、限った人以外が担当になっています。',
+  },
+  // 空き状況のマス（PRD D187。区切り8a）
+  vacancyCount: {
+    label: '受けられる人数',
+    text: 'その曜日・時刻から新しい訪問を受けられる〈staff〉の人数です。見る週のうち、いちばん少ない週の数です。',
+  },
+  vacancyEstimate: {
+    label: '目安（約）',
+    text: '場所が無いので、前後の移動を15分ずつと見込んだ人数です。場所を入れると、移動も含めて数えます。',
+  },
+  // 予定の組み方の言葉（PRD D323。版2は ADR-0053：提案（AI）→ 反映する → 確定（伝えた））
+  proposal: {
+    label: '提案（AI）',
+    text: 'AI が条件に沿って組んだ担当と順番です。「反映する」まで訪問は変わりません。反映したあとも「元に戻す」で1手戻せます。',
+  },
+  pinned: {
+    label: 'ピン',
+    text: '担当を手で決めた訪問の印です。AI で組んでも、ピンの付いた訪問の担当は変わりません。',
+  },
+  confirmed: {
+    label: '確定（伝えた）',
+    text: '〈staff〉に伝えた内容を残したものです。あとで担当・時刻を変えると「未連絡の変更」になり、連絡の一覧に出ます。',
+  },
+  unconfirmed: {
+    label: '未確定',
+    text: 'まだ〈staff〉に伝えていない日です。〈staff〉の画面・メール・印刷には今の担当を出します。',
+  },
+  confirmDiff: {
+    label: '未連絡の変更あり',
+    text: '確定（伝えた）あとに担当・時刻が変わった日です。連絡の一覧で、だれに何を伝えるかを確かめてから確定し直します。',
+  },
+  preset: {
+    label: 'プリセット',
+    text: '重みと必須の組み合わせに名前を付けたものです。選ぶと、その重みで AI が提案を出します（重みは書き換えません）。',
+  },
+  attention: {
+    label: '要対応',
+    text: '担当なし・担当が休み・条件に合わない・時間に間に合わない訪問のある日です。まとめて確定には入れません。',
+  },
+  // 担当なしの組めない理由（PRD D430）
+  unassignedWhy: {
+    label: '組めない理由',
+    text: 'その訪問にだれも入れない理由です。〈staff〉ごとの理由を数え、いちばん直しやすい理由の直し方と、直す画面を出します。',
+  },
+  // 点数の付け方（帯・説明の文から仕組みの説明をここへ寄せる。PRD D307）
+  score: {
+    label: '点数',
+    text: '担当の組み方のよさを100点満点で表します。高いほど良い組み方です。点数はいつも点数の基準の重みで付けます。',
+  },
+};
+
+/** 説明の文（〈staff〉〈client〉を呼び方に置き換える） */
+export function glossaryText(key: GlossaryKey, terms: Terms): string {
+  return GLOSSARY[key].text.replaceAll('〈staff〉', terms.staff).replaceAll('〈client〉', terms.client);
+}

@@ -1,0 +1,2610 @@
+/* 案D-3：枠・背景は白、押すところと選んだ印は朱1色、お客様は色の丸。文字は大きく短く */
+:root {
+  --bg: #f7f1ec;
+  --card: #ffffff;
+  --ink: #3b2f2a;
+  /* 補足の文字・表の見出し（白で 6.0・--bg で 5.4） */
+  --sub: #6f6058;
+  /* カードの区切り・飾りの線（入力欄の枠には使わない） */
+  --line: #eadfd6;
+  /* 入力欄・選ぶ欄の枠（白で 3.6・--bg で 3.2） */
+  --line-strong: #968478;
+  /* 主ボタンの地・選んだ印（濃い朱。白い文字で 4.9） */
+  --primary: #b8503e;
+  /* 主ボタンを重ねたときの地（白い文字で 5.8） */
+  --primary-hover: #a64838;
+  /* 主ボタンの影・押す前の濃い色・選んだ印の文字 */
+  --primary-dark: #9c4232;
+  /* 飾りの帯・線だけに使う明るい朱（文字・枠の印には使わない） */
+  --accent: #e8735f;
+  /* フォーカスの輪（白で 6.5・--bg で 5.8） */
+  --focus: var(--primary-dark);
+  /* 状態の色は 緑＝済み・よい／黄＝注意／赤＝要対応・戻せない操作 の3つ。
+     --ok・--warn は枠・帯・塗り、文字とアイコンは -ink（白で 5.6・5.9） */
+  --ok: #5aa57a;
+  --ok-ink: #37734f;
+  --warn: #d99a2b;
+  --warn-ink: #8a5a00;
+  /* 注意の点線（案なしの日・帯の枠。地 #fffaf0 で 3.6。--warn は 2.3 で足りない。PRD D228） */
+  --warn-line: #b07a12;
+  /* 赤は文字にも使う（白で 5.7・--bg で 5.1） */
+  --danger: #b8393a;
+  --radius: 18px;
+  --soft: #faf5f0;
+  --primary-soft: #fde7e1;
+  /* 上の帯（.app-header。sticky）の高さ。この下に貼り付く・スクロールで止める要素が使う */
+  --header-h: 72px;
+  /* 予定の上のナビの行（.sched-nav。861px 以上は sticky）の高さ。ScheduleNav が測って入れる。無い画面・狭い画面では 0 */
+  --sched-nav-h: 0px;
+  /* スマホの下のタブ（.bottom-tabs）の高さ。広い画面では 0。浮いている部品・本文の下の余白がこれを避ける（PRD D401） */
+  --bottom-tabs-h: 0px;
+  /* Mac は丸ゴシック、Windows は BIZ UDPゴシック・游ゴシック（Regular は細いので Medium を先）・メイリオ
+     （system-ui より前。後ろだと Windows の UI の書体になる） */
+  font-family:
+    "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic Medium", "Yu Gothic", "Meiryo",
+    "Noto Sans JP", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3 {
+  margin: 0 0 8px;
+}
+.sub {
+  color: var(--sub);
+  font-size: 0.9em;
+}
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  border: 1px solid #f0e6de;
+  box-shadow: 0 1px 2px rgba(80, 50, 30, 0.04), 0 6px 20px rgba(80, 50, 30, 0.04);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.spread {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}
+/* ボタンの3段（PRD D238。ADR-0036）：塗り＝主（.btn-primary。1画面に1つ）／枠＝副（.btn）／文字＝ついで（.btn-text） */
+.btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-size: 1rem;
+  font-weight: 700;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.05s;
+}
+.btn:hover:not(:disabled) {
+  border-color: #d9c8bb;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* 押せない（aria-disabled）ボタンは hover で色を変えない */
+.btn[aria-disabled='true']:hover {
+  border-color: var(--line);
+  background: var(--card);
+  transform: none;
+}
+.btn-primary[aria-disabled='true']:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+/* 重ねたら1段濃く */
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--primary-dark);
+  background: var(--primary-hover);
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 4px 0 var(--primary-dark);
+}
+/* 取り消しなど、戻せない操作のボタン（朱の塗りの主ボタンとは別。赤い枠と文字） */
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: #fbeceb;
+}
+.btn-small {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+/* 文字だけのボタン（ついで）：枠と地を消し、押せる所の大きさは .btn のまま。
+   文字は灰（--sub。--bg で 5.5）にして枠のボタンより目立たせない。重ねると下線と濃い文字（地の色だけに頼らない） */
+.btn.btn-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sub);
+}
+.btn.btn-text:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: transparent;
+  background: var(--primary-soft);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn.btn-text[aria-disabled='true'],
+.btn.btn-text[aria-disabled='true']:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sub);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #f3ebe4;
+  color: var(--sub);
+}
+.chip-primary {
+  background: #fde3dd;
+  color: var(--primary-dark);
+}
+.chip-ok {
+  background: #e1f1e7;
+  color: var(--ok-ink);
+}
+.chip-warn {
+  background: #fbefd6;
+  color: var(--warn-ink);
+}
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.dot-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  width: 100%;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.error {
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+/* 必須の欄の札（PRD D250）。見出しの文字の横に小さく。読み上げは入力欄の required に任せる */
+.req-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--danger);
+  border-radius: 999px;
+  color: var(--danger);
+  background: var(--card);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  /* 左下の欠勤の振り直しの帯・右下の地図（--*-top は画面の下端から上端まで）より上に出す */
+  bottom: max(
+    96px,
+    calc(var(--bottom-tabs-h) + 12px),
+    calc(var(--reassign-dock-top, 0px) + 12px),
+    calc(var(--map-dock-top, 0px) + 12px)
+  );
+  max-width: calc(100vw - 24px);
+  /* left: 50% の箱は幅が画面の半分に縮むので、文の幅（上限は max-width）にする（長い知らせ・ボタン付きが1字ずつ折れない） */
+  width: max-content;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(40, 25, 15, 0.25);
+  z-index: 1200;
+  animation: toast-in 0.2s ease-out;
+  /* 文だけの知らせなので、重なった下の入力欄・ボタンを押せるようにする（ボタン付きの知らせはボタンだけ押せる） */
+  pointer-events: none;
+}
+/* ボタン付きの知らせ（手直しの「元に戻す」。PRD D329）。重ねている間は消さないので、箱（文の幅だけ）はマウスを受ける（PRD D268） */
+.toast.has-action {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+}
+.toast-action {
+  pointer-events: auto;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1.5px solid #fff;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.toast-action:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  color: var(--sub);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+tbody tr:hover td {
+  background: #fdfaf7;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.map {
+  width: 100%;
+  height: 260px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  z-index: 0;
+}
+/* 地図の本体を読んでいる間（同じ高さの枠。PRD D248） */
+.map-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--sub);
+  font-size: 0.9rem;
+}
+/* 地図の本体を読めなかったとき（PRD D248） */
+.map-error {
+  flex-direction: column;
+  gap: 8px;
+}
+/* 分けた画面を読んでいる間（空のときの見た目。高さを取って下のタブなどを跳ねさせない。PRD D248） */
+.page-loading {
+  min-height: 50vh;
+  justify-content: center;
+}
+
+/* スタッフ（スマホ） */
+.staff-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  /* viewport-fit=cover なので、横向きの切り欠きを safe-area で避ける */
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 96px
+    max(16px, env(safe-area-inset-left, 0px));
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.stop {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+}
+.stop.done {
+  opacity: 0.55;
+}
+.leg {
+  padding-left: 20px;
+  color: var(--sub);
+  font-size: 0.85rem;
+  border-left: 3px dotted var(--line);
+  margin-left: 20px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+/* 横幅いっぱいの欄（選択肢の多い複数選択など） */
+.form-grid > .field-wide {
+  grid-column: 1 / -1;
+}
+/* 選択肢のチェックを幅のそろった列に並べる（長い名前は列の中で折り返す） */
+.option-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr));
+  gap: 6px 12px;
+}
+.option-checks label.check {
+  align-items: flex-start;
+}
+.option-checks label.check input {
+  margin-top: 0.2em;
+}
+
+/* 予定：訪問の一覧と回る順番 */
+.nowrap {
+  white-space: nowrap;
+}
+.ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.warn-text {
+  color: var(--warn-ink);
+}
+.table-scroll {
+  overflow-x: auto;
+  /* 中の読み上げ用の文字（.sr-only は position: absolute）を箱の中に収める。無いと箱の外のページ全体が横にはみ出す */
+  position: relative;
+}
+.visit-table td {
+  vertical-align: middle;
+}
+.visit-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.route-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.route-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px solid var(--line);
+  border-top: 6px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+/* 稼働時間帯 */
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slot-row select {
+  width: auto;
+  min-width: 96px;
+}
+.avail-table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.75rem;
+}
+.avail-table th,
+.avail-table td {
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.avail-name {
+  position: sticky;
+  left: 0;
+  background: var(--card);
+  text-align: left !important;
+  padding-right: 8px !important;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  z-index: 1;
+}
+.avail-day {
+  min-width: 38px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.avail-day.dow-0 {
+  color: var(--danger);
+}
+.avail-day.dow-6 {
+  color: #4a7fc1;
+}
+.avail-day.is-today {
+  background: #fde3dd;
+  border-radius: 6px;
+}
+.avail-btn {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: #faf6f2;
+  color: var(--sub);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  cursor: pointer;
+  position: relative;
+}
+.avail-btn.is-off {
+  color: #c4b5aa;
+}
+.avail-btn.is-override {
+  background: #fde3dd;
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.avail-btn.is-past {
+  opacity: 0.55;
+}
+.avail-btn.is-picked {
+  border-color: var(--primary);
+}
+.avail-mark {
+  color: var(--primary);
+  font-size: 0.6rem;
+}
+.avail-btn .avail-mark {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+}
+
+/* 予定：ドラッグと赤い枠 */
+.chip-red {
+  background: #fbe1dd;
+  color: var(--danger);
+  font-weight: 700;
+}
+.red-text {
+  color: var(--danger);
+  font-weight: 700;
+}
+.route-col-none {
+  border-top-color: var(--warn);
+  background: #fdf7ea;
+}
+/* 未割当が0件のとき、ドラッグの間だけ出す受け口（最後に置いて、ほかの列の位置を変えない） */
+.route-col-none.is-drag-only {
+  order: 1;
+}
+.route-col.is-drop {
+  outline: 3px dashed var(--primary);
+  outline-offset: 2px;
+}
+.route-col.is-drop.is-red {
+  outline-color: var(--danger);
+  background: #fdf0ee;
+}
+.drop-warning {
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.route-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: grab;
+}
+.route-item.is-red {
+  border-color: var(--danger);
+  background: #fdf0ee;
+}
+.route-item.is-dragging {
+  opacity: 0.4;
+}
+/* ドラッグしないカード（比較の画面） */
+.route-item.is-static {
+  cursor: default;
+}
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.segmented button {
+  border: 0;
+  padding: 8px 14px;
+  background: var(--card);
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--sub);
+  cursor: pointer;
+}
+.segmented button + button {
+  border-left: 2px solid var(--line);
+}
+.segmented button.is-on {
+  background: #fde3dd;
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+/* 枠の overflow: hidden で切れないよう、フォーカスの輪はボタンの内側に描く */
+.segmented button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 4px solid var(--line);
+}
+.compare-header {
+  border-top: 0;
+  padding-top: 0;
+  font-weight: 700;
+  color: var(--sub);
+}
+.compare-staff {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.compare-staff.is-on {
+  border-color: var(--line);
+  background: #faf6f2;
+}
+.compare-col {
+  min-width: 0;
+}
+.leg-line {
+  padding: 3px 0 3px 14px;
+  margin-left: 10px;
+  border-left: 3px dotted var(--line);
+  color: var(--sub);
+  font-size: 0.8rem;
+}
+.route-item.is-moved {
+  border-color: #4a7fc1;
+  background: #eef4fb;
+}
+.chip-move {
+  align-self: flex-start;
+  background: #dce8f6;
+  color: #2f5f99;
+  font-weight: 700;
+}
+
+/* デモ版：左のメニュー・日付の切り替え・注意書き */
+.app-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.side-nav {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 16px;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 6px;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3967f, var(--primary-dark));
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(200, 92, 73, 0.3);
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: var(--sub);
+}
+.space-badge {
+  margin-right: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+.nav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-group-title {
+  /* 見出し（h2）だが見た目は小さな札のまま */
+  margin: 0;
+  padding: 0 10px 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sub);
+}
+/* メニューの項目は 34px（1440×900 で最後の項目まで入る。PRD D239）。タッチできる端末では 44px（下の any-pointer: coarse） */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 10px;
+  line-height: 1.4;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 0.95rem;
+  transition: background 0.15s;
+}
+.nav-link svg {
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.nav-link:hover {
+  background: var(--soft);
+}
+.nav-link.active {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.nav-link.active svg {
+  color: var(--primary);
+}
+/* 畳める項目（PRD D401）：親の行の右に ▾。子は字下げした少し小さな行。親は子が今の画面のとき太字だけ（地の色は子に） */
+.nav-parent-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.nav-parent-row .nav-link {
+  flex: 1;
+  min-width: 0;
+}
+.nav-link.has-current:not(.active) {
+  font-weight: 700;
+}
+.nav-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sub);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.nav-toggle:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.nav-toggle svg {
+  transition: transform 0.15s;
+}
+.nav-parent:not(.is-open) .nav-toggle svg {
+  transform: rotate(-90deg);
+}
+.nav-sub[hidden] {
+  display: none;
+}
+.nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 4px 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.nav-link.nav-child span {
+  white-space: nowrap;
+}
+.nav-link.nav-child {
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 0.88rem;
+}
+.nav-link.nav-child svg {
+  width: 16px;
+  height: 16px;
+}
+/* 件数の印（担当なし N日・未確定）：右寄せの小さな札。色だけに頼らず文字で書く */
+.nav-badge {
+  position: relative;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fbe7c4;
+  color: #7a4a0c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+/* 低い画面（高さ 860px 以下。1366×768 など）では左のメニューをさらに詰め、最後の項目（データ）まで巻かずに見せる（PRD D270）。
+   タッチできる端末は下の any-pointer: coarse で押せる所 44px のまま */
+@media (min-width: 861px) and (max-height: 860px) {
+  .side-nav {
+    gap: 8px;
+    padding: 10px 12px 10px;
+  }
+  .side-nav .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .nav-groups {
+    gap: 4px;
+  }
+  .nav-group {
+    gap: 0;
+  }
+  .nav-group-title {
+    padding-bottom: 0;
+    font-size: 0.68rem;
+  }
+  .nav-link {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+  .nav-link.nav-child {
+    min-height: 26px;
+    padding: 2px 8px;
+  }
+  .nav-sub {
+    margin-bottom: 2px;
+  }
+}
+/* 左のメニューに続きがある（下に巻ける）間は下の端に影（巻き切ると消える。背景の local と scroll の重ね。PRD D270） */
+.side-nav {
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--card) 70%) 0 100% / 100% 40px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, rgba(60, 40, 30, 0.22), rgba(60, 40, 30, 0)) 0 100% / 100% 16px
+    no-repeat scroll,
+    var(--card);
+}
+.app-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: var(--header-h);
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 24px;
+  background: rgba(247, 241, 236, 0.86);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.date-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.date-switch .date-icon {
+  color: var(--primary);
+  margin: 0 2px 0 6px;
+}
+.date-switch select {
+  width: auto;
+  padding: 5px 6px;
+  border: 0;
+  font-weight: 700;
+  background: transparent;
+}
+.app-main {
+  padding: 20px 28px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 1440px;
+}
+/* スマホの上の帯の部品（ロゴと画面の名前）と下のタブ（「メニュー」を含む）は、広い画面では出さない（PRD D132・D401） */
+.m-head-title,
+.bottom-tabs {
+  display: none;
+}
+@media (max-width: 860px) {
+  :root {
+    --bottom-tabs-h: calc(58px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 左のメニューは「メニュー」ボタンの引き出しへ（PRD D133） */
+  .side-nav {
+    display: none;
+  }
+  /* 上の帯：左にロゴと今の画面の名前、右に「探す」と日付の切り替え。狭ければ日付の切り替えを2段目へ（「メニュー」は下のタブ。PRD D401） */
+  /* 横向きの iPhone の切り欠き・上の帯の下の余白は safe-area で避ける（index.html の viewport-fit=cover） */
+  .app-header {
+    min-height: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+  .m-head-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* 名前の幅だけ取り、日付の切り替えが入れば同じ段に置く（入らなければ2段目へ。PRD D334） */
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .m-head-title .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .m-screen-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+  /* 見出し・項目名（PRD D179）：それぞれひとまとまりで、入りきらなければ項目名を次の行へ（2行まで） */
+  .m-screen-name:has(.m-screen-item) {
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .m-screen-group,
+  .m-screen-item {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .m-screen-group {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--sub);
+  }
+  /* 400px 以下は名前の場所を少し広げる（「勤務時間（シフト）」も切らない。PRD D179・D272） */
+  @media (max-width: 400px) {
+    .m-head-title {
+      gap: 6px;
+    }
+    .m-head-title .brand-mark {
+      width: 28px;
+      height: 28px;
+    }
+    .m-screen-item {
+      font-size: 0.94rem;
+    }
+  }
+  .app-header .date-switch {
+    margin-left: auto;
+  }
+  /* 下のタブの分だけ本文の下を空ける */
+  .app-main {
+    padding: 16px max(14px, env(safe-area-inset-right, 0px)) calc(40px + var(--bottom-tabs-h))
+      max(14px, env(safe-area-inset-left, 0px));
+  }
+  /* 下のタブ：予定・〈利用者さん〉・〈スタッフ〉・組む・探す・メニュー（iPhone のホームバーは safe-area で避ける。PRD D401）。
+     タブの数（欠勤を切ると減る。ADR-0028）に合わせて全幅を等分する */
+  .bottom-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    height: var(--bottom-tabs-h);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(40, 25, 15, 0.06);
+  }
+  .bottom-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    color: var(--sub);
+    font-size: 0.78rem;
+  }
+  /* 「メニュー」はボタン（引き出しを開く）。見た目はほかのタブと同じ */
+  button.bottom-tab {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .bottom-tab:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  .bottom-tab.active {
+    color: var(--primary-dark);
+    font-weight: 700;
+  }
+  .bottom-tab.active svg {
+    color: var(--primary);
+  }
+}
+/* スマホのメニューの引き出し（左から。PRD D133）。地図（Leaflet の重なり 1000 未満）・下のタブより前、トーストより後ろ */
+.nav-drawer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+}
+.nav-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(40, 25, 15, 0.35);
+  animation: drawer-fade 0.15s ease-out;
+}
+.nav-drawer {
+  position: relative;
+  width: min(300px, 86vw);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  background: var(--card);
+  box-shadow: 12px 0 36px rgba(40, 25, 15, 0.22);
+  animation: nav-drawer-in 0.2s ease-out;
+}
+.nav-drawer:focus {
+  outline: none;
+}
+.nav-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-drawer-head .brand {
+  flex: 1;
+  min-width: 0;
+}
+@keyframes nav-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+/* 印刷では下のタブ・引き出しを出さない。スマホの幅（用紙の幅が860px以下のときも）では上の帯も出さない（PRD D135） */
+@media print {
+  :root {
+    --bottom-tabs-h: 0px;
+  }
+  .bottom-tabs,
+  .nav-drawer-wrap {
+    display: none !important;
+  }
+}
+@media print and (max-width: 860px) {
+  .app-header {
+    display: none !important;
+  }
+}
+.save-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fbe1dd;
+  color: var(--danger);
+  font-weight: 700;
+  padding: 8px 24px;
+}
+
+/* 共通の部品（components/ui.tsx） */
+/* 画面の見出しの型（PRD D236。ADR-0036）：左にアイコン・題名・1行の説明、右に主ボタン1つ。予定の3画面は題名の下にタブ */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.page-head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.page-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  flex-shrink: 0;
+}
+.page-title {
+  flex: 1;
+  min-width: 200px;
+}
+.page-title h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+.page-lead {
+  margin: 0;
+  /* 折り返すときは語の切れ目で、最後の行に1〜2字だけ残さない */
+  word-break: auto-phrase;
+  text-wrap: pretty;
+  color: var(--sub);
+  font-size: 0.88rem;
+}
+.page-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+/* 見出しの右のボタンは少し低く（見出しの段を低くする） */
+.page-actions .btn:not(.btn-small) {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+/* 予定の切り替え［月｜週｜日］（components/ViewSwitch.tsx。PRD D59・D237）。題名の下のタブ（リンクのナビ）。
+   今の画面は aria-current と太字・下線（色だけに頼らない） */
+.page-tabs {
+  border-bottom: 1px solid var(--line);
+}
+.view-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -1px;
+}
+.view-switch-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  border-bottom: 3px solid transparent;
+  color: var(--sub);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.view-switch-item:hover {
+  color: var(--ink);
+  border-bottom-color: var(--line);
+}
+.view-switch-item.is-on {
+  color: var(--primary-dark);
+  font-weight: 700;
+  border-bottom-color: var(--primary);
+}
+/* 設定のタブ（components/SettingsTabs.tsx。PRD D275）：6つで狭い画面に入りきらなければ横に巻く（ページははみ出さない） */
+.settings-tabs {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.settings-tabs .view-switch-item {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .settings-tabs .view-switch-item {
+    padding: 5px 10px;
+  }
+}
+/* 予定の上のナビの行（components/ScheduleNav.tsx。PRD D347。ADR-0060）：日・週・月で同じ1行。
+   左に［今日］［‹ 期間 ▾ ›］、まんなかに［月｜週｜日］、右に状態の印と確定のボタン。861px 以上は上の帯の下に貼り付く */
+.sched-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.sched-nav-move {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.period-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.period-switch select {
+  width: auto;
+  padding: 5px 6px;
+  border: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  background: transparent;
+}
+.sched-nav-today {
+  white-space: nowrap;
+}
+/* ［月｜週｜日］はナビの行の中では枠の切り替え（.segmented と同じ見た目）。今の画面は aria-current と太字・地の色 */
+.sched-nav .view-switch {
+  margin: 0;
+  gap: 0;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sched-nav .view-switch-item {
+  padding: 6px 14px;
+  border-bottom: 0;
+  background: var(--card);
+}
+.sched-nav .view-switch-item + .view-switch-item {
+  border-left: 2px solid var(--line);
+}
+.sched-nav .view-switch-item:hover {
+  border-bottom-color: transparent;
+  background: var(--soft);
+}
+.sched-nav .view-switch-item.is-on {
+  background: #fde3dd;
+}
+.sched-nav .view-switch-item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.sched-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.sched-nav-actions .btn:not(.btn-small) {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+/* 見ている期間の見出し：画面では読み上げだけ（.sr-only と同じ）、印刷では見せる */
+@media screen {
+  .sched-nav-period {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+/* 巻いて見せる要素（scrollIntoView・アンカー）が貼り付いたナビの行の裏に入らない。高さは ScheduleNav が測る */
+html {
+  scroll-padding-top: var(--sched-nav-h);
+}
+@media screen and (min-width: 861px) {
+  .sched-nav {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 15;
+    margin-top: -8px;
+    background: rgba(247, 241, 236, 0.92);
+    backdrop-filter: blur(8px);
+  }
+}
+@media (max-width: 600px) {
+  .sched-nav {
+    gap: 8px;
+  }
+  .sched-nav-actions {
+    margin-left: 0;
+  }
+  /* 狭い画面では「今日」と期間の欄で行いっぱい。期間の select は縮めて、長い週の文でも横にはみ出さない */
+  .sched-nav-move {
+    width: 100%;
+    min-width: 0;
+  }
+  .period-switch {
+    flex: 1;
+    min-width: 0;
+  }
+  .period-switch select {
+    flex: 1;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+}
+/* 印刷では見ている期間の文だけ残す（ボタン・切り替えは出さない） */
+@media print {
+  .sched-nav {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .sched-nav > :not(.sched-nav-period) {
+    display: none;
+  }
+  .sched-nav-period {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.section-title h2,
+.section-title h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.08rem;
+}
+.section-title h2 svg,
+.section-title h3 svg {
+  color: var(--primary);
+}
+.section-aside {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.hint {
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.hint summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  user-select: none;
+}
+.hint summary::-webkit-details-marker {
+  display: none;
+}
+.hint summary:hover,
+.hint[open] summary {
+  background: var(--soft);
+  color: var(--ink);
+}
+.hint-body {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  line-height: 1.65;
+  max-width: 760px;
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.stat {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  min-width: 0;
+}
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.stat-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--sub);
+}
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.stat-value small {
+  margin-left: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sub);
+}
+.stat-note {
+  font-size: 0.72rem;
+  color: var(--sub);
+}
+.stat.tone-primary .stat-icon {
+  background: var(--primary);
+  color: #fff;
+}
+.stat.tone-ok {
+  background: #e9f5ee;
+}
+.stat.tone-ok .stat-icon {
+  color: var(--ok-ink);
+}
+.stat.tone-warn {
+  background: #fcf3e1;
+}
+.stat.tone-warn .stat-icon {
+  color: var(--warn-ink);
+}
+.stat.tone-danger {
+  background: #fbe6e2;
+}
+.stat.tone-danger .stat-icon,
+.stat.tone-danger .stat-value {
+  color: var(--danger);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--sub);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.icon-btn:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: #d9c8bb;
+  background: var(--soft);
+}
+.icon-btn.tone-danger:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: #efc3bb;
+  background: #fdf0ed;
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn .with-icon {
+  vertical-align: middle;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  color: var(--sub);
+  text-align: center;
+  font-size: 0.9rem;
+}
+.empty svg {
+  color: #c9b8ab;
+}
+.actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.error-detail {
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+  background: #faf6f2;
+  padding: 8px;
+  border-radius: 8px;
+}
+.ok-text {
+  color: var(--ok-ink);
+  font-weight: 700;
+}
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* チェックボックス・入力欄 */
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  color: var(--ink);
+}
+label.check input {
+  width: auto;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.field-label {
+  color: var(--sub);
+}
+/* 条件のチェック表（相手の項目ごとに1行） */
+.cond-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cond-line {
+  display: grid;
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.cond-line + .cond-line {
+  border-top: 1px solid var(--line);
+}
+.cond-line.is-set {
+  background: #fff8f4;
+}
+.cond-name {
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.cond-line.is-set .cond-name {
+  color: var(--ink);
+  font-weight: 700;
+}
+.num-range input {
+  width: 90px;
+  padding: 6px 8px;
+}
+.segmented.seg-sm button {
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}
+@media (max-width: 600px) {
+  .cond-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+/* 重みのスライダー（ClassClassify の Setup にならう。0 で半透明） */
+.weight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.weight input[type="range"] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.weight-value {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.is-dim {
+  opacity: 0.45;
+}
+.rules-table td {
+  vertical-align: top;
+}
+/* 横の欄・担当の列のカード */
+.side-panel {
+  gap: 10px;
+}
+.route-btn {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.route-item.is-picked {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.plain-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.route-item.is-pinned {
+  border-color: var(--primary);
+  background: #fff6ee;
+}
+.chip-pin {
+  background: #fde3cc;
+  color: #a2511a;
+  font-weight: 700;
+}
+.reason-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #faf6f2;
+  font-size: 0.85rem;
+}
+.compare-table th {
+  font-weight: 600;
+}
+
+/* 相性の表（PRD D420）：マスはボタンの箱にせず、細い線の格子に記号だけ。入れた相性だけ地の色 */
+.compat-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: auto;
+}
+.compat-table th,
+.compat-table td {
+  padding: 2px;
+  border: 0;
+}
+.compat-head {
+  font-size: 0.8rem;
+  text-align: center !important;
+  white-space: nowrap;
+}
+.compat-table td.compat-cell {
+  width: 42px;
+  min-width: 42px;
+  height: 34px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.compat-table td.compat-cell.lv2,
+.compat-table td.compat-cell.lv1 {
+  background: #eef7f1;
+  color: var(--ok-ink);
+}
+.compat-table td.compat-cell.lvm1 {
+  background: #fdf5e6;
+  color: var(--warn-ink);
+}
+.compat-table td.compat-cell.lvm2 {
+  background: #fbe9e6;
+  color: var(--danger);
+}
+.compat-table td.compat-cell:hover {
+  background: var(--primary-soft);
+}
+
+/* スタッフのスマホ画面風 */
+.phone-wrap {
+  max-width: 440px;
+  margin: 16px auto;
+  padding: 0 12px;
+}
+.phone {
+  border: 10px solid #3b2f2a;
+  border-radius: 32px;
+  background: var(--bg);
+  padding: 16px;
+  min-height: 640px;
+}
+
+/* 比較の記録の一覧（ADR-0005） */
+.runs-table td,
+.runs-table th {
+  vertical-align: middle;
+}
+.runs-table tr.is-a td:first-child,
+.runs-table tr.is-b td:nth-child(2) {
+  background: #fde3dd;
+}
+
+/* 画面をまたいで使う小物 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.trait-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 160px;
+}
+.trait-chips .chip {
+  white-space: normal;
+  padding: 2px 8px;
+}
+a.icon-btn {
+  text-decoration: none;
+}
+a.icon-btn:hover {
+  color: var(--ink);
+  border-color: #d9c8bb;
+  background: var(--soft);
+}
+
+/* 画面の外の地図を右下に浮かせる（components/MapDock.tsx） */
+.map-dock {
+  position: fixed;
+  right: 20px;
+  /* スマホでは下のタブ（--bottom-tabs-h）の上に出す */
+  bottom: calc(20px + var(--bottom-tabs-h));
+  z-index: 900;
+  width: min(380px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px rgba(40, 25, 15, 0.22);
+  animation: map-dock-in 0.2s ease-out;
+}
+/* 右下に置いたまま、薄い所から少し下から出る（トーストの toast-in は横の中央寄せの translate を含むので使わない） */
+@keyframes map-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.map-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary-dark);
+}
+.map-dock-head strong {
+  flex: 1;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.map-dock-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+}
+.map-dock-fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + var(--bottom-tabs-h));
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(40, 25, 15, 0.25);
+}
+/* スマホ（PRD D190）：地図のボタンは下のタブ（--bottom-tabs-h。ホームバーの safe-area を含む）のすぐ上、右の切り欠きも避ける。
+   トーストはボタンの上端（--map-dock-top）より上に出るので重ならない。ボタンが出ている間は、本文の最後がボタンに隠れないよう下を空ける */
+@media (max-width: 860px) {
+  .map-dock-fab {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(12px + var(--bottom-tabs-h));
+  }
+  body:has(.map-dock-fab) .app-main {
+    padding-bottom: calc(40px + 56px + var(--bottom-tabs-h));
+  }
+}
+@media (max-width: 600px) {
+  .map-dock {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(12px + var(--bottom-tabs-h));
+  }
+  .map-dock .map {
+    height: 200px !important;
+  }
+}
+
+/* 右から出る編集の欄（SidePanel）。地図（Leaflet の重なり 1000 未満）より前、トーストより後ろ */
+.drawer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
+}
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(59, 47, 42, 0.35);
+  cursor: default;
+  animation: drawer-fade 0.15s ease-out;
+}
+.drawer:focus {
+  outline: none;
+}
+.drawer {
+  position: relative;
+  width: min(640px, 100vw);
+  height: 100%;
+  background: var(--card);
+  box-shadow: -10px 0 40px rgba(40, 25, 15, 0.2);
+  display: flex;
+  flex-direction: column;
+  animation: drawer-in 0.2s ease-out;
+}
+.drawer.is-narrow {
+  width: min(440px, 100vw);
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.drawer-head h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+/*
+ * 巻く領域。中は 内容（.drawer-content）→ 確定のボタンの帯（.drawer-foot）→ 番兵（高さ0）の順（PRD D194〜D197。ADR-0025）。
+ * 中身が短いと帯は内容のすぐ下に来て、下の余白は巻く領域の残り（欄の背景）になる。長いと帯は欄の下に貼り付く（sticky）。
+ * Tab で入った入力欄が帯の裏に隠れないよう、帯の高さ（--drawer-foot-h。usePanelFoot が入れる）を scroll-padding-bottom にする
+ */
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: calc(var(--drawer-foot-h, 0px) + 8px);
+}
+.drawer-content {
+  padding: 16px 20px 24px;
+}
+.drawer-content:has(+ .drawer-foot) {
+  padding-bottom: 8px;
+}
+/* 帯：貼り付いていない間は欄と同じ背景で線・影を出さない。内容が帯の下に隠れている間（data-stuck="true"）だけ区切りを出す */
+.drawer-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  /* iPhone のホームバー・横向きの切り欠きは safe-area で避ける */
+  padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
+  background: var(--card);
+  border-top: 1px solid transparent;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.drawer-foot[data-stuck="true"] {
+  background: var(--soft);
+  border-top-color: var(--line);
+  box-shadow: 0 -6px 16px rgba(40, 25, 15, 0.08);
+}
+.drawer-foot-end {
+  height: 0;
+}
+/*
+ * 狭い画面（欄が画面いっぱい）：主ボタンを先頭に、2つまでは横に同じ幅で並べ、3つ以上は主ボタンを1行目に全幅・残りは2つずつ。
+ * ボタンでないもの（入力の誤り・注記）は1行を使う
+ */
+/*
+ * 広い画面（601px 以上）：欄の高さは内容に合わせる（PRD D253）。上に寄せ、内容が短ければ欄も短く（下の角も丸め、影でカードに見せる）、
+ * 長ければ画面の高さまでで中（.drawer-body）を巻き、帯は欄の下に貼り付く（D195）。wrap の height（キーボード用。狭い画面だけ入る）は
+ * そのまま効くので、max-height は wrap（inset: 0）の高さから余白を引いた値
+ */
+@media (min-width: 601px) {
+  .drawer-wrap {
+    align-items: flex-start;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+  .drawer {
+    /* 幅は wrap の内側（左右の余白 12px を除く）まで。100vw のままだと 601〜664px で余白ぶん（24px）はみ出す */
+    width: min(640px, 100%);
+    height: auto;
+    max-height: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(40, 25, 15, 0.25);
+  }
+  .drawer.is-narrow {
+    width: min(440px, 100%);
+  }
+  .drawer-body {
+    /* 内容が短いときは内容の高さ。巻くときだけ max-height（欄の残り）まで */
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 600px) {
+  /* 見出し・内容・帯の左右の端をそろえる（16px。横向きの切り欠きは safe-area で避ける） */
+  .drawer-head {
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+  }
+  .drawer-content {
+    padding: 14px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+  }
+  .drawer-foot {
+    align-items: stretch;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .drawer-foot > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .drawer-foot:has(> .btn ~ .btn ~ .btn) > .btn {
+    flex: 1 1 calc(50% - 4px);
+  }
+  .drawer-foot:has(> .btn ~ .btn ~ .btn) > .btn:first-child {
+    flex-basis: 100%;
+  }
+  .drawer-foot > :not(.btn) {
+    flex: 1 1 100%;
+  }
+}
+/*
+ * 右の欄が開いている間の知らせ（トースト。PRD D197）：下の確定のボタンの帯に重ねない。
+ * 置き場所は usePanelToastPlace が html の data-drawer-toast に書く（lib/panelFit.ts の toastPlace）。
+ * top＝欄の外が狭い（600px 以下など）：見出しの実際の高さ（--drawer-head-h）のすぐ下。キーボードで欄を見えている所に
+ * 合わせているときはその上端（--drawer-top）から。side＝欄の外（幕の側）の真ん中に出し、欄をまたがない
+ */
+html[data-drawer-toast="top"] body:has(.drawer-wrap) .toast {
+  top: calc(var(--drawer-top, 0px) + var(--drawer-head-h, 61px) + 8px);
+  bottom: auto;
+}
+/* 下から出る欄（スマホ。PRD D334）：知らせは欄の上（欄の外）に出し、欄に重ねない */
+html[data-drawer-toast="sheet"] body:has(.drawer-wrap) .toast {
+  top: auto;
+  bottom: var(--drawer-sheet-bottom, 96px);
+}
+html[data-drawer-toast="side"] body:has(.drawer-wrap) .toast {
+  left: calc((100vw - var(--drawer-w, 640px)) / 2);
+  max-width: calc(100vw - var(--drawer-w, 640px) - 24px);
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 訪問先の決まりごと（PRD D66。ADR-0013。components/VisitRules.tsx） */
+.visit-rules {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+}
+.visit-rule {
+  display: grid;
+  grid-template-columns: 5.2em 1fr;
+  gap: 6px;
+  align-items: baseline;
+}
+.visit-rule dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.visit-rule dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.visit-rule.is-caution dd {
+  color: #9a3412;
+  font-weight: 700;
+}
+/* 初めての訪問先（PRD D415）：印と決まりごとを詳細・スマホ画面の先頭に */
+.visit-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 4px 0;
+}
+.visit-first .visit-rules {
+  flex-basis: 100%;
+}
+.chip-leave {
+  background: #eef2f7;
+  color: #3f4f63;
+  border-color: #c9d3df;
+}
+/* 点を下げているいちばん大きい理由（PRD D173。pages/planParts の ScoreReasonText） */
+.score-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #8a5a00;
+}
+.score-reason svg {
+  flex-shrink: 0;
+}
+/* 空の画面の「なぜ空か」と次の一手（PRD D176。components/EmptyNext） */
+.empty-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 12px;
+  text-align: center;
+}
+.empty-next > svg {
+  color: #c9b8ab;
+}
+.empty-next .sub {
+  margin: 0;
+  max-width: 560px;
+}
+.empty-next-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+/* 横1行の帯（週の時間軸の上。高さを取らない） */
+.empty-next.is-compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 0;
+  text-align: left;
+}
+.empty-next.is-compact .empty-next-text {
+  flex: 1 1 320px;
+  align-items: flex-start;
+  gap: 0;
+}
+.empty-next.is-compact .sub {
+  font-size: 0.82rem;
+}
+.empty-next.is-compact .empty-next-actions {
+  margin-top: 0;
+}
+.empty-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+@media (max-width: 480px) {
+  .empty-next-actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
+  /* 狭い画面の横1行の帯：アイコンを隠し、文とボタンを縦に（flex-basis で横にはみ出さない） */
+  .empty-next.is-compact {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .empty-next.is-compact > svg {
+    display: none;
+  }
+  .empty-next.is-compact .empty-next-text {
+    flex: none;
+    min-width: 0;
+  }
+}
+@media print {
+  .empty-next-actions {
+    display: none;
+  }
+}
+
+/* アイコンだけのボタンの押せる所：タッチの端末では 44px（見た目と並びは変えず、::before で押せる所だけ広げる） */
+/* タッチできる端末（タッチ付きのノート・ペンを含む）：メニューの項目は押せる所 44px、
+   ［月｜週｜日］のタブ（見た目 36px）は ::before で上下に 4px 広げて 44px（PRD D237・D239） */
+@media (any-pointer: coarse) {
+  .nav-link {
+    min-height: 44px;
+  }
+  /* 子の項目も 44px（.nav-link.nav-child の 30px より強く） */
+  .nav-link.nav-child {
+    min-height: 44px;
+  }
+  /* 畳む ▾（見た目 28px）は押せる所を 44px に（PRD D401） */
+  .nav-toggle::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .view-switch-item::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+}
+@media (pointer: coarse) {
+  .icon-btn {
+    position: relative;
+  }
+  .icon-btn::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  /* 横に押せる要素が並ぶ側は、間（4px）の半分だけ広げる（隣の押せる所に掛けない） */
+  .icon-btn:has(+ :is(button, a, select, input))::before {
+    right: -2px;
+  }
+  :is(button, a, select, input) + .icon-btn::before {
+    left: -2px;
+  }
+}
+/* iPhone で入力欄を押したときに画面が拡大されないよう、狭い画面の入力欄の文字は 16px 以上（label の中の 0.9rem も。字の大きさをクラスで決めている欄はそれぞれの CSS で） */
+@media (max-width: 860px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+/* 動きを減らす設定（OS の「視差効果を減らす」など）では、出てくる動き・点滅・なめらかな巻き取りをやめる。
+   animationend を待つ所（components/floating.ts）があるので、動きは消さずに一瞬で終える */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- 狭い画面（600px 以下）：一覧の表をカードに組み替える（PRD D220） ----
+   表の印（table・tr・td・data-testid）は変えず、行（tr）を1枚のカードにする。列は隠さない。
+   名前（.narrow-title）と大事な値（.narrow-head）が1行目、ほかのマスは見出し（data-label）と値の行、
+   操作（.narrow-act）は右下。見出しの行（thead）は読み上げにだけ残す。広い画面の見た目は変えない */
+@media (max-width: 600px) {
+  table.narrow-cards {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .narrow-cards > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .narrow-cards > tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .narrow-cards > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .narrow-cards > tbody > tr > td {
+    order: 1;
+    flex: 1 1 100%;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    text-align: left;
+    white-space: normal;
+  }
+  /* 見出しと値の行：左に見出し（6rem）、右に値。見出しは値の高さの真ん中 */
+  .narrow-cards > tbody > tr > td[data-label] {
+    position: relative;
+    min-height: 1.5em;
+    padding-left: 6.4rem;
+  }
+  .narrow-cards > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 6rem;
+    transform: translateY(-50%);
+    color: var(--sub);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* 中身の広いマス（選択肢の一覧など）は見出しを上に置く */
+  .narrow-cards > tbody > tr > td.narrow-block {
+    padding-left: 0;
+  }
+  .narrow-cards > tbody > tr > td.narrow-block::before {
+    position: static;
+    display: block;
+    width: auto;
+    margin-bottom: 4px;
+    transform: none;
+  }
+  /* 1行目：名前（残りの幅）と大事な値（見出しは出さない） */
+  .narrow-cards > tbody > tr > td.narrow-title,
+  .narrow-cards > tbody > tr > td.narrow-head {
+    order: 0;
+    padding-left: 0;
+  }
+  .narrow-cards > tbody > tr > td.narrow-title {
+    flex: 1 1 0;
+    font-weight: 700;
+  }
+  .narrow-cards > tbody > tr > td.narrow-head {
+    flex: 0 0 auto;
+  }
+  .narrow-cards > tbody > tr > td.narrow-title::before,
+  .narrow-cards > tbody > tr > td.narrow-head::before {
+    content: none;
+  }
+  /* 操作（開く・消すなど）は右下 */
+  .narrow-cards > tbody > tr > td.narrow-act {
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-left: 0;
+  }
+  .narrow-cards > tbody > tr > td.narrow-act .actions {
+    justify-content: flex-end;
+  }
+  .narrow-cards .person-name,
+  .narrow-cards .person-sub {
+    white-space: normal;
+  }
+  /* 〈スタッフ〉・〈利用者さん〉の一覧は外の枠を消し、カードを本文の上に並べる */
+  .card.table-scroll:has(> .narrow-cards) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* 条件の重み：スライダーは見出しの右の幅いっぱい */
+  .rules-table.narrow-cards .weight {
+    width: 100%;
+  }
+  .rules-table.narrow-cards .weight input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* 比較の記録：A・B に選んだ行は地を淡く */
+  .runs-table.narrow-cards > tbody > tr:is(.is-a, .is-b) {
+    background: var(--soft);
+  }
+  /* プリセットの見出し：名前は1行（入らなければ「…」）、一言は次の行 */
+  .narrow-preset-summary {
+    flex-wrap: wrap;
+  }
+  .narrow-preset-summary > strong {
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .narrow-preset-summary > .ellipsis {
+    flex: 1 1 100%;
+  }
+  /* 案が1つの比較の画面の「もう1案作って比べる」：下のタブに隠れないよう、右の欄の確定のボタンの帯（panel-foot）と同じく
+     カードの下に貼り付け、巻いても下のタブのすぐ上に見せる。外の箱は display: contents にして（下の screen だけ。印刷では出さない）、
+     カード全体を貼り付く範囲にする */
+  .compare-another-row {
+    position: sticky;
+    bottom: var(--bottom-tabs-h);
+    z-index: 2;
+    padding: 10px 0 12px;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+  }
+}
+@media screen and (max-width: 600px) {
+  .compare-another {
+    display: contents;
+  }
+}
+/* 〈利用者さん〉一覧の畳んだ絞り込み（PRD D220。狭い画面だけ出す）・閉じた名簿の欄（ADR-0068） */
+.roster-card[hidden],
+.narrow-filter-body[hidden] {
+  display: none;
+}
+.narrow-filter-head {
+  justify-content: space-between;
+  gap: 8px;
+}
+.narrow-filter-mark {
+  transition: transform 0.15s;
+}
+.narrow-filter-toggle[aria-expanded="true"] .narrow-filter-mark {
+  transform: rotate(180deg);
+}
+
+/* ---- 格子の表（相性・稼働時間・空き状況・稼働の見込み・週の表）：右に続きがあることを示す（PRD D221） ----
+   components/EdgeScroll が巻く箱の外の枠（.scroll-edge）に has-more-right を付け、狭い画面では右の端をぼかす */
+.scroll-edge {
+  position: relative;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .scroll-edge::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--card));
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .scroll-edge.has-more-right::after {
+    opacity: 1;
+  }
+}
+/* 画面だけ（狭い用紙に印刷するときは枠の高さで切らない・止めない） */
+@media screen and (max-width: 600px) {
+  /* 稼働時間・稼働の見込み：枠の中で巻き、見出しの行と1列目を止める（相性と同じ） */
+  .avail-scroll,
+  .work-grid-scroll {
+    max-height: calc(100dvh - var(--header-h) - var(--bottom-tabs-h) - 24px);
+    overflow: auto;
+  }
+  .avail-table thead th,
+  .work-grid thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card);
+  }
+  .avail-table thead th.avail-name,
+  .work-grid thead th.work-grid-name {
+    left: 0;
+    z-index: 3;
+  }
+  /* 空き状況：曜日の列を止める（行は7つなので見出しの行は止めない） */
+  .vacancy-grid tbody th,
+  .vacancy-grid thead th.vacancy-corner {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+  }
+}
+@media print {
+  .scroll-edge::after {
+    display: none;
+  }
+}
+
+/* 一覧の行を押してその人の画面を開く（PRD D308）。押せることが分かるよう、指のカーソルと重ねたときの地の色 */
+.row-open {
+  cursor: pointer;
+}
+.row-open:hover > td {
+  background: #fbf3ec;
+}
+
+/* 説明（Hint）の中の箇条書き（PRD D307：要点を1行ずつ） */
+.hint-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/*
+ * 下から出る欄（ボトムシート。訪問の詳細の欄。PRD D334）：スマホ（600px 以下）は画面の下に寄せ、高さは内容に合わせる
+ * （上は画面の 88% まで。上の角を丸める）。広い画面は今の右の欄
+ */
+@media (max-width: 600px) {
+  .drawer-wrap.has-sheet {
+    align-items: flex-end;
+  }
+  .drawer.is-sheet {
+    height: auto;
+    max-height: 88%;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 40px rgba(40, 25, 15, 0.25);
+    animation: sheet-in 0.2s ease-out;
+  }
+  .drawer.is-sheet .drawer-body {
+    flex: 0 1 auto;
+  }
+  .drawer.is-sheet .drawer-head {
+    position: relative;
+    padding-top: 18px;
+  }
+  /* つまみ（飾り） */
+  .drawer.is-sheet .drawer-head::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--line-strong);
+    opacity: 0.5;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+/* 上の帯の左端の戻る・進む（HistoryNav）。印刷では出さない */
+.history-nav {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+/* 広い画面：戻る・進む（と組む進み具合の帯）を左に、「探す・移動」から右を右端に寄せる */
+@media (min-width: 861px) {
+  .app-header .batch-band {
+    margin-right: 0;
+  }
+  .app-header .cmdk-open {
+    margin-left: auto;
+  }
+}
+@media print {
+  .history-nav {
+    display: none !important;
+  }
+}
+/* 全画面の切り替え（上の帯の右端）。印刷では出さない */
+.app-header .fullscreen-btn {
+  flex-shrink: 0;
+}
+@media print {
+  .fullscreen-btn {
+    display: none !important;
+  }
+}

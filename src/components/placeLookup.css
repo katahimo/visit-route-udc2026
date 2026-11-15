@@ -1,0 +1,53 @@
+/* 〈利用者さん〉の郵便番号・住所の検索（PRD D86〜D90。ADR-0016） */
+.place-lookup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.place-postal input {
+  width: 9em;
+}
+.place-notice {
+  font-size: 0.82rem;
+}
+.place-status {
+  display: block;
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.9rem;
+}
+.place-status.is-error {
+  color: var(--danger, #c0392b);
+  font-weight: 600;
+}
+.place-status.is-ok {
+  color: #2f6f4c;
+}
+.place-candidate.is-on {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+/* まとめて置く欄。名簿を読み込んだあとに移るとき、上の帯の裏に隠さない（PRD D427） */
+.place-all {
+  scroll-margin-top: calc(var(--header-h) + 8px);
+}
+.place-all-progress {
+  accent-color: var(--primary-dark);
+  width: min(320px, 100%);
+}
+.place-all-fails {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.place-all-fails li {
+  margin: 2px 0;
+}
+/* 一覧の行の「位置なし」の印と［住所から探す］［地図で置く］（PRD D427） */
+.no-place {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}

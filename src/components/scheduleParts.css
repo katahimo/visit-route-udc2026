@@ -1,0 +1,298 @@
+/* 予定（日・週・月）に共通の部品（PRD D327・D328・D330。ADR-0054）：操作の行・提案の帯・複数選択の帯 */
+
+/* 操作の行（日・週・月で同じ並び） */
+.schedule-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media print {
+  .schedule-toolbar {
+    display: none;
+  }
+}
+/* アイコンだけの［元に戻す］［やり直す］（PRD D432）：小さい押す所を2つ並べ、戻せない間は薄く */
+.tb-undo {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.tb-undo .icon-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* あるときだけの帯（日の予定の .plan-band と同じ見た目。週・月でも使う） */
+.schedule-band {
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1.5px solid #f2c4b9;
+}
+.schedule-band .band-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.schedule-band .with-icon:has(> .band-text) > svg {
+  flex: none;
+}
+.schedule-band .reassign-moves-box > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.schedule-band .reassign-moves-box[open] > summary {
+  margin-bottom: 6px;
+}
+.range-days {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+.range-days .link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary-dark);
+  cursor: pointer;
+  text-decoration: underline;
+}
+@media print {
+  .schedule-band.proposal-band {
+    display: none;
+  }
+}
+
+/* 複数選択の帯（画面の下に貼り付く。スマホは下のタブの上） */
+.selection-bar {
+  position: sticky;
+  /* 地図の浮かせたボタン（右下）と重ならないよう、その上に出す */
+  bottom: calc(76px + var(--bottom-tabs-h, 0px));
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid var(--primary);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 16%);
+}
+.selection-shift {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media print {
+  .selection-bar {
+    display: none;
+  }
+}
+
+/* 選んだ訪問の帯（日・週の時間軸。色だけに頼らず太い縁と印） */
+.is-multi {
+  outline: 3px solid var(--primary-dark);
+  outline-offset: 1px;
+}
+
+/* 狭い画面（600px 以下）：操作の行を詰める（最初の画面に訪問が見えるように。スマホの作り直しは5段目） */
+@media (max-width: 600px) {
+  .schedule-toolbar {
+    gap: 6px;
+  }
+  .schedule-toolbar > .btn,
+  .schedule-toolbar .menu-wrap > .btn {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    min-height: 36px;
+  }
+  .selection-bar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+}
+
+/*
+ * スマホ（600px 以下。PRD D334）：操作の行は1段（アイコン中心。文字は読み上げだけに残す）。表示の切り替えは「その他 ▾」へ。
+ * 複数選択の帯は訪問の詳細の欄と同じ下から出る置き場所（下のタブのすぐ上・全幅）
+ */
+@media (max-width: 600px) {
+  .schedule-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .schedule-toolbar .tb-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* 主ボタン「定期の予定を追加」（切）は文字も残す（何のボタンか分かるように。ほかはアイコンだけ） */
+  .schedule-toolbar .tb-keep-label .tb-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  .schedule-toolbar > .btn,
+  .schedule-toolbar .menu-wrap > .btn {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .schedule-toolbar .plan-more {
+    margin-left: auto;
+  }
+  /* スマホは押す所を大きく（ほかのボタンの高さ 44px にそろえる） */
+  .tb-undo .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .selection-bar.is-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--bottom-tabs-h);
+    z-index: 960;
+    border-radius: 16px 16px 0 0;
+    border-width: 2px 0 0;
+    padding: 12px max(14px, env(safe-area-inset-right, 0px)) 12px max(14px, env(safe-area-inset-left, 0px));
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
+  }
+  /* 1段目：「N件を選択」と「選択を外す」、2段目：担当を替える・取り消す（同じ幅） */
+  .selection-bar.is-sheet > strong {
+    order: 0;
+    flex: 1 1 auto;
+  }
+  .selection-bar.is-sheet > .btn-text {
+    order: 1;
+    flex: none !important;
+    min-height: 36px !important;
+  }
+  .selection-bar.is-sheet > .menu-wrap,
+  .selection-bar.is-sheet > .btn:not(.btn-text) {
+    order: 2;
+    flex: 1 1 40% !important;
+  }
+  .selection-bar.is-sheet > .btn,
+  .selection-bar.is-sheet > .menu-wrap {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+  .selection-bar.is-sheet > .menu-wrap > .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    white-space: nowrap;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .selection-bar.is-sheet > .btn {
+    white-space: nowrap;
+    justify-content: center;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  /* 帯の裏に最後の行が隠れないよう本文の下を空ける */
+  body:has(.selection-bar.is-sheet) .app-main {
+    padding-bottom: calc(40px + var(--bottom-tabs-h) + 120px);
+  }
+}
+
+/* キーで繰り返しの回を動かした直後の範囲の帯（PRD D333。モーダルにしない小さな帯。帯にフォーカスしたまま見えるよう画面の下に浮かせる） */
+.key-move-band {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + var(--bottom-tabs-h, 0px));
+  transform: translateX(-50%);
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 16%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fff8e6;
+  border: 1.5px solid var(--warn-line);
+  font-size: 0.9rem;
+}
+.key-move-band > .with-icon {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+@media print {
+  .key-move-band {
+    display: none;
+  }
+}
+
+/* 「別の日へ」（月の予定。PRD D343）：日付と［移す］をその場に */
+.selection-move,
+.selection-move-form {
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.selection-move-form input[type='date'] {
+  width: auto;
+  padding: 4px 6px;
+}
+/* 置いた所に出す（スマホの月の下から出る欄の中。貼り付けない） */
+.selection-bar.is-inline {
+  position: static;
+  box-shadow: none;
+  border-width: 1px;
+}
+/* 提案の変わる訪問（誰の訪問が誰へ・何時へ）。390px でも1行ずつ折り返して見える */
+.proposal-changes {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.proposal-change {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.proposal-change-visit {
+  font-weight: 700;
+}
+.proposal-change-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.proposal-change.is-unplaced {
+  border-color: var(--danger);
+}
+.proposal-change.is-unplaced .proposal-change-who {
+  color: var(--danger);
+}

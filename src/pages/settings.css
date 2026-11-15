@@ -1,0 +1,825 @@
+/* 設定系の画面（条件・項目・相性・スタッフ・訪問先・データ）の見た目 */
+
+
+/* ---- 条件 ---- */
+.rules-table .chip-type {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.rules-table td .hint {
+  margin-top: 2px;
+}
+.rules-table td .hint-body {
+  max-width: 360px;
+  white-space: normal;
+  line-height: 1.5;
+}
+/* 必須のトグル風ボタン */
+.hard-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+  color: var(--sub);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  white-space: nowrap;
+}
+.hard-toggle input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.hard-toggle.is-on {
+  background: var(--primary-soft);
+  border-color: #f4b9ab;
+  color: var(--primary-dark);
+}
+.hard-toggle:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* 重みの下書き（PRD D286）：保存済みと違う行は左に注意の帯と淡い地、「変更あり 3→4」の印（色だけに頼らない） */
+.rules-table tr.is-draft > td {
+  background: #fffaf0;
+}
+.rules-table tr.is-draft > td:first-child {
+  box-shadow: inset 4px 0 0 var(--warn-line);
+}
+.rules-table tr.is-draft.is-dim {
+  opacity: 0.75;
+}
+.draft-mark {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .rules-table.narrow-cards > tbody > tr.is-draft {
+    background: #fffaf0;
+    border-color: var(--warn-line);
+    box-shadow: inset 4px 0 0 var(--warn-line);
+  }
+  .rules-table.narrow-cards > tbody > tr.is-draft > td:first-child {
+    box-shadow: none;
+  }
+}
+/* 確定の帯：画面の下（下のタブの上）に貼り付き、巻いても押せる。本文の最後まで巻くと本文の後ろに収まり内容を隠さない */
+.rules-draft-bar {
+  position: sticky;
+  bottom: calc(var(--bottom-tabs-h) + 8px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--warn-line);
+  border-left-width: 6px;
+  border-radius: 12px;
+  background: #fffaf0;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+}
+.rules-draft-text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+.rules-draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+@media (max-width: 600px) {
+  .rules-draft-bar {
+    padding: 8px 10px;
+  }
+  .rules-draft-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  /* 主ボタンの文字が長いので、取り消すは文字の幅だけにして残りを主ボタンへ。入らない字体なら主ボタンの中で折り返す */
+  .rules-draft-actions .btn {
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  .rules-draft-actions .btn-primary {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+@media print {
+  .rules-draft-bar {
+    display: none;
+  }
+}
+.seed-card {
+  max-width: 420px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seed-card .section-title {
+  margin-bottom: 0;
+}
+.seed-input {
+  max-width: 160px;
+  padding: 6px 10px;
+}
+
+/* ---- 項目 ---- */
+.items-table td {
+  vertical-align: top;
+}
+.badge-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  min-width: 28px;
+  justify-content: center;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.badge-count small {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.opt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.opt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px 2px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.opt-chip .icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+}
+/* タッチの端末：24px のボタンの押せる所を 44px に。「名前を変える」と「消す」の間を広げ、押せる所を重ねない */
+@media (pointer: coarse) {
+  .opt-chip .icon-btn::before {
+    inset: -10px;
+  }
+  .opt-chip .icon-btn + .icon-btn {
+    margin-left: 16px;
+  }
+}
+.opt-chip .icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.opt-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sub);
+  font-size: 0.72rem;
+  text-align: center;
+}
+.opt-edit,
+.opt-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.opt-edit input,
+.opt-add input {
+  padding: 5px 10px;
+  min-width: 0;
+  flex: 1 1 100px;
+}
+.opt-add .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ---- 相性 ---- */
+.compat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.compat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: #f3ebe4;
+}
+.compat-legend-item b {
+  font-size: 0.95rem;
+}
+.compat-legend-item.lv2,
+.compat-legend-item.lv1 {
+  background: #e1f1e7;
+  color: var(--ok-ink);
+}
+.compat-legend-item.lvm1 {
+  background: #fbefd6;
+  color: var(--warn-ink);
+}
+.compat-legend-item.lvm2 {
+  background: #fbe1dd;
+  color: var(--danger);
+}
+.compat-legend-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--sub);
+}
+.compat-legend-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+.compat-legend-mark b,
+.compat-choice-mark {
+  font-size: 0.95rem;
+}
+.compat-legend-mark .lv2,
+.compat-legend-mark .lv1,
+.compat-choice.lv2 .compat-choice-mark,
+.compat-choice.lv1 .compat-choice-mark {
+  color: var(--ok-ink);
+}
+.compat-legend-mark .lvm1,
+.compat-choice.lvm1 .compat-choice-mark {
+  color: var(--warn-ink);
+}
+.compat-legend-mark .lvm2,
+.compat-choice.lvm2 .compat-choice-mark {
+  color: var(--danger);
+}
+.compat-table .compat-head {
+  vertical-align: bottom;
+  padding-bottom: 6px;
+}
+.compat-head-name {
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+/* ---- スタッフ・訪問先の一覧 ---- */
+.people-table td {
+  vertical-align: middle;
+}
+.people-table .person-name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.person-main {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.person-sub {
+  color: var(--sub);
+  font-size: 0.72rem;
+  font-weight: 400;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.people-table .actions {
+  justify-content: flex-start;
+}
+/* ---- データ ---- */
+.warn-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: #fbefd6;
+  border: 1px solid #f0d9a6;
+  color: #7a5208;
+}
+.warn-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--warn-ink);
+}
+.warn-box p {
+  margin: 0;
+  line-height: 1.6;
+}
+/* 知らせを閉じたあとのフォーカスの先（片づけの欄。tabIndex=-1 でコードからだけ移る）は枠を見せる */
+.data-tidy:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* 狭い幅 */
+@media (max-width: 600px) {
+  .opt-edit,
+  .opt-add {
+    flex-wrap: nowrap;
+  }
+}
+
+.people-table th,
+.items-table th {
+  white-space: nowrap;
+}
+.items-table select {
+  min-width: 150px;
+}
+.people-table td.cond-cell {
+  min-width: 140px;
+}
+
+/* プリセットの編集（ADR-0008） */
+.preset-edit {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: var(--soft);
+}
+.preset-edit summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+.preset-edit .preset-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f3ebe4;
+  color: var(--sub);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.preset-edit .rules-table td:first-child {
+  white-space: nowrap;
+}
+
+/* 表の見出しの補足（小さく薄く） */
+.th-note {
+  margin-left: 4px;
+  font-weight: normal;
+  font-size: 0.8em;
+  color: var(--sub);
+}
+
+/* 点数の基準のプリセット（ADR-0010） */
+/* プリセットの一覧（左の丸で点数の基準を選ぶ。ADR-0088） */
+.preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.preset-list legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.preset-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.preset-row > input[type='radio'] {
+  width: auto;
+  margin: 14px 0 0;
+  flex: none;
+  cursor: pointer;
+}
+.preset-row > .preset-edit {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- 定期パターン（〈利用者さん〉の欄の中。ADR-0012） ---- */
+.pattern-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pattern-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}
+.pattern-row .actions {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.pattern-form {
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.pattern-form legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+/* 定期パターンの曜日ごとの時刻（ADR-0013） */
+.pattern-daytimes {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.pattern-daytime {
+  gap: 10px;
+  align-items: center;
+}
+.pattern-daytime-day {
+  width: 2.5em;
+}
+.pattern-daytime-col {
+  width: 9.5em;
+}
+.pattern-daytime-col input {
+  width: 100%;
+}
+
+/* 〈利用者さん〉の休み・訪問先の決まりごと（ADR-0013） */
+.leave-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.leave-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.leave-form {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.leave-warn {
+  border-left: 4px solid #d98a00;
+  background: #fff7e6;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.leave-warn ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+}
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 担当できる人を限る（PRD D68。ADR-0014） */
+.chip-limit {
+  background: #e8eef8;
+  color: #3e5a8a;
+  margin-left: 4px;
+}
+
+/* 〈利用者さん〉の段階（PRD D73。ADR-0015）：一覧の状態の印（段階の絞り込みのボタンは PRD D111 でやめ、ClientFilter の「終了の人も出す」に） */
+.stage-chip.is-active {
+  background: #e1f1e7;
+  color: var(--ok-ink);
+}
+.stage-chip.is-ended {
+  background: #eee;
+  color: #777;
+}
+.stage-chip.is-inquiry,
+.stage-chip.is-meeting,
+.stage-chip.is-contract {
+  background: #e6eef9;
+  color: #2f5f9e;
+}
+
+/* 退職・担当替えの一括振り直し（PRD D71。ADR-0015） */
+.offboard-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.offboard-day-btn {
+  display: inline-flex;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.offboard-day-btn:hover {
+  border-color: #d9c8bb;
+}
+.offboard-table select {
+  max-width: 100%;
+}
+.leaving-card {
+  border-left: 6px solid #5b4a8a;
+}
+.leaving-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.leaving-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.chip-lastday {
+  background: #ece7f6;
+  color: #5b4a8a;
+}
+/* 列の見出し・行の名前（PRD D113〜D115・D420）：欄そのものを押すと詳細の吹き出し（ボタンにしない。表の中は矢印で動く）。
+   名前は名字と名の2行（空白が無ければ4文字ごと）で全部出す */
+.compat-table th[data-kind] {
+  cursor: pointer;
+  border-radius: 8px;
+}
+.compat-table th[data-kind]:hover,
+.compat-table th[data-kind][aria-expanded='true'] {
+  background: var(--primary-soft);
+}
+.compat-table th[data-kind]:focus-visible,
+.compat-table td.compat-cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.compat-head-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 40px;
+  padding: 2px 2px 3px;
+}
+.compat-head-line {
+  display: block;
+  white-space: nowrap;
+}
+.compat-client-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding-right: 6px;
+}
+/* 相性を選ぶ欄（PRD D420）：5段を縦に並べ、今の相性に印 */
+.compat-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.compat-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.compat-choice:hover {
+  background: var(--soft);
+}
+.compat-choice[aria-pressed='true'] {
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+  font-weight: 700;
+}
+.compat-choice:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.compat-choice-mark {
+  width: 1.4em;
+  text-align: center;
+}
+/* 絞り込みの欄（PRD D116・D420）：列と行の2つを1つの畳んだ欄に入れ、広い画面では横に並べる */
+.compat-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .compat-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.compat-filter {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.compat-filter[open] > summary {
+  margin-bottom: 10px;
+}
+.compat-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  cursor: pointer;
+}
+.compat-filter-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.compat-filter-part-title {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+.compat-resort {
+  margin-left: auto;
+}
+/* 表は枠の中で巻き、見出しの行と1列目を止める（PRD D116） */
+.compat-scroll {
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+.compat-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--card);
+}
+.compat-table thead th.avail-name {
+  left: 0;
+  z-index: 3;
+}
+/* 詳細設定（乱数の種。PRD D174）・考え方（プリセット）の管理（ADR-0100）：ふだんは畳む */
+.rules-presets > summary,
+.rules-advanced-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.rules-advanced p {
+  margin: 0;
+}
+.rules-presets[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* 古い案と記録の片づけ（PRD D227）：月の選択は中身の幅で左にそろえる */
+.data-tidy-month {
+  align-items: flex-start;
+}
+.data-tidy-month select {
+  width: auto;
+  max-width: 100%;
+}
+.data-prev-text,
+.data-last-export {
+  margin: 0;
+}
+/* 条件の名前（PRD D271）：ふだんは文字で、［名前を変える］で入力欄 */
+.rule-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.rule-name-text {
+  overflow-wrap: anywhere;
+}
+.rule-rename {
+  padding: 4px 6px;
+}
+/* 狭い画面（600px 以下）の相性・勤務時間（シフト）の表（PRD D272。ADR-0033）：名前の列を詰めて折り返し、
+   〈スタッフ〉・日付の列が多く見えるようにする（表は今どおり横巻きの枠の中。右に続きがあれば端をぼかす） */
+@media (max-width: 600px) {
+  .compat-table .avail-name,
+  .avail-table .avail-name {
+    white-space: normal;
+    width: 7em;
+    min-width: 7em;
+    max-width: 7em;
+    line-height: 1.25;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .compat-client-name {
+    gap: 4px;
+    padding-right: 2px;
+  }
+  .compat-client-name .dot {
+    display: none;
+  }
+  .compat-client-name .ellipsis {
+    white-space: normal;
+    overflow: visible;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 一覧の表の上の「くわしい列」の切り替え（入のとき。PRD D394） */
+.people-columns-bar {
+  justify-content: flex-end;
+}
+
+/* くわしい列を入れても住所・いつもの予定が細く折れ返らないように（狭い画面はカードなので当てない） */
+@media (min-width: 601px) {
+  .people-table td[data-label='住所'] {
+    min-width: 15em;
+  }
+  .people-table td[data-label='いつもの予定'] {
+    min-width: 9em;
+  }
+}

@@ -1,0 +1,80 @@
+/* 一目で分かる表示（PRD D78〜D80）。見た目の言葉は3段バーと同じ components/barMarks.css（PRD D85）：
+   柄は使わず、0人（受けられない）は薄い灰の地と灰の文字（×）、0人の週あり・1人は橙（注意）、2人以上は緑（多いほど濃い）、
+   案なし＝淡い無地（？の文字）。受けられない時間帯は手当てが要るものではないので赤にしない（赤は要対応だけ。PRD D228）。
+   文字（○△×？・数字）を上に載せるので塗りは淡い色にする */
+.lv-none {
+  background: #ece7e2;
+  color: var(--sub);
+}
+.lv-partial {
+  background: #fbe3c4;
+  color: #7a4f05;
+}
+.lv-one {
+  background: #fdf0dc;
+  color: #7a4f05;
+}
+.lv-two {
+  background: #e3f2e8;
+  color: #1f5a38;
+}
+.lv-three {
+  background: #c4e3cf;
+  color: #1f5a38;
+}
+.lv-many {
+  background: #9fd0b1;
+  color: #143f27;
+}
+.lv-unknown {
+  background: var(--bar-noplan);
+  color: var(--sub);
+}
+.glance-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.78rem;
+  color: var(--sub);
+}
+.glance-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.glance-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* 今月の準備の積み上げ（D80。見た目は D85）：確定済み＝濃い緑（無地）、案あり＝淡い緑（無地）、案なし＝淡い無地に破線の枠 */
+.prep-bar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f1e9e2;
+  gap: 1px;
+}
+.prep-part {
+  flex-basis: 0;
+  min-width: 0;
+}
+.prep-part.is-confirmed,
+.glance-swatch.is-confirmed {
+  background: #4f9a6c;
+}
+.prep-part.is-planned,
+.glance-swatch.is-planned {
+  background: #b9dcc5;
+}
+.prep-part.is-none,
+.glance-swatch.is-none {
+  box-sizing: border-box;
+  border: 1px dashed var(--bar-noplan-line);
+  background: var(--bar-noplan);
+}

@@ -1,0 +1,791 @@
+/* 月間カレンダー（#/month。ADR-0012） */
+.month-title {
+  margin: 0 4px;
+  font-size: 1.2rem;
+  min-width: 8em;
+  text-align: center;
+}
+.month-summary {
+  margin-left: auto;
+}
+.month-card {
+  padding: 10px;
+  overflow-x: auto;
+  /* 中の読み上げ用の文字（.sr-only は position: absolute）を箱の中に収める（390px でページが横にはみ出さない） */
+  position: relative;
+}
+.month-grid {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+.month-grid th {
+  font-size: 0.8rem;
+  color: var(--sub);
+  font-weight: 700;
+  padding: 2px 0;
+}
+.month-grid th.is-sun {
+  color: #c0504d;
+}
+.month-grid th.is-sat {
+  color: #4a78b5;
+}
+.month-cell {
+  vertical-align: top;
+  height: 112px;
+  padding: 0;
+  border-radius: 12px;
+}
+.month-cell.is-out {
+  background: var(--soft);
+  color: #b9aca2;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+}
+.month-cell-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.month-cell-btn:hover {
+  border-color: var(--primary);
+}
+.month-cell-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.month-cell.is-past .month-cell-btn {
+  background: var(--soft);
+  color: var(--sub);
+}
+.month-cell.is-picked .month-cell-btn {
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+.month-cell.is-making .month-cell-btn {
+  border: 2.5px dashed var(--primary);
+}
+.month-day {
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.month-today {
+  font-size: 0.7rem;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.month-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--sub);
+}
+.month-flag.is-warn {
+  color: #8a5a06;
+}
+.month-flag.is-red {
+  color: var(--danger);
+}
+.batch-mode {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.batch-mode legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.batch-mode label.check {
+  font-size: 0.95rem;
+}
+/* ---- 月間の改定（D53〜D55）---- */
+.month-pickers {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.month-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.month-picker select {
+  width: auto;
+  min-width: 12em;
+}
+/* 凡例（見出しに1回） */
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  font-size: 0.78rem;
+  color: var(--sub);
+}
+.month-legend-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.month-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.month-legend-load {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.month-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: #fff;
+}
+/* 状態（版2。ADR-0053）：まだ伝えていない＝淡い緑、確定済み＝濃い緑＋鍵、未連絡の変更あり＝淡い黄＋鉛筆。
+   赤は要対応だけ（担当なし・担当が休み・条件に合わない・時間に間に合わない＝赤い太枠＋赤い点。PRD D228） */
+.month-swatch.is-state-none,
+.month-cell.is-state-none .month-cell-btn {
+  background: #eef7f0;
+  border-color: #cfe6d6;
+}
+.month-swatch.is-state-told {
+  background: #4f9a6c;
+  border-color: #3f8a5c;
+}
+.month-cell.is-state-told .month-cell-btn {
+  background: #dcefe2;
+  border-color: #4f9a6c;
+}
+.month-swatch.is-state-changed {
+  color: #8a6a12;
+}
+.month-swatch.is-state-changed,
+.month-cell.is-state-changed .month-cell-btn {
+  background: #fdf4d8;
+  border-color: #ecd48f;
+}
+.month-swatch.is-care,
+.month-cell.is-care .month-cell-btn {
+  border: 2.5px solid var(--danger);
+}
+.month-cell.is-past .month-cell-btn {
+  opacity: 0.6;
+}
+.month-cell.is-rest .month-cell-btn {
+  background: #efeae6;
+}
+.month-cell-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+.month-count {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.month-lock {
+  color: #2f7a50;
+}
+.month-diff-icon {
+  color: #8a6a12;
+}
+.month-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+/* 要対応の札（PRD D295）：文字つきの赤い札。色だけに頼らない。赤い点の代わり */
+.month-attn {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.month-marks,
+.month-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  line-height: 1.35;
+}
+.month-mark {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.month-mark.is-absent {
+  color: var(--danger);
+  font-weight: 700;
+}
+/* 欠勤の手当てが済んだ日（確定済みで手当ての要らない日。PRD D321）：情報なので赤くしない */
+.month-mark.is-absent.is-done {
+  color: var(--sub);
+  font-weight: 400;
+}
+.month-load {
+  margin-top: auto;
+  width: 100%;
+  padding-top: 2px;
+}
+/* 選んだ〈スタッフ〉の3段バー（PRD D75）：数字を出さない分、段を太く */
+.month-load.is-staff .load-row-slots {
+  height: 10px;
+}
+.month-load.is-staff .load-bar {
+  gap: 2px;
+}
+/* 選んだ〈スタッフ〉 */
+.month-shift {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+}
+.month-shift.is-off {
+  color: var(--sub);
+}
+.month-shift.is-absent {
+  color: var(--danger);
+}
+/* 選んだ〈利用者さん〉 */
+.month-cvisits {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+}
+.month-cvisit {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.month-cvisit.is-cancelled {
+  color: var(--sub);
+  text-decoration: line-through;
+}
+.month-cvisit-time {
+  font-variant-numeric: tabular-nums;
+}
+.month-cvisit-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-type-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.month-badge {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0 3px;
+  border: 1px solid var(--sub);
+  color: var(--ink);
+  background: #fff;
+}
+.month-badge.is-sub {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+/* カレンダーと右の欄 */
+/* カレンダーと右の欄。カレンダーが最小幅（グリッド 640px＋余白）を取れないときだけ右の欄を下へ回す
+   （幅で決め打ちせず折り返す。1280px で土曜の列が横スクロールに隠れていたのを直す） */
+.month-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.month-body > .month-card {
+  flex: 999 1 662px;
+  min-width: 0;
+}
+.month-body > .month-aside {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.month-aside {
+  gap: 10px;
+}
+.month-aside-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+/* 問題の無い日をまとめて確定（PRD D223） */
+.month-confirm-bulk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.month-confirm-bulk .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.month-confirm-bulk p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+@media print {
+  .month-confirm-bulk {
+    display: none;
+  }
+}
+.month-attention,
+.month-types {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.month-attention-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.month-attention-btn:hover {
+  border-color: var(--primary);
+}
+/* 行き先を添える文（PRD D201） */
+.month-attention-go {
+  display: block;
+  color: var(--sub);
+  font-size: 11px;
+}
+.month-attention-date {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.month-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.month-facts dt {
+  color: var(--sub);
+}
+.month-facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.month-types li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.month-types li > :last-child {
+  margin-left: auto;
+  font-weight: 700;
+}
+.month-quals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.month-aside:focus {
+  outline: none;
+}
+.month-aside:focus-visible {
+  outline: 3px solid var(--focus);
+}
+/* カレンダーと日ごとの一覧の切り替え・日ごとの一覧（PRD D189。600px 以下ははじめ一覧） */
+.month-list-today {
+  margin-bottom: 8px;
+}
+.month-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.month-list-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(6.2em, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+.month-list-btn {
+  /* 最初に見せる日・「今日へ」で巻いたとき、上の帯（--header-h）と下のタブに隠れない */
+  scroll-margin-top: calc(var(--header-h, 72px) + 12px);
+  scroll-margin-bottom: calc(var(--bottom-tabs-h, 0px) + 12px);
+}
+.month-list-btn:hover {
+  border-color: var(--primary);
+}
+.month-list-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.month-list-date {
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.month-list-date.wd-0 {
+  color: #c0504d;
+}
+.month-list-date.wd-6 {
+  color: #4a78b5;
+}
+.month-list-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.month-list-count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.month-list-flags,
+.month-list-extra {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 0.8rem;
+}
+.month-list-flags:empty {
+  display: none;
+}
+/* 状態の色はマスと同じ */
+.month-list-btn.is-state-empty {
+  border-style: dashed;
+  border-color: #cdbfb4;
+}
+.month-list-btn.is-state-none {
+  background: #eef7f0;
+  border-color: #cfe6d6;
+}
+.month-list-btn.is-state-told {
+  background: #dcefe2;
+  border-color: #4f9a6c;
+}
+.month-list-btn.is-state-changed {
+  background: #fdf4d8;
+  border-color: #ecd48f;
+}
+.month-list-btn.is-care {
+  border: 2.5px solid var(--danger);
+}
+.month-list-btn.is-past {
+  opacity: 0.6;
+}
+.month-list-btn.is-picked {
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+.month-list-btn.is-off-open {
+  border: 2px dashed #a99bd6;
+}
+.month-list-btn.is-off-requested {
+  border: 2.5px solid #6b5aa6;
+  background: repeating-linear-gradient(135deg, #efebf8 0 6px, #e3dcf3 6px 12px);
+}
+.month-list-btn.is-off-noShift,
+.month-list-btn.is-off-past,
+.month-list-btn.is-off-absent {
+  cursor: not-allowed;
+}
+/* 一覧のときは横に巻かない（表の最小幅を使わない） */
+.month-card.is-list {
+  overflow-x: visible;
+}
+
+/* 〈利用者さん〉の休み（ADR-0013） */
+.month-mark.is-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #3f4f63;
+}
+.month-cvisit.is-leave {
+  color: var(--sub);
+  opacity: 1;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, #eef2f7 4px 8px);
+  border-radius: 4px;
+}
+
+/* 希望休のまとめ入力（PRD D69。ADR-0014） */
+.month-mark.is-requested {
+  color: #6b5aa6;
+  font-weight: 700;
+}
+.month-shift.is-requested {
+  color: #6b5aa6;
+}
+.month-off-toggle.is-on {
+  border-color: #6b5aa6;
+  background: #efebf8;
+  color: #4d3f86;
+}
+.month-off-bar {
+  border: 1.5px solid #c9bfe6;
+  background: #f6f3fc;
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+}
+.month-off-bar p {
+  margin: 0;
+}
+.month-off-bar .warn-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* 押せるマス（勤務日）は点線の紫の枠、希望休の日は紫の斜線 */
+.month-cell.is-off-open .month-cell-btn {
+  border: 2px dashed #a99bd6;
+}
+.month-cell.is-off-requested .month-cell-btn {
+  border: 2.5px solid #6b5aa6;
+  background: repeating-linear-gradient(135deg, #efebf8 0 6px, #e3dcf3 6px 12px);
+}
+.month-cell.is-off-noShift .month-cell-btn,
+.month-cell.is-off-past .month-cell-btn,
+.month-cell.is-off-absent .month-cell-btn {
+  cursor: not-allowed;
+  border-style: solid;
+  border-color: var(--line);
+}
+.month-cell.is-off-noShift .month-cell-btn:hover,
+.month-cell.is-off-past .month-cell-btn:hover,
+.month-cell.is-off-absent .month-cell-btn:hover {
+  border-color: var(--line);
+}
+/* 最終勤務日（PRD D71。ADR-0015）：その日に「最終」の印、選んだ〈スタッフ〉の後の日は灰の斜線と文字 */
+.month-mark.is-lastday {
+  color: #5b4a8a;
+  font-weight: 700;
+}
+.month-shift.is-retired {
+  color: var(--sub);
+  background: repeating-linear-gradient(135deg, #f1ece8 0 4px, transparent 4px 8px);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+/* 凡例を畳む（PRD D177）：はじめは「凡例を見る」と1行の要約。開いたかどうかは保存しない */
+.month-legend-fold {
+  font-size: 0.8rem;
+}
+.month-legend-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  min-width: 0;
+}
+.month-legend-summary::-webkit-details-marker {
+  display: none;
+}
+.month-legend-open {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+.month-legend-open::before {
+  content: '▸ ';
+}
+.month-legend-fold[open] .month-legend-open::before {
+  content: '▾ ';
+}
+.month-legend-open .is-opened,
+.month-legend-fold[open] .month-legend-open .is-closed {
+  display: none;
+}
+.month-legend-fold[open] .month-legend-open .is-opened {
+  display: inline;
+}
+.month-legend-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.month-legend-fold[open] .month-legend-line {
+  display: none;
+}
+.month-legend-fold[open] .month-legend {
+  margin-top: 6px;
+}
+/* マスの読み方の吹き出し（MonthCellTip）。マウスを受けない（下のマスを押せる） */
+.term-tip.is-passive {
+  pointer-events: none;
+}
+.month-cell-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(320px, calc(100vw - 16px));
+}
+.month-cell-tip[hidden] {
+  display: none;
+}
+.month-cell-tip-sub {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.month-cell-tip ul {
+  margin: 0;
+}
+@media print {
+  .month-legend-open,
+  .month-list-today {
+    display: none;
+  }
+}
+
+/* 選ぶ・キー・ドラッグ（PRD D340・D341。ADR-0056） */
+.month-cell-btn {
+  position: relative;
+}
+.month-cell.is-selected .month-cell-btn {
+  outline: 3px solid var(--primary-dark);
+  outline-offset: -3px;
+}
+.month-cell.is-listed .month-cell-btn {
+  box-shadow: 0 0 0 3px var(--primary);
+}
+.month-selected {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary-dark);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.month-drop {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px;
+}
+.month-cell.is-drop-ok .month-cell-btn,
+.month-cell.is-drop-warn .month-cell-btn {
+  border-color: var(--primary);
+}
+.month-day-visits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.month-day-rows {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.month-day-rows .vrow {
+  min-height: 48px;
+}
+.month-day-visits-help {
+  margin: 0;
+  font-size: 0.78rem;
+}
+@media print {
+  .month-day-visits,
+  .month-selected {
+    display: none;
+  }
+}
+
+/* 右の欄・下から出る欄に出している日（日ごとの一覧の行。PRD D343） */
+.month-list-btn.is-listed {
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+/* スマホの下から出る欄（その日の訪問。PRD D343） */
+.month-day-sheet-tools {
+  gap: 8px;
+  align-items: center;
+}
+.month-day-sheet .vrow {
+  min-height: 56px;
+}

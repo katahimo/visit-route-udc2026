@@ -1,0 +1,118 @@
+/* 最初の2問（PRD D379。ADR-0073）：1画面に2問と主ボタン「はじめる」。選んだ方は縁と地の色に加えラジオの印で示す */
+.first-run {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.first-run-card {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.first-run-card h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.first-run-card h1:focus {
+  outline: none;
+}
+.first-run-choice {
+  margin: 0;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.first-run-choice-title {
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.first-run-choice-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  color: var(--ink);
+  font-size: 0.95rem;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.first-run-choice-item input {
+  width: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  flex: none;
+}
+.first-run-choice-item.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.first-run-choice-desc {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.first-run-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--sub);
+}
+.first-run-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* デモの更新の知らせ（PRD D437）：変わったところ（畳んで始める） */
+.first-run-release {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+.first-run-release summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.first-run-release-date {
+  margin: 4px 0 0;
+  color: var(--sub);
+  font-size: 0.85rem;
+}
+.first-run-release ul {
+  margin: 4px 0 0;
+  padding-left: 1.2em;
+  line-height: 1.6;
+}
+.first-run-warn {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+/* 作り直す前の控え（PRD D448）：案内・［控えを書き出す］・書き出した結果 */
+.first-run-backup {
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.first-run-backup p {
+  margin: 0;
+}
+.first-run-backup-result {
+  color: var(--sub);
+  font-size: 0.85rem;
+}

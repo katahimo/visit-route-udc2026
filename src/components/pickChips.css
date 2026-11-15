@@ -1,0 +1,122 @@
+/* 人を複数選ぶチップ（PickChips。週間の時間軸・〈利用者さん〉×曜日の表） */
+fieldset.pick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pick-chips-legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sub);
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pick-chip:hover,
+.pick-chip:focus-visible {
+  border-color: var(--primary);
+}
+.pick-chip.is-on {
+  background: var(--soft);
+  border-color: #cdbcb0;
+  color: var(--ink);
+}
+.pick-chip-check {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  font-weight: 700;
+}
+.pick-chip-color {
+  /* 〈利用者さん〉の色は丸（〈スタッフ〉の印 StaffMark の角の丸い四角と形で見分ける。PRD D298） */
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+/* ドラッグ中に担当できる人：緑の枠と「担当できる」の札。
+   チップの幅・行の数を変えない（変えるとチップの下の時間軸がずれ、つかんだ帯が指の下から動く）。
+   枠の太さ・文字の太さは変えず、札はチップの右上に重ねる */
+.pick-chip.is-strong {
+  position: relative;
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok);
+  background: #e1f1e7;
+  color: var(--ink);
+}
+.pick-chip.is-dim {
+  opacity: 0.55;
+}
+.pick-chip-strong {
+  position: absolute;
+  top: -9px;
+  right: -4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ok-ink);
+  color: #fff;
+  font-size: 0.65rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.pick-badges {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+}
+abbr.pick-badge {
+  padding: 0 4px;
+  border: 1px solid #b9a79a;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: help;
+}
+/* チップと詳細の「i」（PRD D123）。i はチップの右の内側の余白に重ねて置き（ボタンの入れ子にしない）、チップの幅をほとんど変えない */
+.pick-chip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.pick-chip-wrap > .pick-chip {
+  padding-right: 20px;
+}
+.pick-chip-wrap > .person-info {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 17px;
+  height: 17px;
+  transform: translateY(-50%);
+}
+/* タッチの端末：チップの中の i は横に広げるとチップの名前に掛かるので、縦に広げ横は右の余白の中だけ（25×29px） */
+@media (pointer: coarse) {
+  .pick-chip-wrap > .person-info::before {
+    inset: -6px -4px;
+  }
+}
+@media print {
+  .pick-chip-wrap > .pick-chip {
+    padding-right: 10px;
+  }
+}

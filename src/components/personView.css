@@ -1,0 +1,32 @@
+/* 〈スタッフ〉・〈利用者さん〉の画面の節の読むときの並び（PRD D308・D311。ADR-0052）。並びは吹き出し（detailPopover.css）と同じ形 */
+.person-view dl {
+  display: grid;
+  grid-template-columns: minmax(7em, auto) 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.person-view dt {
+  color: var(--sub);
+}
+.person-view dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.person-view .detail-popover-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 相手の名前の並び（PRD D198〜D200）：折り返して横に並べ、名前は詳細の吹き出しを開くボタン */
+.person-view .person-view-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  white-space: normal;
+}
+.person-view .person-view-name {
+  min-width: 0;
+}

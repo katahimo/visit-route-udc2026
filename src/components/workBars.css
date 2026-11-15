@@ -1,0 +1,38 @@
+/* 時間軸の上の区間の横棒（稼働の見込み PRD D72・D77、日の画面の担当ごとの1日 PRD D84）。
+   塗りは components/barMarks.css の .bar-seg（PRD D85。訪問＝濃い青・移動＝橙で高さ半分・待ちと空き＝淡い緑（枠なし）・休み＝淡い灰） */
+.work-bar {
+  position: relative;
+  display: block;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--bar-track);
+}
+/* 1時間ごとの区切り（PRD D85）：境界の前後 1px の隙間を塗りの上に重ねる（3段バーの .bar-hours と同じ。両端には描かない） */
+.work-hour {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2px;
+  background: var(--bar-gap);
+  pointer-events: none;
+}
+/* 拘束の内訳（PRD D77）：訪問・移動・待ちを3段バーと同じ塗りで（位置と高さは .bar-seg） */
+.work-part {
+  position: absolute;
+}
+/* 拘束の外枠。上限を超える日は太い橙の枠 */
+.work-bar-frame {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 3;
+}
+.work-bar.is-over .work-bar-frame {
+  top: -3px;
+  bottom: -3px;
+  border: 2.5px solid var(--warn);
+}

@@ -1,0 +1,396 @@
+// 予定（#/plan）と比較（#/compare）で共通に使う部品
+
+import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Car, CircleOff, Clock, Gauge, Hourglass, MapPin, ShieldAlert, TrendingDown } from 'lucide-react';
+import { type ReactNode, useDeferredValue, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Hint, WithIcon } from '../components/ui';
+import { useCompileInput } from '../components/useDayModel';
+import { useDayStatuses } from '../components/useDayStatuses';
+import type { DemoData } from '../contracts/data';
+import type { Terms } from '../contracts/documents';
+import type { HundredPart, PlanScore, Problem, RuleAchievement, ScoreScale, VisitExplain } from '../contracts/problem';
+import type { Rule } from '../contracts/rules';
+import { jstDate, minutesToHhmm } from '../domain/time';
+import { BALANCE_RULE_KEY, explain, toHundred } from '../evaluate';
+import { attempt, deltaText, pointsText, r0, r1, ruleTypeLabel } from '../lib/common';
+import { nextUnconfirmed } from '../lib/confirmDay';
+import { mdText } from '../lib/dateText';
+import { unassignedHref } from '../lib/links';
+import { reasonFace, type ScoreReason, scoreReasonLabel } from '../lib/scoreReason';
+import { addMonths, monthDates, ymOf } from '../lib/ym';
+import { ALLOWED_STAFF_RULE_ID, VISIT_TYPE_RULE_ID } from '../matching';
+import { useDemoData } from '../store';
+
+/** routes の訪問ごとの説明（未実装なら空） */
+export function explainMap(problem: Problem | null, routes: Record<string, string[]>): Map<string, VisitExplain> {
+  if (!problem) return new Map();
+  const r = attempt(() => explain(problem, routes));
+  return new Map((r.value ?? []).map((e) => [e.visitId, e]));
+}
+
+/** 減点の内訳の短い文（大きい順に n 個。0.5点未満は省く）。例「移動 −32・担当の条件 −15」 */
+export function breakdownText(parts: HundredPart[], n = 2): string {
+  return parts
+    .filter((x) => x.points >= 0.5)
+    .slice(0, n)
+    .map((x) => `${x.label} −${r0(x.points)}`)
+    .join('・');
+}
+
+/**
+ * 点を下げているいちばん大きい理由の短い文（PRD D173。lib/scoreReason）。点数の横に小さく出す。
+ * 読み上げは「点を下げているいちばんの理由：…」
+ */
+export function ScoreReasonText({ reason, testId }: { reason: ScoreReason; testId?: string }) {
+  return (
+    <span className="score-reason" title={scoreReasonLabel(reason)} data-testid={testId} data-key={reason.key}>
+      <TrendingDown size={13} aria-hidden="true" />
+      <span className="sr-only">点を下げているいちばんの理由：</span>
+      {reason.text}
+    </span>
+  );
+}
+
+/**
+ * 点を下げているいちばんの理由の次の一手（PRD D229）。理由の下に1行：「次の一手：［受けられる人を見る］」など。
+ * 「移動を短く」で組む（shortTravel）は出さない（日の予定では AI で組まない。ADR-0063）。相性を切っている（compatOn=false）ときは相性も出さない
+ */
+export function ScoreNextStep({
+  reason,
+  date,
+  compatOn,
+}: {
+  reason: ScoreReason;
+  /** 日の画面の日付（受けられる人の欄へ巻くリンク） */
+  date: string;
+  compatOn: boolean;
+}) {
+  const next = reason.nextStep;
+  if (!next) return null;
+  let action: ReactNode = null;
+  if (next.kind === 'candidates') {
+    action = (
+      <Link to={unassignedHref(date)} data-testid="reason-next-action">
+        {next.text}
+      </Link>
+    );
+  } else if (next.kind === 'compat' && compatOn) {
+    action = (
+      <Link to="/compat" data-testid="reason-next-action">
+        {next.text}
+      </Link>
+    );
+  }
+  if (!action) return null;
+  return (
+    <span className="score-next" data-testid="reason-next" data-kind={next.kind}>
+      <span className="sub">次の一手：</span>
+      {action}
+    </span>
+  );
+}
+
+/** 点数の説明の文（ADR-0007 案A。PRD D307：内部の言葉（分換算など）を使わない） */
+export const SCORE_TEXT = '理想の割当を100点として、訪問1件あたり余計にかかった分だけ引いた点';
+
+/** 点数の物差しの説明の文（ADR-0010）。name は点数の基準のプリセットの名前 */
+export const rulerText = (name: string) =>
+  `点数はいつも「${name}」の重みで付けます。条件を変えても、点の付け方は変わりません`;
+
+/** 必須を守っていない案（手作業案・手直しで必須の条件に合わない担当にした案）の点の印の説明（ADR-0007） */
+export const HARD_NOTE = '必須を守れていない組み方の点は、ほかと比べられません。参考の点です';
+
+/** 必須の違反がある案の点に付ける「参考」の印と説明 */
+export function RefMark({ hard }: { hard: number }) {
+  if (hard <= 0) return null;
+  return (
+    <span className="row" style={{ gap: 4, display: 'inline-flex' }}>
+      <span className="chip chip-warn" data-testid="score-ref">
+        参考
+      </span>
+      <Hint ariaLabel="参考の点の説明">{HARD_NOTE}</Hint>
+    </span>
+  );
+}
+
+/** 点数の決め方と、減点の内訳（説明の中。内部の費用は出さない。PRD D229） */
+export function HundredHint({
+  parts,
+  rulerName,
+}: {
+  /** 内部の費用・物差し（画面には出さない。呼び出し側の形はそのまま） */
+  cost: number;
+  parts: HundredPart[];
+  scale: ScoreScale;
+  /** 点数の基準のプリセットの名前（ADR-0010） */
+  rulerName: string;
+}) {
+  // 下限より良い成分（0 未満）は内訳に出さない
+  const shown = parts.filter((x) => x.points >= 0.05);
+  return (
+    <Hint label="点数の決め方">
+      <ul className="hint-list">
+        <li>{SCORE_TEXT}です。高いほど良い組み方です。</li>
+        <li>訪問1件あたり10分余計にかかると、90点です。</li>
+        <li>理想は、どの訪問もいちばん条件の合う担当で、移動がいちばん短く、空き時間（待ち）が0の割当です。</li>
+        <li>{rulerText(rulerName)}。</li>
+        {shown.length > 0 && <li>下がった点：{shown.map((x) => `${x.label} −${r1(x.points)}点`).join('・')}</li>}
+      </ul>
+    </Hint>
+  );
+}
+
+/**
+ * 訪問カードを押したときの理由（PRD D12・D229）。符号の無い言葉で「✓ 相性◎（選ばれやすい）」「! 移動12分（やや遠い）」。
+ * 内部の値（費用の符号つきの数）は title にだけ置く（100点の点数と向きが逆なので画面に出さない）
+ */
+export function ReasonBox({ explain: e }: { explain: VisitExplain | undefined }) {
+  if (!e) return <div className="reason-box sub">理由を出せませんでした</div>;
+  return (
+    <div className="reason-box" data-testid="reason-box">
+      {e.reasons.length === 0 && <span className="sub">点の付く条件はありません</span>}
+      {e.reasons.map((r) => {
+        const f = reasonFace(r);
+        return (
+          <div
+            key={`${r.ruleId}:${r.label}`}
+            className={`reason-line is-${f.tone}`}
+            title={f.title}
+            data-testid="reason-line"
+          >
+            <span className="reason-mark" aria-hidden="true">
+              {f.mark}
+            </span>
+            <span className="sr-only">{f.tone === 'good' ? 'よい点：' : '気になる点：'}</span>
+            <span>
+              {f.text}
+              {f.note && `（${f.note}）`}
+            </span>
+          </div>
+        );
+      })}
+      {e.timing && (
+        <span className="sub reason-timing">
+          <WithIcon icon={Clock} size={13}>
+            着 {minutesToHhmm(e.timing.arrival)}・開始 {minutesToHhmm(e.timing.start)}
+          </WithIcon>
+          {e.timing.wait > 0 && (
+            <WithIcon icon={Hourglass} size={13}>
+              待ち {r0(e.timing.wait)}分
+            </WithIcon>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** 合計点・移動・待ち・距離・条件ごとの達成/違反の比較表 */
+export function CompareTable({
+  a: manual,
+  b: ai,
+  labels,
+  rules,
+  error,
+  scale,
+}: {
+  a: PlanScore | null;
+  b: PlanScore | null;
+  /** 列の見出し（A・B） */
+  labels: [string, string];
+  rules: { id: string; label: string }[];
+  error?: string | null;
+  /** 点数の物差し（無ければ合計点の行を出さない） */
+  scale: ScoreScale | null;
+}) {
+  if (!manual || !ai) return <p className="sub">採点できません{error ? `（${error}）` : ''}</p>;
+  /** higherIsBetter：差の色を逆にする（合計点） */
+  const row = (
+    icon: LucideIcon,
+    label: string,
+    a: number,
+    b: number,
+    unit: string,
+    digits = 0,
+    higherIsBetter = false,
+  ) => {
+    const f = (n: number) => (digits ? r1(n) : r0(n));
+    const d = higherIsBetter ? a - b : b - a;
+    return (
+      <tr key={label}>
+        <th>
+          <WithIcon icon={icon} size={15}>
+            {label}
+          </WithIcon>
+        </th>
+        <td className="num">
+          {f(a)}
+          {unit}
+        </td>
+        <td className="num">
+          <strong>
+            {f(b)}
+            {unit}
+          </strong>
+        </td>
+        <td className={`num ${d < 0 ? 'ok-text' : d > 0 ? 'warn-text' : 'sub'}`}>{deltaText(b - a, unit)}</td>
+      </tr>
+    );
+  };
+  const ruleIds = [...rules.map((r) => r.id), ...Object.keys({ ...manual.perRule, ...ai.perRule })].filter(
+    (id, i, a) => a.indexOf(id) === i,
+  );
+  const labelOf = (id: string) =>
+    rules.find((r) => r.id === id)?.label ?? (id === BALANCE_RULE_KEY ? '負担の均等' : id);
+  const cell = (s: PlanScore, id: string) => {
+    const p = s.perRule[id];
+    if (!p) return <span className="sub">—</span>;
+    return (
+      <span>
+        達成 {p.hits}・違反 <span className={p.misses > 0 ? 'warn-text' : ''}>{p.misses}</span>
+        <span className="sub">（{pointsText(p.points)}）</span>
+      </span>
+    );
+  };
+  return (
+    <div className="table-scroll">
+      <table className="compare-table">
+        <thead>
+          <tr>
+            <th />
+            <th className="num">{labels[0]}</th>
+            <th className="num">{labels[1]}</th>
+            <th className="num">差（B−A）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {scale && row(Gauge, '合計点', toHundred(manual.total, scale), toHundred(ai.total, scale), '点', 0, true)}
+          {row(Car, '移動時間', manual.travelMinutes, ai.travelMinutes, '分')}
+          {row(Hourglass, '空き時間（待ち）', manual.waitMinutes, ai.waitMinutes, '分')}
+          {row(MapPin, '移動距離', manual.meters / 1000, ai.meters / 1000, 'km', 1)}
+          {row(CircleOff, '入らなかった訪問', manual.dropped, ai.dropped, '件')}
+          {row(ShieldAlert, '守れない条件', manual.hardViolations.length, ai.hardViolations.length, '件')}
+          {ruleIds.map((id) => (
+            <tr key={id}>
+              <th>{labelOf(id)}</th>
+              <td className="num">{cell(manual, id)}</td>
+              <td className="num">{cell(ai, id)}</td>
+              <td className="num sub">
+                {deltaText((ai.perRule[id]?.points ?? 0) - (manual.perRule[id]?.points ?? 0))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {scale && (manual.hardViolations.length > 0 || ai.hardViolations.length > 0) && (
+        <p className="sub" data-testid="score-ref">
+          {manual.hardViolations.length > 0 && ai.hardViolations.length > 0
+            ? 'A・B'
+            : manual.hardViolations.length > 0
+              ? 'A'
+              : 'B'}
+          の合計点は参考です：{HARD_NOTE}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 達成の件数の1行の文（例「18/20件」「◎○ 6件・△ 1件」「7/8人」） */
+function achievementText(a: RuleAchievement): string {
+  if (a.compat) {
+    const c = a.compat;
+    const parts = [`◎○ ${c.great + c.good}件`];
+    if (c.poor > 0) parts.push(`△ ${c.poor}件`);
+    if (c.ng > 0) parts.push(`× ${c.ng}件`);
+    return parts.join('・');
+  }
+  return `${a.met}/${a.total}${a.unit === 'staff' ? '人' : '件'}`;
+}
+
+/** 条件の名前（ID → 条件の名前。負担の均等のキーは「負担の均等」） */
+function achievementLabel(ruleId: string, rules: Rule[], terms: Terms): string {
+  const r = rules.find((x) => x.id === ruleId);
+  if (r) return r.label;
+  if (ruleId === BALANCE_RULE_KEY) return ruleTypeLabel('balance', terms);
+  if (ruleId === 'compatibility') return ruleTypeLabel('compatibility', terms);
+  return ruleId;
+}
+
+/** 条件ごとの達成の件数（D25。ADR-0008）。重み0の条件は判定しないので出ない */
+export function AchievementList({ list: all, rules, terms }: { list: RuleAchievement[]; rules: Rule[]; terms: Terms }) {
+  // 訪問の種類の判定（ruleId 'visitType'）・担当を限る（'allowedStaff'。ADR-0014）は条件ではないので数えない（design.md §5。ADR-0012）
+  const list = all.filter((a) => a.ruleId !== VISIT_TYPE_RULE_ID && a.ruleId !== ALLOWED_STAFF_RULE_ID);
+  if (list.length === 0) return <span className="sub">数える条件がありません</span>;
+  return (
+    <div className="achievements" data-testid="achievements">
+      {list.map((a) => {
+        const rate = a.total > 0 ? a.met / a.total : 1;
+        const tone = a.compat ? (a.compat.poor + a.compat.ng > 0 ? 'warn' : 'ok') : rate >= 1 ? 'ok' : 'warn';
+        return (
+          <div key={a.ruleId} className={`achievement tone-${tone}`}>
+            <span className="achievement-label">{achievementLabel(a.ruleId, rules, terms)}</span>
+            <strong>{achievementText(a)}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * 確定した日の見出しの「次の確定していない日へ（10/23）」（PRD D224）。その日より後・今日以降で、訪問があって確定済みでない日
+ * （月の右の欄・要対応の帯の「未確定 N日」と同じ数え方。lib/useDayStatuses）のうち最初の日を選ぶ。見る範囲はその日の月と翌月。
+ * 数えるのは描画の後（useDeferredValue。確定の操作を待たせない）。無ければ出さない
+ */
+export function NextUnconfirmed({ date, onPick }: { date: string; onPick: (date: string) => void }) {
+  const { data } = useDemoData();
+  const deferred = useDeferredValue<DemoData | null>(data, null);
+  if (!deferred) return null;
+  return <NextUnconfirmedBody data={deferred} date={date} onPick={onPick} />;
+}
+
+function NextUnconfirmedBody({ data, date, onPick }: { data: DemoData; date: string; onPick: (date: string) => void }) {
+  const today = jstDate(Date.now());
+  const compileInput = useCompileInput(data);
+  const days = useMemo(() => {
+    const ym = ymOf(date);
+    return [...monthDates(ym), ...monthDates(addMonths(ym, 1))].filter((d) => d > date && d >= today);
+  }, [date, today]);
+  const perDay = useDayStatuses(data, compileInput, days);
+  const next = useMemo(
+    () =>
+      nextUnconfirmed(
+        days.filter((d) => {
+          const s = perDay.get(d)?.status;
+          return !!s && s.count > 0 && s.state !== 'told';
+        }),
+        date,
+      ),
+    [days, perDay, date],
+  );
+  if (!next) return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-small"
+      onClick={() => {
+        onPick(next);
+        // 押したボタンは消えることがあるので、フォーカスは画面の見出しへ
+        requestAnimationFrame(() => {
+          const to = document.querySelector<HTMLElement>('.app-main h1');
+          if (!to) return;
+          if (!to.hasAttribute('tabindex')) to.setAttribute('tabindex', '-1');
+          to.focus({ preventScroll: true });
+        });
+      }}
+      data-testid="plan-next-unconfirmed"
+      data-date={next}
+    >
+      <WithIcon icon={ArrowRight} size={14}>
+        次の確定していない日へ（{mdText(next)}）
+      </WithIcon>
+    </button>
+  );
+}
