@@ -1,7 +1,7 @@
 // 写した元：katahimo-dev/visit-route-poc @ a46e7db scripts/seedDemo.ts（スタッフ・訪問先の定義）
 // スタッフ・訪問先は、豊岡市（兵庫県）の公共施設を擬人化した架空の人物（位置は施設のおおよその場所）。
 // 実在の個人の情報は使わない。
-import type { TravelMode } from '../contracts/codes';
+import type { TransitFallback, TravelMode } from '../contracts/codes';
 import type { Condition, Item, Rule, Traits } from '../contracts/rules';
 import { QUALIFICATION_OPTIONS } from './qualifications';
 
@@ -66,6 +66,8 @@ export type StaffSeed = {
   workDays: number[];
   /** 移動手段（公共交通・自転車・徒歩の人の自宅は、コミュニティバスの停留所の近く） */
   travelMode: TravelMode;
+  /** バスで行けないときの手段（公共交通の人だけ。PRD D452。無ければ なし） */
+  transitFallback?: TransitFallback;
   shift: [string, string];
   traits: Traits;
   requirements: Condition[];
@@ -83,6 +85,7 @@ export const STAFF_SEEDS: StaffSeed[] = [
     lat: 35.5441,
     lng: 134.8196,
     travelMode: 'TRANSIT',
+    transitFallback: 'BICYCLE',
     workDays: WEEKDAYS,
     shift: std,
     traits: {
@@ -164,6 +167,7 @@ export const STAFF_SEEDS: StaffSeed[] = [
     lat: 35.5423,
     lng: 134.8272,
     travelMode: 'TRANSIT',
+    transitFallback: 'DRIVE',
     workDays: [1, 2, 3, 4, 6],
     shift: ['09:00', '17:00'],
     traits: {
@@ -423,7 +427,7 @@ export const CLIENT_SEEDS: ClientSeed[] = [
     address: '豊岡市気比（港中学校）',
     lat: 35.6423,
     lng: 134.8341,
-    slot: ['fixed', '14:30', '14:30', 60],
+    slot: ['fixed', '16:00', '16:00', 60],
     target: '子ども',
     pet: true,
     preferences: [exp(3)],
@@ -435,7 +439,7 @@ export const CLIENT_SEEDS: ClientSeed[] = [
     address: '豊岡市城崎町湯島（東山公園）',
     lat: 35.6275,
     lng: 134.8153,
-    slot: ['fixed', '09:00', '09:00', 45],
+    slot: ['fixed', '10:00', '10:00', 45],
     note: '階段が多い家',
     target: '高齢',
     preferences: [exp(3)],

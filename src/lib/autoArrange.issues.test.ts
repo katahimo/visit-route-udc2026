@@ -68,11 +68,8 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     // 問題の無い担当のある訪問は入らない
     expect(t[0]?.ids).not.toContain(`${TODAY}_c14`);
     // 保存のあとに足す対象（issueTargets）は担当のある要対応だけ（前からの担当なしは入れない）
-    // （豊岡市の初期データは、遠い訪問先（城崎・日高・港）で初めから重なる訪問がある。それは c1 の有無によらない）
-    const first = issueTargets(late, TODAY, [TODAY])[0]?.ids ?? [];
-    const own = issueTargets(createDemoData(TODAY), TODAY, [TODAY])[0]?.ids ?? [];
-    expect(first).toContain(C1);
-    expect(first.filter((id) => id !== C1).sort()).toEqual([...own].sort());
+    // （初期データのいつもの担当は計算と同じ移動で決めてあり、初めから重なる訪問は無い）
+    expect(issueTargets(late, TODAY, [TODAY])).toEqual([{ date: TODAY, ids: [C1] }]);
   });
 
   it('間に合わない訪問は組み直されて要対応が減り、問題の無い訪問は動かない', () => {
@@ -96,8 +93,8 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
   });
 
   it('前の訪問と重なる訪問は「重なり」で、組み直すと別の人に移る', () => {
-    // s1 の 9:00（c14）と同じ時刻に c1 も s1 にする
-    const overlap = withC1({ staffId: 's1' });
+    // s2 の 8:30（c11）のあとの 9:00 の c1 を s2 にする（c11 から移ると 9:00 に間に合わない。続く 10:00 の c14 も重なる）
+    const overlap = withC1({ staffId: 's2' });
     const kinds = dayBandIssues(overlap, TODAY);
     const target = [...kinds].find(([, k]) => k === 'overlap')?.[0];
     expect(target).toBeDefined();
@@ -107,18 +104,19 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
   });
 
   it('書かずに元の担当へ戻した要対応の訪問も元の列で確かめ、違反が出る担当へは書かない（重なりを増やさない）', () => {
-    // c1 を s2 にすると重なり1件。c12 を 10:00〜10:20 の10分にして担当なしで足す
+    // c1 を s2 にすると重なり2件（c1 と、続く城崎の c14）。c12 を 11:50〜12:00 の10分にして担当なしで足す
+    // （初期データの s2 は c11 8:30・c14 10:00（城崎）・c3 13:00。c14 のあと自転車で戻って c12 に間に合うのは c1 が無いときだけ）
     const base = withC1({ staffId: 's2' });
     const c12 = visitsOn(base, TODAY).find((v) => v.id === `${TODAY}_c12`)!;
     const d = {
       ...base,
-      visits: putVisits(base.visits, [{ ...c12, earliestStart: '10:00', latestStart: '10:20', durationMinutes: 10 }]),
+      visits: putVisits(base.visits, [{ ...c12, earliestStart: '11:50', latestStart: '12:00', durationMinutes: 10 }]),
     };
     const before = dayBandIssues(d, TODAY);
     expect(before.get(C1)).toBe('overlap');
     const plan = autoDayPlan(d, TODAY, [C1, c12.id])!;
     expect(plan.targetIds).toEqual([C1, c12.id]);
-    // 解いた結果を作る：c1 は s5 の先頭（s5 の訪問と重なって書けない）、c12 は s2 の c5 の前（c1 を s2 に戻すと重なる）
+    // 解いた結果を作る：c1 は s5 の先頭（s5 の訪問と重なって書けない）、c12 は s2 の c3 の前（c1 を s2 に戻すと間に合わない）
     const routes: Record<string, string[]> = {};
     for (const s of plan.problem.staff)
       routes[s.id] = plan.visits
@@ -126,7 +124,7 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
         .map((v) => v.id);
     routes.s5 = [C1, ...(routes.s5 ?? [])];
     const s2 = routes.s2!;
-    s2.splice(s2.indexOf(`${TODAY}_c5`), 0, c12.id);
+    s2.splice(s2.indexOf(`${TODAY}_c3`), 0, c12.id);
     const day: AutoDay = {
       date: TODAY,
       problem: plan.problem,
@@ -140,10 +138,11 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     expect(findVisit(r.data, c12.id)?.staffId).toBeNull();
     expect(findVisit(r.data, C1)).toEqual(findVisit(d, C1));
     const after = [...dayBandIssues(r.data, TODAY)].filter(([, k]) => k === 'overlap');
-    // 初めから重なる訪問（遠い訪問先）は増えず、c1 は元の担当のまま重なっている
-    const own = [...dayBandIssues(createDemoData(TODAY), TODAY)].filter(([, k]) => k === 'overlap');
-    expect(after.filter(([id]) => id !== C1)).toEqual(own.filter(([id]) => id !== C1));
-    expect(after).toContainEqual([C1, 'overlap']);
+    // 重なりは増えず、c1 は元の担当のまま重なっている（続く c14 も c1 を s2 にしたときのまま）
+    expect(after).toEqual([
+      [C1, 'overlap'],
+      [`${TODAY}_c14`, 'overlap'],
+    ]);
   });
 
   it('伝えた日の訪問は動かさない（担当なしは今までどおり埋める）。ピンの訪問・エキスパート入も動かさない', () => {
@@ -207,7 +206,7 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     expect(isMovable(part, findVisit(part, C1)!, TODAY, 'late')).toBe(true);
     expect(issueTargets(part, TODAY, [TODAY])[0]?.ids).toContain(C1);
     expect(stillTargets(part, [{ date: TODAY, ids: [C1] }], TODAY)).toEqual([{ date: TODAY, ids: [C1] }]);
-    const overlap = { ...withC1({ staffId: 's1' }), snapshots: snaps };
+    const overlap = { ...withC1({ staffId: 's2' }), snapshots: snaps };
     const target = [...dayBandIssues(overlap, TODAY)].find(([, k]) => k === 'overlap')?.[0];
     expect(target).toBeDefined();
     expect(bandTargets(overlap, TODAY, { from: TODAY, to: TODAY })[0]?.ids ?? []).not.toContain(target);
