@@ -25,10 +25,11 @@ export function BookingCard({ t }: { t: Pick<Terms, 'client' | 'staff'> }) {
         <span id={titleId}>予約の CSV</span>
       </SectionTitle>
       <Hint>
-        {BOOKING_FORM_LABELS}の CSV を、日付のある訪問（単発）として入れます。担当は空のままです。
-        テンプレートの必ず入れる列は {VISIT_CSV_REQUIRED.join('・')}です。
+        {BOOKING_FORM_LABELS}の CSV を、日付のある訪問（単発）として入れ、CSV の期間の訪問を CSV
+        に合わせて入れ替えます。担当は読み込んだあと自動で組みます。 テンプレートの必ず入れる列は{' '}
+        {VISIT_CSV_REQUIRED.join('・')}です。
         {t.client}は名前で探すので、先に<Link to="/clients">{t.client}一覧</Link>
-        の「Excel・CSV」で名簿を読み込んでください。同じ予約は二重に入りません。
+        の「Excel・CSV」で名簿を読み込んでください。
       </Hint>
       <button
         type="button"

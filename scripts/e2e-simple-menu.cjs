@@ -1480,7 +1480,7 @@ async function addCsv(page) {
     .trim()
     .split('\r\n');
   check(
-    lines.length > 1 && /^staff-assign-demo-visits-\d{4}-\d{2}\.csv$/.test(exp[0].suggestedFilename()),
+    lines.length > 1 && /^visit-route-udc2026-visits-\d{4}-\d{2}\.csv$/.test(exp[0].suggestedFilename()),
     'CSV：書き出しのファイル',
     lines.length,
   );

@@ -174,7 +174,7 @@ function LineFormula() {
       </div>
       <p className="sub" data-testid="line-example">
         {lineExampleText(t)}。自転車 {SPEED_KMH.BICYCLE}km/h・徒歩 {SPEED_KMH.WALK}km/h・公共交通 {SPEED_KMH.TRANSIT}
-        km/h は決まった速さ（公共交通は、下の「公共交通の時刻表（GTFS）」で作れば時刻表から）
+        km/h は決まった速さ（公共交通は、管理者設定の「公共交通の時刻表（GTFS）」で作れば時刻表から）
       </p>
     </div>
   );
