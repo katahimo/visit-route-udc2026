@@ -1,0 +1,30 @@
+# 画面：移動の診断（`#/transit`）
+
+要件は PRD D453（[../prd/contact.md](../prd/contact.md)）、判断は ADR-0117。表の作り方は ADR-0115・0116（design.md §4「transit」）。
+
+## 構成
+
+- `pages/TransitPage.tsx`：画面。`useDemoData` の `data.transit` から `diagnoseTransit` を `useMemo` で計算する（保存しない）
+- `pages/transitParts.tsx`：部品 `TransitTiles`（数字の札）・`TransitMap`（地図と凡例）・`AreaTable`（地区ごとの表）・`PlaceTable`（地点ごとの表）・`TransitSource`（出典）
+- `pages/transit.css`
+- `lib/transitDiagnosis.ts`（純粋関数・テスト `transitDiagnosis.test.ts`）：`diagnoseTransit`・`reachLevelOf`・`areaName`・`medianOf`・`areaReachCsv`・`diagnosisSummary`・`percentText`・段の名前 `REACH_LABEL`・印 `REACH_MARK`
+
+## 並び
+
+1. 見出し（`PageHeader`。アイコン Bus・「移動の診断」・「バスの時刻表から、訪問先と自宅がバスでどれだけ行き来できるかを見ます」）
+2. 数字の札3つ（`transit-tiles`）：バスで行き来できない組（%・N 組のうち M 組）／時刻表の所要 ÷ 直線距離の見積もり（約N倍・組の数）／バスではほぼ行けない〈利用者さん〉（N / M）
+3. 地図（`transit-map`。`RouteMap` 高さ 360）：〈利用者さん〉は段の印（◎△×?）、〈スタッフ〉の自宅は「家」。色は段（緑 #37734f・黄 #8a5a00・赤 #b8393a・灰 #6f6058。どれも白い文字で読める濃さ）。下に凡例（`.transit-legend`。印＋文字）
+4. 地区ごとの表（`transit-areas`）：地区・訪問先・バスではほぼ行けない（1以上は赤の太字）・バスで行き来できる割合。下に［要約をコピー］（主ボタン。`transit-copy`）と［CSV を書き出す］（`transit-csv`。ファイル名 `移動の診断_地区_YYYY-MM-DD.csv`、BOM 付き UTF-8）
+5. 〈利用者さん〉の表（`transit-client-table`）・〈スタッフ〉の自宅の表（`transit-staff-table`。移動手段の列つき）：名前（人の画面へのリンク）・地区・バスでの行きやすさ（印＋文字）・行き来できる地点（N / M）・近い地点へのバスの平均（分）。行き来できる割合の低い順
+6. 出典（`transit-source`）：代表日・時間帯・計り方・使った時刻表（ライセンスへのリンク）・GTFSデータリポジトリ・管理者設定へのリンク
+
+表が無いときは見出しと `transit-empty`（文と［管理者設定を開く］（主ボタン））だけ。
+
+## 文言
+
+- 要約のコピーの知らせ：「要約をコピーしました（名前は含めていません）」・失敗は「コピーできませんでした」
+- 要約の文は `diagnosisSummary`（1行目「【訪問のための移動の診断】事業所名」。時刻表の事業者・代表日・時間帯・組の数と割合・ほぼ行けない訪問先の数・比・届きにくい地区の上位3つ）
+
+## e2e
+
+`scripts/e2e-transit.cjs`（メニューから開く・札・凡例・表・出典・要約と CSV に名前が無い・表が無いときの空の画面・390px ではみ出さない）

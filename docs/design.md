@@ -469,6 +469,7 @@ flowchart LR
   - 月（希望休・まとめて確定・印刷）：[design/pages-month.md](design/pages-month.md)
   - 週：[design/pages-week.md](design/pages-week.md)
   - 空き状況：[design/pages-vacancy.md](design/pages-vacancy.md)
+  - 移動の診断：[design/pages-transit.md](design/pages-transit.md)
   - 予定と相性の表：[design/pages-basics.md](design/pages-basics.md)
   - 〈利用者さん〉の一覧と、〈利用者さん〉・〈スタッフ〉の画面・住所・絞り込み：[design/pages-clients.md](design/pages-clients.md)
   - 相性：[design/pages-compat.md](design/pages-compat.md)

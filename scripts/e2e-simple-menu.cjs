@@ -86,8 +86,8 @@ async function menu(page) {
   const terms = (await data(page)).org.terms;
   const labels = await texts(side(page));
   check(
-    JSON.stringify(labels) === JSON.stringify(['予定', '空き状況', terms.client, terms.staff, '設定']),
-    '左のメニューは 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ（呼び名は org.terms。PRD D400）',
+    JSON.stringify(labels) === JSON.stringify(['予定', '空き状況', '移動の診断', terms.client, terms.staff, '設定']),
+    '左のメニューは 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ（呼び名は org.terms。PRD D400・D453）',
     labels,
   );
   check((await page.locator('.side-nav [data-testid="nav-toggle"]').count()) === 0, '畳む子の項目は無い');
@@ -477,8 +477,8 @@ async function mobile(page) {
   }
   const dl = await texts(drawer.locator('[data-testid="nav-link"]'));
   check(
-    JSON.stringify(dl) === JSON.stringify(['予定', '空き状況', terms.client, terms.staff, '設定']),
-    '引き出しも 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ',
+    JSON.stringify(dl) === JSON.stringify(['予定', '空き状況', '移動の診断', terms.client, terms.staff, '設定']),
+    '引き出しも 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ',
     dl,
   );
   await settle(page, 600);

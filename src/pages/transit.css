@@ -1,0 +1,62 @@
+/* 移動の診断（PRD D453） */
+.transit-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.transit-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+}
+.transit-tile-label {
+  font-weight: 700;
+  color: var(--sub);
+}
+.transit-tile-num {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.transit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.transit-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.transit-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.transit-level {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.transit-bad {
+  color: var(--danger);
+  font-weight: 700;
+}
+/* 狭い画面では列を潰さず横に巻く（外の .table-scroll） */
+.transit-table {
+  min-width: 600px;
+}
+.transit-table td {
+  white-space: nowrap;
+}

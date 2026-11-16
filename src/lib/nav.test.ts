@@ -34,11 +34,12 @@ const item = (key: string, g = groups): MenuItem =>
   g.flatMap((x) => x.items.flatMap((i) => [i, ...(i.children ?? [])])).find((i) => i.key === key)!;
 
 describe('menuSections（入。PRD D401。ADR-0054・0063・0067・0074・0078）', () => {
-  it('見出しの無い6項目：予定・空き状況・〈利用者さん〉・〈スタッフ〉・組む・設定（ホームは無い）', () => {
+  it('見出しの無い7項目：予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・組む・設定（ホームは無い。PRD D453）', () => {
     expect(groups.map((g) => g.title ?? null)).toEqual([null]);
     expect(groups.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       '予定',
       '空き状況',
+      '移動の診断',
       '利用者さん',
       'スタッフ',
       '組む',
@@ -47,6 +48,7 @@ describe('menuSections（入。PRD D401。ADR-0054・0063・0067・0074・0078�
     expect(groups.flatMap((g) => g.items.map((i) => i.key))).toEqual([
       'schedule',
       'vacancy',
+      'transit',
       'clients',
       'staff',
       'arrange',
@@ -267,11 +269,12 @@ describe('showsDateSwitch（PRD D267・D347）', () => {
 describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・ADR-0078）', () => {
   const off = { expert: false };
   const g = menuSections(terms, TODAY, off, {}, { planUnassignedDays: 3 });
-  it('メニューは 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ（見出し・子の項目・件数の印なし。ホームは無い）', () => {
+  it('メニューは 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ（見出し・子の項目・件数の印なし。ホームは無い。PRD D453）', () => {
     expect(g.map((x) => x.title ?? null)).toEqual([null]);
     expect(g.flatMap((x) => x.items.map((i) => i.label))).toEqual([
       '予定',
       '空き状況',
+      '移動の診断',
       '利用者さん',
       'スタッフ',
       '設定',
@@ -279,6 +282,7 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
     expect(g.flatMap((x) => x.items.map((i) => i.key))).toEqual([
       'schedule',
       'vacancy',
+      'transit',
       'clients',
       'staff',
       'settings',
@@ -289,12 +293,33 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
   });
   it('呼び名は terms から', () => {
     const t = menuSections({ client: 'お客様', staff: 'シッター' }, TODAY, off);
-    expect(t.flatMap((x) => x.items.map((i) => i.label))).toEqual(['予定', '空き状況', 'お客様', 'シッター', '設定']);
+    expect(t.flatMap((x) => x.items.map((i) => i.label))).toEqual([
+      '予定',
+      '空き状況',
+      '移動の診断',
+      'お客様',
+      'シッター',
+      '設定',
+    ]);
   });
   it('行き先：予定は最後に開いた表示（既定は日の予定）、設定は最後に開いたタブ（無ければ訪問の種類）', () => {
-    expect(g.flatMap((x) => x.items.map((i) => i.to))).toEqual(['/plan', '/vacancy', '/clients', '/staff', '/types']);
+    expect(g.flatMap((x) => x.items.map((i) => i.to))).toEqual([
+      '/plan',
+      '/vacancy',
+      '/transit',
+      '/clients',
+      '/staff',
+      '/types',
+    ]);
     const last = menuSections(terms, TODAY, off, { schedule: '/week', settings: '/data' });
-    expect(last.flatMap((x) => x.items.map((i) => i.to))).toEqual(['/week', '/vacancy', '/clients', '/staff', '/data']);
+    expect(last.flatMap((x) => x.items.map((i) => i.to))).toEqual([
+      '/week',
+      '/vacancy',
+      '/transit',
+      '/clients',
+      '/staff',
+      '/data',
+    ]);
   });
   it('今の画面の印：予定は月・週・日・比較・担当を組む、空き状況は空き状況、〈利用者さん〉・〈スタッフ〉は一覧と人の画面と関わる画面、設定は設定のタブ', () => {
     const on = (key: string, p: string) => isActiveNav(item(key, g), p);
@@ -320,7 +345,7 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
   });
   it('切った機能の画面の項目は出さない（切っていない機能だけ）', () => {
     const items = menuSections(terms, TODAY, { expert: false, vacancy: false }).flatMap((x) => x.items);
-    expect(items.map((i) => i.key)).toEqual(['schedule', 'clients', 'staff', 'settings']);
+    expect(items.map((i) => i.key)).toEqual(['schedule', 'transit', 'clients', 'staff', 'settings']);
   });
   it('下のタブは 予定・空き状況・〈利用者さん〉・〈スタッフ〉（そのあとに「探す」「メニュー」は画面で足す。設定は引き出し。ADR-0080）。入は 予定・〈利用者さん〉・〈スタッフ〉・組む', () => {
     expect(bottomTabs(g, off).map((t) => t.key)).toEqual(['schedule', 'vacancy', 'clients', 'staff']);
@@ -352,6 +377,7 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
       '/plan',
       '/arrange',
       '/vacancy',
+      '/transit',
     ]);
     expect(navTitleParts(s, '/arrange')).toEqual({ group: null, item: '担当を組む' });
     expect(navTitleParts(s, '/vacancy')).toEqual({ group: null, item: '空き状況' });
@@ -370,6 +396,7 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
       '/week',
       '/plan',
       '/vacancy',
+      '/transit',
     ]);
     // 予定と相性・相性・勤務は人のグループ（入切で同じ。ADR-0100）
     expect(on.some((x) => x.title === '基本情報')).toBe(false);

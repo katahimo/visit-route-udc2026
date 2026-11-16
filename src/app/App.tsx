@@ -30,6 +30,7 @@ import StaffPage from '../pages/StaffPage';
 import StaffPersonPage from '../pages/StaffPersonPage';
 import StaffViewPage from '../pages/StaffViewPage';
 import StartGuidePage from '../pages/StartGuidePage';
+import TransitPage from '../pages/TransitPage';
 import TypesPage from '../pages/TypesPage';
 import WeekPage from '../pages/WeekPage';
 import WorkloadPage from '../pages/WorkloadPage';
@@ -106,6 +107,7 @@ export default function App() {
                 <Route path="/week" element={<WeekPage />} />
                 <Route path="/workload" element={<WorkloadPage />} />
                 <Route path="/vacancy" element={<VacancyPage />} />
+                <Route path="/transit" element={<TransitPage />} />
                 {/* 担当を組む（AI で範囲の担当を組む・提案を比べる。ADR-0063） */}
                 <Route path="/arrange" element={<ArrangePage />} />
                 <Route path="/compare" element={<ComparePage />} />

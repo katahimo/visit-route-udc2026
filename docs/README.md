@@ -16,7 +16,8 @@
 | 全体図・コンポーネントの責務・データの持ち主 | [design.md](design.md) §3・§4 |
 | 型・データの版・エラー・費用（契約） | [design.md](design.md) §5 → [design/contracts.md](design/contracts.md)。正は `src/contracts/` |
 | 画面の仕様（ルート・部品・文言・data-testid） | [design/pages.md](design/pages.md) → 画面別の `design/pages-*.md` |
-| 公共交通（GTFS）の移動時間・バスで行けない組 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451・D452・ADR-0115・0116 |
+| 公共交通（GTFS）の移動時間・バスで行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D453・ADR-0115〜0117 |
+| UDC2026 の過去の受賞作・兵庫県の現状の調査と応募の筋書き | [udc2026.md](udc2026.md) |
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
 | e2e の走らせ方・書き方 | [e2e.md](e2e.md) |
@@ -37,6 +38,7 @@
 | [pages-month.md](design/pages-month.md) | 月の予定・まとめて確定・希望休・印刷 |
 | [pages-week.md](design/pages-week.md) | 週の予定 |
 | [pages-vacancy.md](design/pages-vacancy.md) | 空き状況・問い合わせの試算・案内文 |
+| [pages-transit.md](design/pages-transit.md) | 移動の診断（バスで行き来できる範囲・地区ごとの集計） |
 | [pages-basics.md](design/pages-basics.md) | 予定と相性の表（〈利用者さん〉のタブ） |
 | [pages-clients.md](design/pages-clients.md) | 〈利用者さん〉・〈スタッフ〉の一覧と画面・住所・名簿・絞り込み |
 | [pages-compat.md](design/pages-compat.md) | 相性の表 |
@@ -162,6 +164,7 @@
 | [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
 | [0115](adr/0115-transit-gtfs-table.md) | 公共交通の移動時間を GTFSデータリポジトリの時刻表から端末の中で計算する（送るのは都道府県とフィードの ID だけ） |
 | [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
+| [0117](adr/0117-transit-diagnosis-page.md) | 移動の診断の画面と、地区ごとの集計（名前なし）の要約・CSV |
 
 ## 文書の保ち方
 
