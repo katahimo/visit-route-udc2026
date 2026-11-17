@@ -230,7 +230,7 @@ export const STAFF_SEEDS: StaffSeed[] = [
     address: '京都市北区小山東大野町（紫明小学校）',
     lat: 35.0427,
     lng: 135.7568,
-    travelMode: 'BICYCLE',
+    travelMode: 'DRIVE',
     workDays: [0, 1, 2, 4, 5],
     shift: std,
     traits: {
