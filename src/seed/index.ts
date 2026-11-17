@@ -31,6 +31,8 @@ import { INITIAL_PRESETS, initialPresets } from './presets';
 import { withUsualStaff } from './usualAssign';
 
 /** 初期の日数（今日から） */
+/** デモの車の駐車・玄関までの分（京都市の中心部。PRD D454。ADR-0118） */
+export const DEMO_PARK_MINUTES = 12;
 export const DEMO_DAYS = 14;
 
 function initialStaff(): Staff[] {
@@ -99,7 +101,8 @@ export function createDemoData(today: string): DemoData {
       fareYenPerKm: 10,
       spanLimitHours: SPAN_LIMIT_DEFAULT_HOURS,
       roadTravel: { ...ROAD_TRAVEL_DEFAULT },
-      lineTravel: { ...LINE_TRAVEL_DEFAULT },
+      // 京都市の中心部は訪問先の近くに駐車場が無いことが多い：車は駐車場を探して玄関まで 12分を見込む（PRD D454。ADR-0118）
+      lineTravel: { ...LINE_TRAVEL_DEFAULT, parkMinutes: DEMO_PARK_MINUTES },
       // 機能の入り切り（ADR-0028・ADR-0072）：初期データはエキスパート機能だけ切（ほかは入）
       features: { expert: false },
     },

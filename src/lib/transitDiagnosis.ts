@@ -36,7 +36,7 @@ export type ReachPlace = {
   kind: 'client' | 'staff';
   id: string;
   name: string;
-  /** 地区（市区町村＋町名。取り出せなければ「住所なし」） */
+  /** 地区（areaName。市町村＋町名、区のある市は区まで。取り出せなければ「住所なし」） */
   area: string;
   at: LatLng;
   /** 行き来できる（どちら向きにも「バスで行けない」の印が無い）ほかの地点の数 */
@@ -105,12 +105,14 @@ export function medianOf(xs: readonly number[]): number | null {
 }
 
 /**
- * 地区の名前（市区町村＋町名。取り出せなければ「住所なし」）。合併した旧町の住所（「日高町日置」「城崎町湯島」）は旧町（「日高町」）にまとめる
+ * 地区の名前（市町村＋町名、区のある市は区まで。取り出せなければ「住所なし」）。合併した旧町の住所（「日高町日置」「城崎町湯島」）は旧町（「日高町」）にまとめる
  * （バスの届き方は旧町の単位で似ており、大字ごとでは1か所ずつに割れて傾向が読めないため）
  */
 export function areaName(address: string): string {
   const a = areaOf(address);
   if (!a) return '住所なし';
+  // 区のある市（政令市の区・東京の特別区）は区でまとめる（京都市の「〜通〜上る」の住所は町名が交差点の言い方になり、町ごとでは割れて読めないため）
+  if (a.city.endsWith('区')) return a.city;
   const old = /^(.+?町)(.+)$/.exec(a.town);
   return `${a.city}${old ? old[1] : a.town}`;
 }

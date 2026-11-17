@@ -20,6 +20,10 @@ describe('areaName', () => {
     expect(areaName('豊岡市九日市下町')).toBe('豊岡市九日市下町');
     expect(areaName('')).toBe('住所なし');
   });
+  it('区のある市は区でまとめる（京都市の「〜通〜上る」の住所も）', () => {
+    expect(areaName('京都市上京区烏丸通丸太町上る（京都御苑）')).toBe('京都市上京区');
+    expect(areaName('京都市東山区清水五丁目')).toBe('京都市東山区');
+  });
 });
 
 describe('reachLevelOf・medianOf', () => {
