@@ -104,27 +104,26 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
   });
 
   it('書かずに元の担当へ戻した要対応の訪問も元の列で確かめ、違反が出る担当へは書かない（重なりを増やさない）', () => {
-    // c1 を s2 にすると重なり2件（c1 と、続く城崎の c14）。c12 を 11:50〜12:00 の10分にして担当なしで足す
-    // （初期データの s2 は c11 8:30・c14 10:00（城崎）・c3 13:00。c14 のあと自転車で戻って c12 に間に合うのは c1 が無いときだけ）
+    // c1 を s2 にすると重なりが出る（c1 と、続く円山の c14 など）。c12 を 16:15〜16:25 の10分にして担当なしで足す
+    // （初期データの s2 は c11 8:30・c14 10:00・c17 11:30・c3 13:00・c10 15:00（自転車）。c10 のあとの c12 に回れるのは c1 が無いときだけ）
     const base = withC1({ staffId: 's2' });
     const c12 = visitsOn(base, TODAY).find((v) => v.id === `${TODAY}_c12`)!;
     const d = {
       ...base,
-      visits: putVisits(base.visits, [{ ...c12, earliestStart: '11:50', latestStart: '12:00', durationMinutes: 10 }]),
+      visits: putVisits(base.visits, [{ ...c12, earliestStart: '16:15', latestStart: '16:25', durationMinutes: 10 }]),
     };
     const before = dayBandIssues(d, TODAY);
     expect(before.get(C1)).toBe('overlap');
     const plan = autoDayPlan(d, TODAY, [C1, c12.id])!;
     expect(plan.targetIds).toEqual([C1, c12.id]);
-    // 解いた結果を作る：c1 は s5 の先頭（s5 の訪問と重なって書けない）、c12 は s2 の c3 の前（c1 を s2 に戻すと間に合わない）
+    // 解いた結果を作る：c1 は s5 の先頭（s5 の訪問と重なって書けない）、c12 は s2 の最後（c1 を s2 に戻すと間に合わない）
     const routes: Record<string, string[]> = {};
     for (const s of plan.problem.staff)
       routes[s.id] = plan.visits
         .filter((v) => v.staffId === s.id && !plan.targetIds.includes(v.id) && !v.cancelled)
         .map((v) => v.id);
     routes.s5 = [C1, ...(routes.s5 ?? [])];
-    const s2 = routes.s2!;
-    s2.splice(s2.indexOf(`${TODAY}_c3`), 0, c12.id);
+    routes.s2 = [...(routes.s2 ?? []), c12.id];
     const day: AutoDay = {
       date: TODAY,
       problem: plan.problem,
@@ -138,11 +137,9 @@ describe('要対応の訪問の組み直し（ADR-0089）', () => {
     expect(findVisit(r.data, c12.id)?.staffId).toBeNull();
     expect(findVisit(r.data, C1)).toEqual(findVisit(d, C1));
     const after = [...dayBandIssues(r.data, TODAY)].filter(([, k]) => k === 'overlap');
-    // 重なりは増えず、c1 は元の担当のまま重なっている（続く c14 も c1 を s2 にしたときのまま）
-    expect(after).toEqual([
-      [C1, 'overlap'],
-      [`${TODAY}_c14`, 'overlap'],
-    ]);
+    // 重なりは増えず、c1 は元の担当のまま重なっている（続く訪問の重なりも c1 を s2 にしたときのまま）
+    expect(after).toEqual([...before].filter(([, k]) => k === 'overlap'));
+    expect(after).toContainEqual([C1, 'overlap']);
   });
 
   it('伝えた日の訪問は動かさない（担当なしは今までどおり埋める）。ピンの訪問・エキスパート入も動かさない', () => {

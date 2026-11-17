@@ -224,7 +224,7 @@ flowchart LR
   - [ ] 古いデータが §5 の既定値で読め、repair が効き、直す所の無い〈利用者さん〉は同じ物（テスト）
 
 ### seed（デモの初期データ）
-- 責務：PoC本体 `scripts/seedDemo.ts` の生成（〈スタッフ〉8人・訪問先20か所・稼働時間帯の上書き）を写し（名前・住所・位置・移動手段は豊岡市の公共施設に置き換えた。位置の多くはコミュニティバスの停留所の近く）、項目・条件・相性・種類・繰り返し・プリセットの初期値を足す。起動したときの初期データは過去の日（前の月の1日〜昨日）を伝えた状態、今日からは繰り返しの担当のまま（AI で組まない。PRD D322）。日付だけで結果が決まる
+- 責務：PoC本体 `scripts/seedDemo.ts` の生成（〈スタッフ〉8人・訪問先20か所・稼働時間帯の上書き）を写し（名前・住所・位置・移動手段は京都市の公共施設に置き換えた。範囲は市バスの密な中心部で、東山の山すそ・北区や左京区の住宅地など車を停めにくい所も混ぜる。移動手段は公共交通4・自転車2・徒歩1・車1）、項目・条件・相性・種類・繰り返し・プリセットの初期値を足す。起動したときの初期データは過去の日（前の月の1日〜昨日）を伝えた状態、今日からは繰り返しの担当のまま（AI で組まない。PRD D322）。日付だけで結果が決まる
 - 持つデータ（持ち主）：なし
 - 提供するAPI：
   - `createDemoData(today)`（繰り返しと繰り返しの担当。保存した回は入れない）
@@ -232,7 +232,7 @@ flowchart LR
   - `seed/oneOff` の `createOneOffDemoData(today, features)`、`seed/blank` の `createBlankData(today, org, visitTypes)`・`ONE_OFF_VISIT_TYPES`・`REGULAR_VISIT_TYPES`
   - `seedPatternStart(today)`・`seedPatterns`、`INITIAL_PRESETS`・`initialPresets()`・`applyPreset(rules, preset)`・`matchesPreset`・`presetOf(rules, presets)`・`scorePresetOf(presets, id)`（無ければ先頭）・`scoreRulesOf(data)`（条件に点数の基準のプリセットを当てたもの。0件なら条件そのもの）
   - テスト用：`seed/plans.testkit.ts` の `withSeedPlans(data, today, days = 7)`（AI で組んだ日のあるデータ）
-- 単発のデモ（`seed/oneOff.ts`。PRD D380）：ベビーシッター型の架空の事業所。お客様6・シッター4（豊岡市の公共施設の近く）と、今日から14日（`ONE_OFF_DEMO_DAYS`）の単発の予約（日の番号を7で割った余りで1〜3件、同じ日に同じお客様は重ならない。繰り返し・伝えた記録なし）。担当は `generateDay`（手作業らしい割当）。種類は「見守り・保育」（必要条件なし）
+- 単発のデモ（`seed/oneOff.ts`。PRD D380）：ベビーシッター型の架空の事業所。お客様6・シッター4（京都市の公共施設の近く）と、今日から14日（`ONE_OFF_DEMO_DAYS`）の単発の予約（日の番号を7で割った余りで1〜3件、同じ日に同じお客様は重ならない。繰り返し・伝えた記録なし）。担当は `generateDay`（手作業らしい割当）。種類は「見守り・保育」（必要条件なし）
 - 空のデータ（`seed/blank.ts`。PRD D381）：人・訪問・繰り返しなし。訪問の種類（定期＝介護・リハビリ、単発＝見守り・保育）・呼び名・機能の入り切りと、今の初期データと同じ項目・条件・プリセット。事業所名は `OWN_ORG_NAME`「自分の事業所」。単発のデモと共通の土台
 - 初期データ：
   - 繰り返しは前の月の1日（`seedPatternStart`）から。前の月の1日〜昨日は `withPastTold` で伝えた内容を入れる（取り消していない訪問の繰り返しの担当。開始は null。確定の時刻はその日の18:00（日本時間））
@@ -379,7 +379,7 @@ flowchart LR
 - 提供するAPI：`buildTransitTable`・`feedNearPoints`・`pairSeconds`・`transitSeconds`・`nearestTransit`（`transit/index.ts`）
 - 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
 - 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
-- 配置：`src/transit/`。デモの初期の表は `src/seed/transitToyooka.json`（豊岡市の2フィード・28地点。`scripts/build-seed-transit.ts` で作る）
+- 配置：`src/transit/`。デモの初期データには今は表を入れない（京都市営バスの表は ODPT の GTFS から `scripts/build-seed-transit.ts` を直して作る。前の豊岡市の表は地点が合わないので外した）
 - 完了の条件：
   - [ ] zip・GTFS の読み取り、所要の平均・歩きとの比較・行けない組の判定が上のとおり（テスト `transit/*.test.ts`）
   - [ ] 同じ zip・地点・代表日から同じ表（`Date.now`・乱数を使わない）

@@ -19,7 +19,7 @@ export default function LeafletMap({ points, lines = [], height = 260, onPick }:
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current, { zoomControl: true, attributionControl: true, zoomSnap: 0.25 }).setView(
-      [35.5436, 134.8187],
+      [35.0116, 135.7681],
       12,
     );
     L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {

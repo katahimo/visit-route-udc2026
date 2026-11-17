@@ -34,7 +34,7 @@ export const INITIAL_VISIT_TYPES: VisitType[] = [
 export const REHAB_SEEDS: { clientId: string; weekday: number; start: string; usualStaffId: string }[] = [
   // 大学 ほしみ：いつもは 10:00〜10:45。水曜の午後。いつもの担当は理学療法士の s4
   { clientId: 'c7', weekday: 3, start: '14:00', usualStaffId: 's4' },
-  // 東山公園 ほまれ（階段が多い家。城崎）：いつもは 10:00〜10:45。金曜の午後。いつもの担当は理学療法士の s7
+  // 円山 ほまれ（階段が多い家。東山の山すそ）：いつもは 10:00〜10:45。金曜の午後。いつもの担当は理学療法士の s7
   { clientId: 'c14', weekday: 5, start: '15:00', usualStaffId: 's7' },
 ];
 const REHAB_MINUTES = 40;

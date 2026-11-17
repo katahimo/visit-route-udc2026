@@ -410,7 +410,7 @@ function inquiryProblem(data: DemoData, q: VacancyQuery, date: string, start: nu
 
 describe('性質：seed の日', () => {
   const { data, from } = seededMonth();
-  const q = query({ place: { address: '', lat: 35.543, lng: 134.818 } });
+  const q = query({ place: { address: '', lat: 35.0105, lng: 135.7625 } });
 
   it('正確の判定で入るとされた人に placeVisit で入れると、他の人の担当・順番・開始時刻が変わらず strict で回れる', () => {
     const r = vacancyOf(data, q, { from, weeks: 1 });

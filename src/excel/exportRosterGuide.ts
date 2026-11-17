@@ -43,13 +43,13 @@ const doc = (what: string, example: string, blank: string): ColDoc => ({ what, e
  */
 const newBlank = (value: string): string => `新しい人で空なら${value}`;
 
-/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は豊岡市（兵庫県）の公共施設の公開住所 */
+/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は京都市の公共施設の公開住所 */
 type Sample = Record<string, CellIn>;
 
 const PLACES = [
-  { address: '豊岡市中央町2-4', postal: '6688666' },
-  { address: '豊岡市立野町20-34', postal: '6680025' },
-  { address: '豊岡市山王町7-51', postal: '6680044' },
+  { address: '京都市中京区寺町通御池上る上本能寺前町488', postal: '6048571' },
+  { address: '京都市上京区下立売通新町西入藪ノ内町', postal: '6028570' },
+  { address: '京都市中京区壬生東高田町1-2', postal: '6048845' },
 ];
 
 function staffDocs(data: DemoData): [string, ColDoc][] {
@@ -136,7 +136,7 @@ function clientDocs(t: DemoData['org']['terms']): [string, ColDoc][] {
     [R.caution, doc('気を付けることです（200文字まで）', '玄関に段差あり', '空のまま')],
     [G.stage, doc('相談受付・顔合わせ・契約・利用中・終了から選びます', '利用中', newBlank('利用中'))],
     [G.referrer, doc('紹介してくれた所です', '記入例 相談センター', '空のまま')],
-    [G.referrerContact, doc('紹介元の連絡先です', '022-000-0000', '空のまま')],
+    [G.referrerContact, doc('紹介元の連絡先です', '075-000-0000', '空のまま')],
     [G.referrerNote, doc('紹介元のメモです', '月に1回報告', '空のまま')],
     [G.referrerEmail, doc('紹介元のメールアドレスです', 'center@example.com', '空のまま')],
   ];
