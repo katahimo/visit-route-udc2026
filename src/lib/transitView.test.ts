@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { TransitTable } from '../contracts/documents';
+import { createDemoData } from '../seed';
 import { encodeMarks } from '../transit/marks';
 import {
+  APP_CONTACT_EMAIL,
+  odptNoticeLines,
   PREFECTURES,
   transitFeedText,
   transitProgressText,
+  transitSourcesOf,
   transitStatusText,
   transitUnreachableCount,
 } from './transitView';
@@ -57,5 +61,33 @@ describe('transitView（PRD D451）', () => {
   });
   it('出典の1行', () => {
     expect(transitFeedText(feed)).toBe('豊岡市・コバス（CC BY 2.1 JP）');
+  });
+});
+
+describe('取り寄せ先と利用者への通知（PRD D455。ADR-0118）', () => {
+  const feed = (source?: 'gtfsData' | 'odpt') => ({
+    orgId: 'o',
+    feedId: source ?? 'none',
+    orgName: '事業者',
+    feedName: '路線',
+    license: 'x',
+    ...(source ? { source } : {}),
+  });
+  it('フィードの source が無ければ GTFSデータリポジトリ。重なりなしで決まった順', () => {
+    expect(transitSourcesOf({ feeds: [feed()] })).toEqual(['gtfsData']);
+    expect(transitSourcesOf({ feeds: [feed('odpt'), feed(), feed('odpt')] })).toEqual(['gtfsData', 'odpt']);
+    expect(transitSourcesOf({ feeds: [] })).toEqual([]);
+  });
+  it('通知の文：出典・保証しない・事業者へ問い合わせない。問い合わせ先は決めてあれば足す', () => {
+    const lines = odptNoticeLines('');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain('公共交通オープンデータセンター');
+    expect(lines[1]).toContain('保証されません');
+    expect(lines[2]).toContain('直接問い合わせないでください');
+    expect(odptNoticeLines('info@example.com').at(-1)).toBe('本アプリへのお問い合わせ：info@example.com');
+  });
+  it('初期データの表が公共交通オープンデータセンターのデータを使うなら、問い合わせ先のメールを決めてある（利用者への通知に要る）', () => {
+    const t = createDemoData('2026-11-16').transit;
+    if (t && transitSourcesOf(t).includes('odpt')) expect(APP_CONTACT_EMAIL).not.toBe('');
   });
 });

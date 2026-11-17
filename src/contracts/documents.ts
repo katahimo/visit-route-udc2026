@@ -3,6 +3,7 @@ import { INDUSTRIES, TRANSIT_FALLBACKS, TRAVEL_MODES, WINDOW_KINDS } from './cod
 import { featuresSchema } from './features';
 import { conditionSchema, traitsSchema } from './rules';
 import { MAX_SLOTS, slotsError } from './slots';
+import { LINE_TRAVEL_DEFAULT, lineTravelSchema, ROAD_TRAVEL_DEFAULT, roadTravelSchema } from './travelSettings';
 
 /**
  * データ一式（DemoData）の中の1件ごとの形。PoC本体 packages/shared/src/contracts/documents.ts を元に、
@@ -118,66 +119,6 @@ export type Terms = z.infer<typeof termsSchema>;
 /** 拘束の上限の既定（時間。ADR-0015） */
 export const SPAN_LIMIT_DEFAULT_HOURS = 10;
 
-/** 小数1桁まで（係数の欄と同じ。浮動小数の誤差は許す） */
-const oneDecimal = (n: number): boolean => Math.abs(n * 10 - Math.round(n * 10)) < 1e-9;
-
-/** 直線距離からの見積もりの既定（ADR-0101）：道なり係数（直線距離に掛ける） */
-export const LINE_DETOUR_DEFAULT = 1.3;
-/** 直線距離からの見積もりの既定（ADR-0101）：車の平均速度（km/h） */
-export const LINE_DRIVE_KMH_DEFAULT = 25;
-/** 道なり係数の範囲 */
-export const LINE_DETOUR_MIN = 1;
-export const LINE_DETOUR_MAX = 3;
-/** 車の平均速度の範囲（km/h） */
-export const LINE_DRIVE_KMH_MIN = 5;
-export const LINE_DRIVE_KMH_MAX = 80;
-
-/**
- * 直線距離からの見積もりの係数（PRD D436。ADR-0101）：移動（分）＝ 直線距離 × detourFactor ÷ 平均速度。
- * 車の平均速度は driveKmh、自転車・徒歩・公共交通は domain/geo の決まった速さ。無い古いデータは既定（1.3・25km/h）
- */
-export const lineTravelSchema = z.object({
-  detourFactor: z
-    .number()
-    .min(LINE_DETOUR_MIN)
-    .max(LINE_DETOUR_MAX)
-    .refine(oneDecimal, '道なり係数は小数1桁までです')
-    .default(LINE_DETOUR_DEFAULT),
-  driveKmh: z.number().int().min(LINE_DRIVE_KMH_MIN).max(LINE_DRIVE_KMH_MAX).default(LINE_DRIVE_KMH_DEFAULT),
-});
-export type LineTravel = z.infer<typeof lineTravelSchema>;
-export const LINE_TRAVEL_DEFAULT: LineTravel = { detourFactor: LINE_DETOUR_DEFAULT, driveKmh: LINE_DRIVE_KMH_DEFAULT };
-
-/** 道路の移動時間の補正の既定（ADR-0101）：駐車・玄関までの分。遅刻を避けるため安全側にとる */
-export const ROAD_PARK_MINUTES_DEFAULT = 5;
-/** 道路の移動時間の補正の既定（ADR-0101）：混雑係数（道路の所要は渋滞・信号待ちを含まない）。遅刻を避けるため安全側にとる */
-export const ROAD_TRAFFIC_FACTOR_DEFAULT = 1.5;
-/** 駐車・玄関までの分の上限 */
-export const ROAD_PARK_MINUTES_MAX = 60;
-/** 混雑係数の範囲 */
-export const ROAD_TRAFFIC_FACTOR_MIN = 1;
-export const ROAD_TRAFFIC_FACTOR_MAX = 3;
-
-/**
- * 道路の移動時間の補正（PRD D436。ADR-0101）：車の区間の移動（分）＝ parkMinutes ＋ trafficFactor × 道路の所要（分）。
- * 道路の所要は DemoData.roads にあるときだけ使う。無い古いデータは既定
- */
-export const roadTravelSchema = z.object({
-  parkMinutes: z.number().int().min(0).max(ROAD_PARK_MINUTES_MAX).default(ROAD_PARK_MINUTES_DEFAULT),
-  trafficFactor: z
-    .number()
-    .min(ROAD_TRAFFIC_FACTOR_MIN)
-    .max(ROAD_TRAFFIC_FACTOR_MAX)
-    .refine(oneDecimal, '混雑係数は小数1桁までです')
-    .default(ROAD_TRAFFIC_FACTOR_DEFAULT),
-});
-export type RoadTravel = z.infer<typeof roadTravelSchema>;
-/** 道路の移動時間の補正の既定（初期データ・空のデータ・古いデータ） */
-export const ROAD_TRAVEL_DEFAULT: RoadTravel = {
-  parkMinutes: ROAD_PARK_MINUTES_DEFAULT,
-  trafficFactor: ROAD_TRAFFIC_FACTOR_DEFAULT,
-};
-
 /** 道路の所要の表に入れる地点の上限 */
 export const ROAD_POINTS_MAX = 500;
 /** 地点ごとに残す行き先の数（道路の所要の近い順。遠い組は直線距離から見積もる。ADR-0101） */
@@ -211,8 +152,12 @@ export const TRANSIT_TO_DEFAULT = '17:00';
 /** 歩きの上限（分）：時刻表の経路が無く直接歩くとこれを超える出発は「行けない」。出発の半分を超えて行けない組は「バスで行けない」（ADR-0116） */
 export const TRANSIT_WALK_MAX_MIN = 20;
 
+/** 時刻表の取り寄せ先（PRD D455。ADR-0118）：gtfsData＝GTFSデータリポジトリ（gtfs-data.jp）、odpt＝公共交通オープンデータセンター */
+export const TRANSIT_SOURCES = ['gtfsData', 'odpt'] as const;
+export type TransitSource = (typeof TRANSIT_SOURCES)[number];
+
 /**
- * 公共交通の所要の表に使った GTFS フィードの出典（GTFSデータリポジトリ gtfs-data.jp の1件）。
+ * 公共交通の所要の表に使った GTFS フィードの出典（GTFSデータリポジトリ gtfs-data.jp か公共交通オープンデータセンターの1件）。
  * 画面に出典とライセンスを出すために持つ（CC BY などの表示の義務）
  */
 export const transitFeedSchema = z.object({
@@ -229,6 +174,11 @@ export const transitFeedSchema = z.object({
   feedVersion: z.string().max(200).optional(),
   /** 最終公開日（gtfs-data.jp の last_published_at。YYYY-MM-DD） */
   publishedAt: dateSchema.optional(),
+  /**
+   * 取り寄せ先（PRD D455。ADR-0118）。無い（古い表）＝gtfsData。odpt のフィードを使った表は、出典・保証しないこと・
+   * 事業者へ問い合わせないこと・問い合わせ先を画面に出す（公共交通オープンデータ基本ライセンスの利用者への通知）
+   */
+  source: z.enum(TRANSIT_SOURCES).optional(),
 });
 export type TransitFeed = z.infer<typeof transitFeedSchema>;
 
@@ -594,3 +544,24 @@ export const clientLeaveSchema = z
     if (l.from > l.to) ctx.addIssue({ code: 'custom', path: ['to'], message: '終了日は開始日以降にしてください' });
   });
 export type ClientLeave = z.infer<typeof clientLeaveSchema>;
+
+export {
+  LINE_DETOUR_DEFAULT,
+  LINE_DETOUR_MAX,
+  LINE_DETOUR_MIN,
+  LINE_DRIVE_KMH_DEFAULT,
+  LINE_DRIVE_KMH_MAX,
+  LINE_DRIVE_KMH_MIN,
+  LINE_PARK_MINUTES_DEFAULT,
+  LINE_TRAVEL_DEFAULT,
+  type LineTravel,
+  lineTravelSchema,
+  ROAD_PARK_MINUTES_DEFAULT,
+  ROAD_PARK_MINUTES_MAX,
+  ROAD_TRAFFIC_FACTOR_DEFAULT,
+  ROAD_TRAFFIC_FACTOR_MAX,
+  ROAD_TRAFFIC_FACTOR_MIN,
+  ROAD_TRAVEL_DEFAULT,
+  type RoadTravel,
+  roadTravelSchema,
+} from './travelSettings';

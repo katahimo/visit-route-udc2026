@@ -22,7 +22,7 @@ export default function TransitPage() {
   const toast = useToast();
   const terms = data.org.terms;
   const table = data.transit;
-  const d = useMemo(() => diagnoseTransit(data, table, data.org.lineTravel), [data, table]);
+  const d = useMemo(() => diagnoseTransit(data), [data]);
 
   const header = (
     <PageHeader

@@ -2,6 +2,7 @@
 import { MapPinned, Table2, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { RouteMap } from '../components/RouteMap';
+import { TransitAttribution, TransitFeedList } from '../components/TransitAttribution';
 import { SectionTitle } from '../components/ui';
 import type { TransitTable } from '../contracts/documents';
 import { TRAVEL_MODE_LABELS } from '../lib/common';
@@ -15,7 +16,6 @@ import {
   type ReachPlace,
   type TransitDiagnosis,
 } from '../lib/transitDiagnosis';
-import { transitFeedText } from '../lib/transitView';
 
 /** 段の色（文字の印 ◎△× を必ず添える。色だけで分けない） */
 const REACH_COLOR: Record<ReachLevel, string> = {
@@ -37,6 +37,13 @@ export function TransitTiles({ d, clientTerm }: { d: TransitDiagnosis; clientTer
         <strong className="transit-tile-num">{percentText(d.pairs > 0 ? d.blockedPairs / d.pairs : null)}</strong>
         <span className="sub">
           訪問先・自宅の {d.pairs} 組のうち {d.blockedPairs} 組
+        </span>
+      </div>
+      <div className="transit-tile" data-testid="transit-tile-car">
+        <span className="transit-tile-label">バスが車より速い組</span>
+        <strong className="transit-tile-num">{percentText(d.pairs > 0 ? d.busWinPairs / d.pairs : null)}</strong>
+        <span className="sub">
+          車は駐車・玄関まで {d.parkMinutes} 分を含む（{d.pairs} 組のうち {d.busWinPairs} 組）
         </span>
       </div>
       <div className="transit-tile">
@@ -122,6 +129,9 @@ export function AreaTable({ areas, actions }: { areas: readonly AreaReach[]; act
               <th scope="col" className="num">
                 バスで行き来できる割合
               </th>
+              <th scope="col" className="num">
+                バスが車より速い割合
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -131,6 +141,7 @@ export function AreaTable({ areas, actions }: { areas: readonly AreaReach[]; act
                 <td className="num">{a.clients}</td>
                 <td className={`num${a.none > 0 ? ' transit-bad' : ''}`}>{a.none}</td>
                 <td className="num">{percentText(a.reachRate)}</td>
+                <td className="num">{percentText(a.busWinRate)}</td>
               </tr>
             ))}
           </tbody>
@@ -171,6 +182,9 @@ export function PlaceTable({
               <th scope="col" className="num">
                 近い地点へのバスの平均
               </th>
+              <th scope="col" className="num">
+                バスが車より速い地点
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -188,6 +202,7 @@ export function PlaceTable({
                   </td>
                   <td className="num">{p.total > 0 ? `${p.reach} / ${p.total}` : '—'}</td>
                   <td className="num">{p.busMin === null ? '—' : `${p.busMin}分`}</td>
+                  <td className="num">{p.total > 0 ? `${p.busWins} / ${p.total}` : '—'}</td>
                 </tr>
               );
             })}
@@ -206,27 +221,12 @@ export function TransitSource({ table }: { table: TransitTable }) {
         {table.date} の {table.from}〜{table.to}{' '}
         に10分おきに出たときの、停留所までの徒歩・待ち・乗車・乗換を含む所要の平均で計りました。
         出発の半分を超えて、便が無く歩くと20分を超える組を「バスで行き来できない」としています。予約の要る便（デマンド型）は含めません。
-        GTFSデータリポジトリに無い路線（幹線のバス・鉄道など）は含みません。
+        使った時刻表に無い路線（ほかの事業者のバス・鉄道など）は含みません。
       </p>
-      <ul>
-        {table.feeds.map((f) => (
-          <li key={`${f.orgId}/${f.feedId}`}>
-            {f.licenseUrl ? (
-              <a href={f.licenseUrl} target="_blank" rel="noreferrer">
-                {transitFeedText(f)}
-              </a>
-            ) : (
-              transitFeedText(f)
-            )}
-          </li>
-        ))}
-      </ul>
+      <TransitFeedList table={table} />
+      <TransitAttribution table={table} />
       <p>
-        時刻表：
-        <a href="https://gtfs-data.jp/" target="_blank" rel="noreferrer">
-          GTFSデータリポジトリ
-        </a>
-        。表の作り直しは <Link to="/settings">管理者設定</Link> の「公共交通の時刻表（GTFS）」
+        表の作り直しは <Link to="/settings">管理者設定</Link> の「公共交通の時刻表（GTFS）」
       </p>
     </section>
   );

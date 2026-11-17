@@ -81,6 +81,23 @@ describe('compile の移動の行列と道路の所要の表', () => {
     expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60);
   });
 
+  it('表が無ければ、車の区間に直線の見積もりの駐車・玄関まで（lineTravel.parkMinutes）を足す。車でない区間には足さない（PRD D454）', () => {
+    const d = data();
+    delete d.roads;
+    d.org = { ...d.org, lineTravel: { ...d.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60 + 12);
+    const w = data('WALK');
+    delete w.roads;
+    w.org = { ...w.org, lineTravel: { ...w.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(w, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'WALK').seconds / 60);
+  });
+
+  it('道路の表があるときは、直線の見積もりの駐車の分を足さない（道路の補正の駐車の分を使う）', () => {
+    const d = data();
+    d.org = { ...d.org, lineTravel: { ...d.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(14);
+  });
+
   it('表に残さなかった遠い組は、残した一番遠い組（補正後）より短くしない', () => {
     const d = data();
     // 自宅の行に A だけを 50分で残す：自宅 → B（残していない）は 5 + 1.5 × 50 = 80分 を下限にする

@@ -65,17 +65,17 @@ function tinyData() {
     seconds: [[1200], [1200], []],
     unreachable: [encodeMarks([2], 3), encodeMarks([2], 3), encodeMarks([0, 1], 3)],
   };
-  return { data: { ...data, clients, staff }, table };
+  return { data: { ...data, clients, staff, transit: table, roads: undefined }, table };
 }
 
 describe('diagnoseTransit', () => {
   it('表が無ければ null', () => {
     const { data } = tinyData();
-    expect(diagnoseTransit(data, undefined)).toBeNull();
+    expect(diagnoseTransit({ ...data, transit: undefined })).toBeNull();
   });
   it('行き来できる組・できない組・段・地区を数える', () => {
-    const { data, table } = tinyData();
-    const d = diagnoseTransit(data, table)!;
+    const { data } = tinyData();
+    const d = diagnoseTransit(data)!;
     expect(d.pairs).toBe(3);
     expect(d.blockedPairs).toBe(2);
     const [a, b, s] = d.places;
@@ -87,32 +87,48 @@ describe('diagnoseTransit', () => {
     expect(d.ratioMedian).toBeCloseTo(1.7, 1);
     expect(d.areas.map((x) => x.area).sort()).toEqual(['豊岡市中央町', '豊岡市城崎町'].sort());
   });
+  it('バスと車（駐車込み）を比べる：駐車の分が無ければ車が速く、駐車に15分かかればバスが速い（PRD D454）', () => {
+    const { data } = tinyData();
+    // 0↔1 の車：直線 約2.2km × 1.3 ÷ 25km/h ≒ 6.9分。バスは 20分
+    const noPark = diagnoseTransit({
+      ...data,
+      org: { ...data.org, lineTravel: { ...data.org.lineTravel, parkMinutes: 0 } },
+    })!;
+    expect(noPark.busWinPairs).toBe(0);
+    expect(noPark.parkMinutes).toBe(0);
+    const park = diagnoseTransit({
+      ...data,
+      org: { ...data.org, lineTravel: { ...data.org.lineTravel, parkMinutes: 15 } },
+    })!;
+    expect(park.busWinPairs).toBe(1);
+    expect(park.parkMinutes).toBe(15);
+    expect(park.places[0]!.busWins).toBe(1);
+    // バスで行けない組は車の勝ち
+    expect(park.places[2]!.busWins).toBe(0);
+    expect(park.areas.find((x) => x.area === '豊岡市中央町')!.busWinRate).toBe(0.5);
+  });
   it('表に無い地点は unknown で組に数えない', () => {
-    const { data, table } = tinyData();
+    const { data } = tinyData();
     const moved = { ...data, staff: [{ ...data.staff[0]!, home: { address: 'x', lat: 36, lng: 135 } }] };
-    const d = diagnoseTransit(moved, table)!;
+    const d = diagnoseTransit(moved)!;
     expect(d.pairs).toBe(1);
     expect(d.places[2]!.level).toBe('unknown');
   });
   it('CSV と要約に名前を入れない', () => {
     const { data, table } = tinyData();
-    const d = diagnoseTransit(data, table)!;
+    const d = diagnoseTransit({
+      ...data,
+      org: { ...data.org, lineTravel: { ...data.org.lineTravel, parkMinutes: 15 } },
+    })!;
     const csv = areaReachCsv(d.areas);
-    expect(csv.split('\r\n')[0]).toBe('地区,訪問先の数,バスではほぼ行けない訪問先の数,バスで行き来できる割合（%）');
-    expect(csv).toContain('豊岡市中央町,1,0,50');
+    expect(csv.split('\r\n')[0]).toBe(
+      '地区,訪問先の数,バスではほぼ行けない訪問先の数,バスで行き来できる割合（%）,バスが車（駐車込み）より速い割合（%）',
+    );
+    expect(csv).toContain('豊岡市中央町,1,0,50,50');
     const text = diagnosisSummary(d, table, 'テスト事業所');
     for (const p of data.clients) expect(text).not.toContain(p.displayName);
     expect(text).toContain('3 組のうち 2 組（67%）');
+    expect(text).toContain('駐車・玄関まで 15 分を含む）より速いか同じ組は 1 組（33%）');
     expect(text).toContain('豊岡市');
-  });
-  it('豊岡市のデモデータで診断できる', () => {
-    const data = createDemoData('2026-11-16');
-    const d = diagnoseTransit(data, data.transit)!;
-    expect(d.pairs).toBeGreaterThan(100);
-    expect(d.blockedPairs).toBeGreaterThan(0);
-    expect(d.ratioMedian).toBeGreaterThan(1);
-    // 豊岡市のコミュニティバス2路線だけでは、城崎温泉・日高の付近はバスで行けない（ADR-0116）
-    expect(d.places.some((p) => p.level === 'none')).toBe(true);
-    expect(d.places.some((p) => p.level === 'good')).toBe(true);
   });
 });

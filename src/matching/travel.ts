@@ -54,11 +54,12 @@ type Leg = { minutes: number; meters: number; blocked?: true };
 
 /**
  * 車の区間：道路の所要の表に組があれば、補正した道路の所要と道のり（ADR-0101）。表に残さなかった遠い組は、直線距離からの見積もりと
- * 残した一番遠い組の補正した所要の大きいほう（近い組より遠い組が短く見えないように）。表が無ければ直線距離からの見積もり
+ * 残した一番遠い組の補正した所要の大きいほう（近い組より遠い組が短く見えないように）。表が無ければ直線距離からの見積もりに
+ * 駐車・玄関までの分（line.parkMinutes。PRD D454。ADR-0118）を足す（表があるときの駐車の分は道路の補正 road.parkMinutes）
  */
 function driveLeg(a: LatLng, b: LatLng, road: RoadModel | null, line: LineTravel): Leg {
   const leg = estimateLeg(a, b, 'DRIVE', line);
-  if (!road) return { minutes: leg.seconds / 60, meters: leg.meters };
+  if (!road) return { minutes: leg.seconds / 60 + (line.parkMinutes ?? 0), meters: leg.meters };
   const onRoad = road.lookup(a, b);
   if (onRoad) return { minutes: roadMinutes(onRoad.seconds, road), meters: Math.round(onRoad.meters) };
   // 表に残さなかった遠い組：残した一番遠い組より短く見積もらない（ADR-0101）
@@ -69,6 +70,14 @@ function driveLeg(a: LatLng, b: LatLng, road: RoadModel | null, line: LineTravel
       meters: Math.max(leg.meters, Math.round(far.meters)),
     };
   return { minutes: leg.seconds / 60, meters: leg.meters };
+}
+
+/**
+ * 車の区間の移動（分）。移動の行列と同じ計り方（道路の表と補正があればそれ、無ければ直線距離の見積もり＋駐車・玄関まで）。
+ * 移動の診断で、バスと車（駐車込み）を比べるのに使う（PRD D454。ADR-0118）
+ */
+export function carMinutes(a: LatLng, b: LatLng, road: RoadModel | null, line: LineTravel): number {
+  return driveLeg(a, b, road, line).minutes;
 }
 
 /** 直線距離からの見積もり（手段の速さ） */

@@ -232,7 +232,13 @@ describe('roadTravelView', () => {
   });
   it('例と状態の文', () => {
     expect(roadExampleText({ parkMinutes: 5, trafficFactor: 1.5 })).toBe('道路で10分の区間 → 5 + 10 × 1.5 = 20分');
-    expect(lineExampleText({ detourFactor: 1.3, driveKmh: 25 })).toBe('直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 = 6分');
+    expect(lineExampleText({ detourFactor: 1.3, driveKmh: 25, parkMinutes: 0 })).toBe(
+      '直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 = 6分',
+    );
+    // 駐車・玄関まで（PRD D454）があれば足す
+    expect(lineExampleText({ detourFactor: 1.3, driveKmh: 25, parkMinutes: 12 })).toBe(
+      '直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 + 12 = 18分',
+    );
     expect(roadStatusText(undefined, P, String)).toBe('取っていません。車の移動は直線距離から見積もっています');
     const t = { at: 9, points: [P[0]!], near: [[]], seconds: [[]], meters: [[]] };
     expect(roadStatusText(t, [P[0]!], String)).toBe('1地点を取りました（9）');

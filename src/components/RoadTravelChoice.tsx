@@ -138,7 +138,7 @@ export function RoadTravelChoice({
 function useSaveCoef() {
   const { data, update } = useDemoData();
   const toast = useToast();
-  const line = (key: 'detourFactor' | 'driveKmh', label: string, unit: string) => (n: number) => {
+  const line = (key: 'detourFactor' | 'driveKmh' | 'parkMinutes', label: string, unit: string) => (n: number) => {
     update((d) => ({ ...d, org: { ...d.org, lineTravel: { ...d.org.lineTravel, [key]: n } } }), label);
     toast(`${label}を ${n}${unit} にしました`);
   };
@@ -155,7 +155,7 @@ function LineFormula() {
   const t = org.lineTravel;
   return (
     <div className="stack road-choice-body" data-testid="line-formula">
-      <p className="road-formula">移動（分）＝ 直線距離 × 道なり係数 ÷ 車の速さ × 60</p>
+      <p className="road-formula">移動（分）＝ 直線距離 × 道なり係数 ÷ 車の速さ × 60（車は ＋ 駐車・玄関まで）</p>
       <div className="row road-settings">
         <TravelNumberField
           label="道なり係数"
@@ -170,6 +170,13 @@ function LineFormula() {
           rule={TRAVEL_RULES.driveKmh}
           onSave={line('driveKmh', '車の速さ', 'km/h')}
           testId="line-kmh"
+        />
+        <TravelNumberField
+          label="駐車・玄関まで（車）"
+          value={t.parkMinutes}
+          rule={TRAVEL_RULES.park}
+          onSave={line('parkMinutes', '駐車・玄関まで（車）', '分')}
+          testId="line-park"
         />
       </div>
       <p className="sub" data-testid="line-example">

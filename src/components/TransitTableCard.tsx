@@ -4,10 +4,11 @@ import { Bus } from 'lucide-react';
 import { useId } from 'react';
 import { TRANSIT_POINTS_MAX, TRANSIT_WALK_MAX_MIN } from '../contracts/documents';
 import { jstDate, jstHhmm } from '../domain/time';
-import { PREFECTURES, transitFeedText, transitProgressText, transitStatusText } from '../lib/transitView';
+import { PREFECTURES, transitProgressText, transitStatusText } from '../lib/transitView';
 import { useConfirm } from './ConfirmDialog';
 import './roadTravel.css';
 import { useToast } from './Toast';
+import { TransitAttribution, TransitFeedList } from './TransitAttribution';
 import { WithIcon } from './ui';
 import { useTransitTable } from './useTransitTable';
 
@@ -102,28 +103,10 @@ export function TransitTableCard() {
       {t.table && t.table.feeds.length > 0 && (
         <details data-testid="transit-feeds">
           <summary className="sub">使った時刻表（{t.table.feeds.length}件）と出典</summary>
-          <ul className="sub">
-            {t.table.feeds.map((f) => (
-              <li key={`${f.orgId}/${f.feedId}`}>
-                {f.licenseUrl ? (
-                  <a href={f.licenseUrl} target="_blank" rel="noreferrer">
-                    {transitFeedText(f)}
-                  </a>
-                ) : (
-                  transitFeedText(f)
-                )}
-              </li>
-            ))}
-          </ul>
+          <TransitFeedList table={t.table} />
         </details>
       )}
-      <p className="sub">
-        時刻表：
-        <a href="https://gtfs-data.jp/" target="_blank" rel="noreferrer">
-          GTFSデータリポジトリ
-        </a>
-        （各事業者・自治体の GTFS-JP。ライセンスは上の一覧のとおり）
-      </p>
+      <TransitAttribution table={t.table} />
     </section>
   );
 }

@@ -1,5 +1,5 @@
 // 公共交通の所要の表（PRD D451。ADR-0115）のカードに出す文。純粋関数
-import type { LatLng, TransitTable } from '../contracts/documents';
+import { type LatLng, TRANSIT_SOURCES, type TransitSource, type TransitTable } from '../contracts/documents';
 import { decodeMarks, hasMark } from '../transit/marks';
 import { roadMissingCount } from './roadTable';
 import type { TransitProgress } from './transitTable';
@@ -108,4 +108,36 @@ export function transitProgressText(p: TransitProgress): string {
 /** 出典の1行（「豊岡市・コバス（CC BY 2.1 JP）」） */
 export function transitFeedText(feed: TransitTable['feeds'][number]): string {
   return `${feed.orgName}・${feed.feedName}（${feed.license}）`;
+}
+
+/** 取り寄せ先の名前と、帰属表示のリンク先（PRD D455。ADR-0118） */
+export const TRANSIT_SOURCE_INFO: Record<TransitSource, { name: string; url: string }> = {
+  gtfsData: { name: 'GTFSデータリポジトリ', url: 'https://gtfs-data.jp/' },
+  odpt: { name: '公共交通オープンデータセンター', url: 'https://www.odpt.org/' },
+};
+
+/** 表に使った取り寄せ先（重なりなし。フィードの source が無ければ gtfsData。並びは TRANSIT_SOURCES の順） */
+export function transitSourcesOf(table: Pick<TransitTable, 'feeds'>): TransitSource[] {
+  const used = new Set(table.feeds.map((f) => f.source ?? 'gtfsData'));
+  return TRANSIT_SOURCES.filter((s) => used.has(s));
+}
+
+/**
+ * アプリの問い合わせ先のメール（公共交通オープンデータ基本ライセンスの利用者への通知で出す。PRD D455）。
+ * '' は未設定：odpt のデータを使う表を初期データに入れる前に決める（seed のテストで確かめる）
+ */
+export const APP_CONTACT_EMAIL = '';
+
+/**
+ * 公共交通オープンデータセンターのデータを使うときに利用者へ知らせる文（開発者ガイドラインの「アプリ利用者への通知」。PRD D455）。
+ * 問い合わせ先のメールは APP_CONTACT_EMAIL（未設定なら最後の行を出さない）
+ */
+export function odptNoticeLines(email: string = APP_CONTACT_EMAIL): string[] {
+  const lines = [
+    '本アプリが利用する公共交通データの出典は、公共交通オープンデータセンターです。',
+    '公共交通事業者から提供されたデータを元にしていますが、正確性・完全性は保証されません。',
+    '本アプリの表示内容について、公共交通事業者へ直接問い合わせないでください。',
+  ];
+  if (email !== '') lines.push(`本アプリへのお問い合わせ：${email}`);
+  return lines;
 }
