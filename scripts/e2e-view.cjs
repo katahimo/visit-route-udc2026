@@ -78,7 +78,7 @@ async function isReading(page, where, words = []) {
 
 async function clients(page, dlg) {
   await open(page, '/clients', '[data-testid="client-row"]');
-  await page.getByRole('link', { name: 'じばさん ふみを開く' }).click();
+  await page.getByRole('link', { name: '図書館 ふみを開く' }).click();
   await view(page).waitFor();
   await settle(page, 400);
   check(
@@ -87,7 +87,7 @@ async function clients(page, dlg) {
     hashOf(page),
   );
   check(
-    (await page.locator('h1').first().textContent()).includes('じばさん ふみ') &&
+    (await page.locator('h1').first().textContent()).includes('図書館 ふみ') &&
       (await tab(page, 'schedule').getAttribute('aria-current')) === 'page',
     '〈利用者さん〉：見出しに名前、タブの先頭の「予定」を開く',
   );
@@ -200,7 +200,7 @@ async function clients(page, dlg) {
   await settle(page, 500);
   check(
     dlg.messages.length === 1 &&
-      /妙楽寺 しばおを開きますか/.test(dlg.messages[0]) &&
+      /船岡山 しばおを開きますか/.test(dlg.messages[0]) &&
       hashOf(page).startsWith('#/clients/c1') &&
       (await memo.inputValue()) === '節の確認のメモ',
     '〈利用者さん〉：変更があるまま別の人の URL になると確認が出て、断れば元の人の編集のまま',
@@ -466,7 +466,7 @@ async function seeded(page) {
   await page.reload();
   await page.locator('[data-testid="client-row"]').first().waitFor();
   await settle(page, 400);
-  await page.getByRole('link', { name: 'じばさん ふみを開く' }).click();
+  await page.getByRole('link', { name: '図書館 ふみを開く' }).click();
   await page.getByTestId('schedule-leaves').waitFor();
   const items = await page.getByTestId('schedule-leaves').locator('li').allTextContents();
   check(
@@ -490,7 +490,7 @@ async function seeded(page) {
   await open(page, '/clients', '[data-testid="client-row"]');
   await page
     .getByTestId('place-all-skipped')
-    .getByRole('button', { name: /妙楽寺 しばお/ })
+    .getByRole('button', { name: /船岡山 しばお/ })
     .click();
   await settle(page, 500);
   check(
@@ -510,7 +510,7 @@ async function seeded(page) {
 
 async function staff(page, dlg) {
   await open(page, '/staff', '.people-table tbody tr');
-  await page.getByRole('link', { name: '詳しく（市役所 とよ子）' }).click();
+  await page.getByRole('link', { name: '詳しく（市役所 みやこ）' }).click();
   await view(page).waitFor();
   await settle(page, 400);
   check(hashOf(page) === '#/staff/s1', '〈スタッフ〉：一覧の「詳しく」でその人の画面（#/staff/s1）', hashOf(page));
@@ -777,7 +777,7 @@ async function staffViewDays(page) {
     location.hash = '#/staff';
   });
   await page.getByTestId('staff-row').first().waitFor();
-  const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 とよ子' }).first();
+  const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 みやこ' }).first();
   await srow.getByTestId('staff-view-open').click();
   const nav = page.getByTestId('sv-day-nav');
   await nav.waitFor({ timeout: 5000 });
@@ -827,10 +827,10 @@ async function rowClick(page) {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, '/clients', '[data-testid="client-row"]');
-    const row = page.getByTestId('client-row').filter({ hasText: 'じばさん ふみ' }).first();
+    const row = page.getByTestId('client-row').filter({ hasText: '図書館 ふみ' }).first();
     const cursor = await row.evaluate((el) => getComputedStyle(el).cursor);
     // ドラッグで文字を選んだときは移らない（名前の文字の上を左から右へ）
-    const box = await row.getByText('じばさん ふみ', { exact: true }).first().boundingBox();
+    const box = await row.getByText('図書館 ふみ', { exact: true }).first().boundingBox();
     await page.mouse.move(box.x + 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 5 });
@@ -842,7 +842,7 @@ async function rowClick(page) {
       hashOf(page),
     );
     await page.evaluate(() => window.getSelection()?.removeAllRanges());
-    await row.getByText('じばさん ふみ', { exact: true }).first().click();
+    await row.getByText('図書館 ふみ', { exact: true }).first().click();
     await view(page).waitFor({ timeout: 5000 });
     check(
       cursor === 'pointer' && hashOf(page) === '#/clients/c1',
@@ -853,7 +853,7 @@ async function rowClick(page) {
     await page.getByTestId('client-row').first().waitFor();
     check(hashOf(page) === '#/clients', `〈利用者さん〉・${width}px：戻ると一覧`);
     await open(page, '/staff', '[data-testid="staff-row"]');
-    const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 とよ子' }).first();
+    const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 みやこ' }).first();
     // 行の端は文字のボタン（PRD D417）：「詳しく」「今日の画面」の文字が見え、読み上げの名前も文字から始まる（390px のカードも）
     const btns = await srow
       .locator('td.narrow-act a')
