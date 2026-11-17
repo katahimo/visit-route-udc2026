@@ -9,6 +9,7 @@ import { CSV_BOM, CSV_MIME } from '../lib/csv';
 import { saveBlob } from '../lib/download';
 import { areaReachCsv, diagnoseTransit, diagnosisSummary } from '../lib/transitDiagnosis';
 import { useDemoData } from '../store';
+import { ParkingPermitCard } from './parkingPermitCard';
 import { AreaTable, PlaceTable, TransitMap, TransitSource, TransitTiles } from './transitParts';
 import './transit.css';
 
@@ -45,6 +46,7 @@ export default function TransitPage() {
             </Link>
           </div>
         </section>
+        <ParkingPermitCard />
       </div>
     );
   }
@@ -90,6 +92,7 @@ export default function TransitPage() {
         title={`${terms.staff}の自宅`}
         modeOf={(id) => staffById.get(id)?.travelMode}
       />
+      <ParkingPermitCard />
       <TransitSource table={table} />
     </div>
   );

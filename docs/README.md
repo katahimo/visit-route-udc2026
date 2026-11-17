@@ -16,7 +16,7 @@
 | 全体図・コンポーネントの責務・データの持ち主 | [design.md](design.md) §3・§4 |
 | 型・データの版・エラー・費用（契約） | [design.md](design.md) §5 → [design/contracts.md](design/contracts.md)。正は `src/contracts/` |
 | 画面の仕様（ルート・部品・文言・data-testid） | [design/pages.md](design/pages.md) → 画面別の `design/pages-*.md` |
-| 公共交通（GTFS）の移動時間・バスで行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D455・ADR-0115〜0118 |
+| 公共交通（GTFS）の移動時間・バスで行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D456・ADR-0115〜0119 |
 | UDC2026 の過去の受賞作・兵庫県の現状の調査と応募の筋書き | [udc2026.md](udc2026.md) |
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
@@ -166,6 +166,7 @@
 | [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
 | [0117](adr/0117-transit-diagnosis-page.md) | 移動の診断の画面と、地区ごとの集計（名前なし）の要約・CSV |
 | [0118](adr/0118-kyoto-odpt-parking-car-vs-bus.md) | デモの舞台を京都市へ・車の駐車の分・バスと車の比べ・ODPT の出典の通知 |
+| [0119](adr/0119-parking-permit-list.md) | 車で回る訪問を警察署ごとにまとめ、駐車許可の一覧表の形で書き出す |
 
 ## 文書の保ち方
 

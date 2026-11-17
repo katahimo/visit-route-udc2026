@@ -5,6 +5,8 @@
 // 地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
 // ［要約をコピー］の文に〈利用者さん〉の名前が入らない。［CSV を書き出す］で地区ごとの CSV（名前を含まない）を保存する。
 // 表を消すと、管理者設定へのボタンだけの空の画面になる。390px で横にはみ出さない。
+// 駐車許可の申請の下ごしらえ（PRD D456）：表が無くても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
+// 表が無いときはバスで行けない区間の車を数えていないと知らせる。Excel に控えのシートと警察署ごとの一覧表（別紙の形・名前なし）。期間の誤りで書き出せない。
 //
 // 使い方：npm run build && npx vite preview --port 4183 のあとで node scripts/e2e-transit.cjs
 // 環境変数は scripts/lib/env.cjs（PLAYWRIGHT・CHROMIUM・BASE・OUT_DIR・FAKE_NOW）
@@ -174,6 +176,57 @@ async function empty(page) {
   check(/#\/settings/.test(page.url()), '空の画面から管理者設定の時刻表のカードへ', page.url());
 }
 
+// ---- 駐車許可の申請の下ごしらえ ----
+async function permit(page) {
+  await open(page, '/transit');
+  const card = page.getByTestId('permit-card');
+  await card.waitFor({ timeout: 30000 });
+  check((await page.getByTestId('transit-empty').count()) === 1, '表が無い画面にもカードが出る');
+  const rows = await page.locator('[data-testid="permit-table"] tbody tr').allInnerTexts();
+  check(rows.length > 0 && rows.every((r) => /警察署/.test(r)), '車で回る訪問を警察署ごとに数える', rows);
+  check(
+    rows.some((r) => /(中京|上京|下京|左京|北|東山)警察署/.test(r)),
+    '京都市の区から警察署を決める',
+    rows,
+  );
+  check(
+    (await page.getByTestId('permit-no-table').count()) === 1,
+    '表が無いとき、バスで行けない区間の車は数えていないと知らせる',
+  );
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('permit-download').click()]);
+  const file = path.join(OUT_DIR, download.suggestedFilename());
+  await download.saveAs(file);
+  const ExcelJS = require('exceljs');
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(file);
+  const names = wb.worksheets.map((w) => w.name);
+  check(
+    names[0] === '申請の控え' && names.length > 1 && names.slice(1).every((n) => /警察署/.test(n)),
+    'Excel：控えと警察署ごとの一覧表',
+    names,
+  );
+  const list = wb.worksheets[1];
+  const d = await stored(page);
+  const cells = [];
+  list.eachRow((r) => r.eachCell((c) => cells.push(String(c.value))));
+  check(
+    list.getCell('B3').value === '一覧表（許可を受けようとする場所）' &&
+      /付近道路$/.test(String(list.getCell('C5').value)),
+    'Excel：一覧表は府警の別紙の形',
+    cells.slice(0, 4),
+  );
+  check(
+    d.clients.every((c) => !cells.includes(c.displayName)),
+    'Excel：提出する一覧表に名前を入れない',
+  );
+  await page.getByTestId('permit-to').fill('2026-01-01');
+  check(
+    (await card.getByRole('alert').innerText()).includes('終わりは始め以降') &&
+      (await page.getByTestId('permit-download').isDisabled()),
+    '期間の誤りでは書き出せない',
+  );
+}
+
 // ---- 390px ----
 async function narrow(page) {
   await page.setViewportSize({ width: 390, height: 800 });
@@ -187,7 +240,7 @@ async function narrow(page) {
 
 const steps = pagePerStep({
   open: (browser) => openContext(browser, { viewport: { width: 1280, height: 900 } }),
-  steps: [view, share, empty, narrow],
+  steps: [view, share, empty, permit, narrow],
   label: (name) => `${name}：途中で止まった`,
 });
 

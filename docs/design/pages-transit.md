@@ -1,6 +1,6 @@
 # 画面：移動の診断（`#/transit`）
 
-要件は PRD D453〜D455（[../prd/contact.md](../prd/contact.md)）、判断は ADR-0117・0118。表の作り方は ADR-0115・0116（design.md §4「transit」）。
+要件は PRD D453〜D456（[../prd/contact.md](../prd/contact.md)）、判断は ADR-0117〜0119。表の作り方は ADR-0115・0116（design.md §4「transit」）。
 
 ## 構成
 
@@ -19,7 +19,9 @@
 5. 〈利用者さん〉の表（`transit-client-table`）・〈スタッフ〉の自宅の表（`transit-staff-table`。移動手段の列つき）：名前（人の画面へのリンク）・地区・バスでの行きやすさ（印＋文字）・行き来できる地点（N / M）・近い地点へのバスの平均（分）・バスが車より速い地点（N / M）。行き来できる割合の低い順
 6. 出典（`transit-source`）：代表日・時間帯・計り方・使った時刻表（`components/TransitAttribution` の `TransitFeedList`）・取り寄せ先の帰属と、公共交通オープンデータセンターのときの利用者への通知（`TransitAttribution`。`transit-attribution`・`transit-odpt-notice`。管理者設定の時刻表のカードと共通）・管理者設定へのリンク
 
-表が無いときは見出しと `transit-empty`（文と［管理者設定を開く］（主ボタン））だけ。
+7. 駐車許可の申請の下ごしらえ（`pages/parkingPermitCard`。`permit-card`）：期間（`permit-from`・`permit-to`）、〈スタッフ〉×警察署の表（`permit-table`。無ければ `permit-empty`）、表が無いときの注記（`permit-no-table`）、［一覧表を書き出す（Excel）］（副ボタン。`permit-download`。ファイル名 `駐車許可の一覧表_〈始め〉_〈終わり〉.xlsx`。押すとトースト「駐車許可の一覧表を書き出しました（名前の入った控えのシートは提出しません）」）。計算は `lib/parkingPermit`、ブックは `excel/parkingPermitBook`（`import('../excel')` で読む）
+
+表が無いときは見出しと `transit-empty`（文と［管理者設定を開く］（主ボタン））と駐車許可のカードだけ。
 
 ## 文言
 
@@ -28,4 +30,4 @@
 
 ## e2e
 
-`scripts/e2e-transit.cjs`（メニューから開く・札・凡例・表・出典・要約と CSV に名前が無い・表が無いときの空の画面・390px ではみ出さない）
+`scripts/e2e-transit.cjs`（メニューから開く・札・凡例・表・出典・要約と CSV に名前が無い・表が無いときの空の画面・駐車許可のカードと Excel・390px ではみ出さない）

@@ -6,6 +6,7 @@ export { importWorkbook } from './importBook';
 export { importBookings } from './importBookings';
 // 名簿（〈利用者さん〉・〈スタッフ〉のシート1枚）の書き出し・読み込み（PRD D103〜D107。ADR-0020）
 export { importRoster, rosterRetiresMost, rosterSummary, rosterWarning } from './importRoster';
+export { parkingPermitWorkbook, permitPlaceText } from './parkingPermitBook';
 // 名簿の CSV（ADR-0068）
 export { exportRosterCsv } from './rosterCsv';
 // 予定の CSV（単発の訪問の書き出し・テンプレート。読み込みは importBookings。ADR-0090）
