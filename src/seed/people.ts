@@ -231,7 +231,7 @@ export const STAFF_SEEDS: StaffSeed[] = [
     lat: 35.0427,
     lng: 135.7568,
     travelMode: 'DRIVE',
-    workDays: [0, 1, 2, 4, 5],
+    workDays: [0, 1, 2, 3, 4, 5],
     shift: std,
     traits: {
       gender: '男性',
