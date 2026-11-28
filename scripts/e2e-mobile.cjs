@@ -684,12 +684,16 @@ async function narrowWeek(page) {
   const hit = await page.getByTestId('week-table').evaluate((t) => {
     const box = t.parentElement;
     box.scrollLeft = box.scrollWidth;
-    // 表の本体を上の帯のすぐ下へ（見える所の行だけ見る。下のタブの裏・画面の外の行は押せないので数えない）
+    // 表の本体を上の帯のすぐ下へ（見える所の行だけ見る。下のタブの裏・左下の「ご意見を書く」の裏・画面の外の行は押せないので数えない）
     const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
     window.scrollBy(0, t.querySelector('tbody').getBoundingClientRect().top - top - 4);
     return new Promise((res) =>
       requestAnimationFrame(() => {
-        const bottom = document.querySelector('.bottom-tabs').getBoundingClientRect().top;
+        const fabs = document.querySelector('.feedback-fabs');
+        const bottom = Math.min(
+          document.querySelector('.bottom-tabs').getBoundingClientRect().top,
+          fabs ? fabs.getBoundingClientRect().top : Number.POSITIVE_INFINITY,
+        );
         const names = [...t.querySelectorAll('tbody th[scope="row"] button')].filter((b) => {
           const r = b.getBoundingClientRect();
           return r.top >= top && r.bottom <= bottom;
