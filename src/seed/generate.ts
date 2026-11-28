@@ -45,7 +45,7 @@ function overridesOf(date: string, n: number, staff: Staff[]): Record<string, Sl
     ];
   if (weekdayOn('s2') && n % 7 === 2) out.s2 = [];
   if (dow === 6 && n % 14 < 7) out.s4 = [{ start: '09:00', end: '15:00' }];
-  if (weekdayOn('s7') && n % 4 === 1) out.s7 = [{ start: '11:00', end: '16:30' }];
+  if (weekdayOn('s7') && n % 4 === 1) out.s7 = [{ start: '11:00', end: '17:30' }];
   return out;
 }
 
