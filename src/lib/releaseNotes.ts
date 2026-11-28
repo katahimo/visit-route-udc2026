@@ -8,6 +8,12 @@ export type ReleaseNote = { id: string; items: readonly string[] };
 /** 更新の一覧（新しい順。先頭が今の版） */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: '2026-11-28-2',
+    items: [
+      'デモのデータで、日曜 16:00 の訪問（東山 やすら）が担当なし（重なり）で残っていたのを直しました。植物園 すみれの勤務を 17:30 までにしました。デモをやり直すと反映されます',
+    ],
+  },
+  {
     id: '2026-11-28',
     items: [
       'いただいたご意見をもとに直しました・足しました',

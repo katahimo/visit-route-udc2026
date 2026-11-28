@@ -212,7 +212,7 @@ export const STAFF_SEEDS: StaffSeed[] = [
     lng: 135.7637,
     travelMode: 'DRIVE',
     workDays: [0, 1, 3, 5],
-    shift: ['08:30', '16:30'],
+    shift: ['08:30', '17:30'], // 日曜 16:00 の東山 やすら（女性が必須）に入れる（autoArrange.demo.test）
     traits: {
       gender: '女性',
       // 理学療法士はリハビリの担当（ADR-0012）
