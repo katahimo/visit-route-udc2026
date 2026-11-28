@@ -51,6 +51,8 @@
 
 ## ADR 一覧
 
+0120〜0127 は visit-route-demo の ADR-0115〜0122（9399d36 以降の変更）を 2026-11-28 に取り込み、番号を振り直したもの。同じ取り込みで PRD の D451〜D488 も D457〜D494 に振り直した（本文の参照も同じ番号に直した）。
+
 | 番号 | 決めたこと |
 |---|---|
 | [0001](adr/0001-browser-only-github-pages.md) | ブラウザ完結の静的サイト（公開先は 0071） |
@@ -167,6 +169,14 @@
 | [0117](adr/0117-transit-diagnosis-page.md) | 移動の診断の画面と、地区ごとの集計（名前なし）の要約・CSV |
 | [0118](adr/0118-kyoto-odpt-parking-car-vs-bus.md) | デモの舞台を京都市へ・車の駐車の分・バスと車の比べ・ODPT の出典の通知 |
 | [0119](adr/0119-parking-permit-list.md) | 車で回る訪問を警察署ごとにまとめ、駐車許可の一覧表の形で書き出す |
+| [0120](adr/0120-preview-url-and-rollback.md) | 本番を変えずに確かめる確認用 URL（PR に「preview」のラベル）と、本番を前の版に戻す手動のジョブを deploy.yml に持つ |
+| [0121](adr/0121-chain-visits-evening-home-fixed-start.md) | 続く訪問は同じ人（組み込みの条件）・夕方は自宅に近い人の条件と、開始時刻をずらさない機能のスイッチ |
+| [0122](adr/0122-pattern-list-end-time-referrer-person-input-toggles.md) | 今の繰り返しが分かる一覧（前の中身は消さず畳む・いつから／いつまでの札）・所要と終わりの時刻を相互に入れる・紹介元の相談員・〈利用者さん〉の特性と時間の決め方の入り切り |
+| [0123](adr/0123-map-dock-and-contact-switches.md) | 右下の浮かせた地図は勝手に開かず開け閉めを覚える・〈利用者さん〉への訪問連絡と変更の連絡の住所を機能の入り切りに |
+| [0124](adr/0124-vacancy-weekly-strip.md) | 空き状況の答えのカードの下に、曜日ごとの空きの帯（色・数字・印の文）を常に出す |
+| [0125](adr/0125-companion-visits-and-copy.md) | 2人体制・研修同行は同じ時刻の訪問をもう1件（省略可の印 `accompany`）で表し、訪問の詳細の欄の［この訪問をコピー］から足す |
+| [0126](adr/0126-home-near-before-end-and-setting-set-link.md) | 帰りの前は自宅に近い人（勤務の終わりの N分前から。条件の行で決める）と、設定のひな形を `#/settings?apply=<ID>` のリンクで確認して適用する |
+| [0127](adr/0127-release-backup-and-setting-set-steps.md) | 更新のときに前のデータを1世代の控えへ自動で残し（データの画面から戻せる）、設定のひな形のリンクを ①控え ②変わる設定 ③適用 の手順の画面にする（更新の知らせは出さない） |
 
 ## 文書の保ち方
 

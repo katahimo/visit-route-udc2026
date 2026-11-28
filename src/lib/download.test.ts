@@ -6,6 +6,8 @@ describe('backupFileName', () => {
   it('いまのデータはデータの画面と同じ名前、壊れたデータは -broken を付ける', () => {
     expect(backupFileName('2026-10-21')).toBe('visit-route-udc2026-2026-10-21.json');
     expect(backupFileName('2026-10-21', 'broken')).toBe('visit-route-udc2026-2026-10-21-broken.json');
+    expect(backupFileName('2026-10-21', 'previous')).toBe('visit-route-udc2026-2026-10-21-previous.json');
+    expect(backupFileName('2026-10-21', 'release')).toBe('visit-route-udc2026-2026-10-21-release.json');
   });
 });
 
