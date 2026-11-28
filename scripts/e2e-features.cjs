@@ -608,13 +608,13 @@ async function deadEnds(page, dlg, ctx) {
     rows.map((r) => r.to),
   );
   {
-    const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(md(second)));
+    const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(`${md(second)}（`));
     check(
       !!r && r.to === '/plan' && r.text.includes('（日の予定で開く）'),
       '月の要対応：拘束の上限の行は日の予定へ（「（日の予定で開く）」）',
       r,
     );
-    const c = rows.find((x) => x.cls.includes('is-care') && x.text.includes(md(second)));
+    const c = rows.find((x) => x.cls.includes('is-care') && x.text.includes(`${md(second)}（`));
     check(!!c && c.to.startsWith('/plan'), '月の要対応：要対応の訪問の行は日の予定へ', c);
   }
   check(
@@ -626,11 +626,11 @@ async function deadEnds(page, dlg, ctx) {
   check((await page.getByTestId('month-workload').count()) === 0, '月：「その他 ▾」に勤務の見込みを出さない');
   check((await page.getByTestId('month-print').count()) === 0, '月：「その他 ▾」に印刷を出さない');
   await page.keyboard.press('Escape');
-  const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(md(second)));
+  const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(`${md(second)}（`));
   if (r) {
     await page
       .locator('.month-attention-btn.is-overSpan')
-      .filter({ hasText: md(second) })
+      .filter({ hasText: `${md(second)}（` })
       .first()
       .click();
     await page.waitForURL(/#\/plan/, { timeout: 10000 });

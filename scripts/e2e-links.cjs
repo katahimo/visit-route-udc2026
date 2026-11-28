@@ -127,7 +127,7 @@ async function attentionRow(page, kind) {
   await open(page, `/month?ym=${YM2}&do=attention`, '[data-testid="month-attention"]');
   return page
     .locator(`.month-attention-btn.is-${kind}`)
-    .filter({ hasText: md(SECOND) })
+    .filter({ hasText: `${md(SECOND)}（` })
     .first();
 }
 
@@ -462,7 +462,7 @@ async function monthBadge(page) {
   await open(page, `/month?ym=${YM2}&do=attention`, '[data-testid="month-attention"]');
   const rows = await page
     .locator('.month-attention-btn')
-    .filter({ hasText: md(SECOND) })
+    .filter({ hasText: `${md(SECOND)}（` })
     .count();
   check(rows >= 2, '札：用意した日に要対応の行が2つ以上（入らない・休みの人に・拘束超）', rows);
   const cell = page.locator(`[data-testid="month-day"][data-date="${SECOND}"]`);
