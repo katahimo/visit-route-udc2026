@@ -1,6 +1,7 @@
 // 全体のブックのシートごとの書き出し（writeXxx）。シートの順は exportBook の exportWorkbook が決める
 import type ExcelJS from 'exceljs';
 import type { DemoData } from '../contracts/data';
+import { ACCOMPANY_LABELS } from '../contracts/documents';
 import { COMPAT_LABELS, type CompatLevel, HARDABLE, ITEM_KINDS, RULE_TYPES } from '../contracts/rules';
 import { hmText, kmOf, workDayOf } from '../lib/workload';
 import { scorePresetOf } from '../seed/presets';
@@ -17,9 +18,11 @@ import {
   PRESET_COLS,
   patternCols,
   presetWeightHeader,
+  RULE_BEFORE_END_COL,
   RULE_COLS,
   reqHeader,
   TYPE_COLS,
+  VISIT_ACCOMPANY_COL,
   VISIT_PIN_COL,
   VISIT_SAME_DAY_COL,
   VISIT_START_COL,
@@ -155,8 +158,16 @@ export function writeRules({ wb, data }: SheetCtx): void {
   const ruleLabels = ruleTypeLabels(data.org.terms);
   addTable(wb, {
     name: FIXED_SHEETS.rules,
-    headers: Object.values(RULE_COLS),
-    rows: data.rules.map((r) => [r.id, r.label, ruleLabels[r.type], r.weight, yes(r.hard)]),
+    headers: [...Object.values(RULE_COLS), RULE_BEFORE_END_COL],
+    // 勤務の終わりの何分前からは、帰りの前は自宅に近い人の行で決めてあるときだけ（空＝既定。ADR-0126）
+    rows: data.rules.map((r) => [
+      r.id,
+      r.label,
+      ruleLabels[r.type],
+      r.weight,
+      yes(r.hard),
+      r.type === 'homeNear' ? (r.beforeEndMin ?? '') : '',
+    ]),
     textCols: [1],
     lists: [
       { col: 3, values: RULE_TYPES.map((k) => ruleLabels[k]) },
@@ -337,7 +348,7 @@ export function writeVisits(ctx: SheetCtx): void {
   const vc = visitCols(data.org.terms);
   addTable(wb, {
     name: FIXED_SHEETS.visits,
-    headers: [...Object.values(vc), VISIT_SAME_DAY_COL, VISIT_START_COL, VISIT_PIN_COL],
+    headers: [...Object.values(vc), VISIT_SAME_DAY_COL, VISIT_START_COL, VISIT_PIN_COL, VISIT_ACCOMPANY_COL],
     rows: data.visits.map((v) => [
       v.id,
       v.date,
@@ -356,6 +367,7 @@ export function writeVisits(ctx: SheetCtx): void {
       yes(v.cancelled && v.cancelKind === 'sameDay'),
       v.start === null ? '' : hhmmToCell(v.start),
       yes(v.pinned),
+      v.accompany ? ACCOMPANY_LABELS[v.accompany] : '',
     ]),
     textCols: [1, 2, 6, 7, 11, 12, 16],
     lists: [
@@ -368,6 +380,7 @@ export function writeVisits(ctx: SheetCtx): void {
       { col: 13, values: [YES] },
       { col: 15, values: [YES] },
       { col: 17, values: [YES] },
+      { col: 18, values: Object.values(ACCOMPANY_LABELS) },
     ],
     freezeCols: 3,
   });

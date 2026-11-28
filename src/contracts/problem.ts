@@ -50,6 +50,12 @@ export type ProblemVisit = {
    * 並べた列は不可）。列の最初なら、家を出る時刻を勤務の開始に縛らない。無い＝false
    */
   solo?: boolean;
+  /**
+   * 同行の組の訪問（ADR-0125）：'trainee'＝研修同行の分、'group'＝組のほかの訪問（元の訪問・2人体制の2人目）。組の訪問は開始（早）にそろえて始める
+   * （latest＝earliest。同じ人は組の2件を回れない）。続く訪問（chain）の組にしない。'trainee' は人の条件（種類・担当を限る・条件の点）を見ない。
+   * 無い＝ふつうの訪問
+   */
+  companion?: 'group' | 'trainee';
 };
 
 export type Reason = {
@@ -60,6 +66,11 @@ export type Reason = {
   points: number;
   /** 相性の理由にだけ付ける（2=◎ 1=○ -1=△ -2=×）。達成の件数（evaluate.achievements）に使う */
   level?: 2 | 1 | -1 | -2;
+  /**
+   * 達成に数えるか（evaluate.achievements）。無ければ点が0以下なら達成。帰りの前は自宅に近い人（homeNear）は移動0分以外いつも正の点なので、
+   * 自宅までの移動が HOME_NEAR_MET_MINUTES 分以内なら true（ADR-0121）
+   */
+  met?: boolean;
 };
 
 export type Problem = {
@@ -92,6 +103,34 @@ export type Problem = {
    * 無ければ今までと同じ。solver の費用（matching.routeCost）にだけ足し、evaluate の採点（score・点数）には入れない
    */
   stay?: ProblemStay;
+  /**
+   * 続く訪問（同じ〈利用者さん〉の同じ日の続く訪問を同じ人に。条件 sameClient。ADR-0121）。無い・null は無効。
+   * 費用は「同じ人が続けて回らない組」1つに perPair。solver（matching.routeCost・dropPointsOf）と evaluate（score）で同じ点
+   */
+  chain?: ProblemChain | null;
+  /**
+   * 開始時刻をずらさない（機能 shiftStart を切った。ADR-0121）：時間に幅のある訪問も latest＝earliest にしてある。
+   * 欠勤の振り直しの候補（reassign.candidatesFor）は「N分ずらせば入る」を探さない。無い＝false
+   */
+  fixedStart?: boolean;
+};
+
+/**
+ * 続く訪問の組（ADR-0121）。next[v]＝訪問 v に続く同じ〈利用者さん〉の訪問の添字（無ければ -1。v の終わり（earliest＋duration）から
+ * 次の earliest まで 0〜SAME_CLIENT_GAP_MAX 分で、いちばん早く始まるもの）。組は (v, next[v])。
+ * 同じ人の列で v のすぐあとに next[v] があれば「続けて回る」（点0）、そうでなければ perPair 点。
+ * 列ごとに足せるよう、組の点を半分ずつ両方の訪問に持たせる（列にいる訪問は、続けて回らない組ごとに半分。担当なしの訪問は組ごとに半分）
+ */
+export type ProblemChain = {
+  next: number[];
+  /** 組の数ごとの訪問の重なり（v が組に入っている数。next と前から指される数の和） */
+  degree: number[];
+  perPair: number;
+  /**
+   * 続く訪問の条件（sameClient の型の条件）の ID。perRule・条件ごとの達成のキー（ID の衝突で 'sameClient2' などになっても
+   * 条件の ID とずれない。ADR-0121）
+   */
+  ruleId: string;
 };
 
 /**
@@ -199,6 +238,8 @@ export type PlanScore = {
   /** 割当費用の合計（条件の点） */
   assignPoints: number;
   balancePoints: number;
+  /** 続く訪問を同じ人が続けて回らない組の点（ADR-0121。無効なら0） */
+  chainPoints: number;
   dropped: number;
   /** Rule.id → 達成（points<0 または条件を満たした件数）・違反（points>0 の件数）・点 */
   perRule: Record<string, { hits: number; misses: number; points: number }>;
@@ -243,7 +284,7 @@ export type ScoreScale = {
 
 /** 点数の減点の内訳（費用の成分ごと。points は減点の大きさ＝成分の超過 ÷ 訪問の件数、合計はおおむね 100−点数） */
 export type HundredPart = {
-  key: 'travel' | 'wait' | 'assign' | 'balance' | 'dropped';
+  key: 'travel' | 'wait' | 'assign' | 'balance' | 'chain' | 'dropped';
   label: string;
   points: number;
 };

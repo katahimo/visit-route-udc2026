@@ -46,7 +46,7 @@ export const INITIAL_ITEMS: Item[] = [
   { id: ITEM_ID.target, name: '対象', target: 'client', kind: 'choice', options: ['高齢', '子ども', '障害'] },
 ];
 
-/** 初期の条件（design.md §5 の既定値） */
+/** 初期の条件（design.md §5 の既定値。最後の sameClient は組み込みの条件で消せない。store の repair が無いデータに足す。ADR-0121） */
 export const INITIAL_RULES: Rule[] = [
   { id: 'clientRequirement', type: 'clientRequirement', label: '必要条件', weight: 0, hard: true },
   { id: 'clientPreference', type: 'clientPreference', label: '訪問先の希望', weight: 3, hard: false },
@@ -56,6 +56,7 @@ export const INITIAL_RULES: Rule[] = [
   { id: 'continuity', type: 'continuity', label: 'いつもの担当', weight: 2, hard: false },
   { id: 'balance', type: 'balance', label: '負担の均等', weight: 3, hard: false },
   { id: 'wait', type: 'wait', label: '待ち時間', weight: 3, hard: false },
+  { id: 'sameClient', type: 'sameClient', label: '続く訪問は同じ人', weight: 2, hard: false },
 ];
 
 export type StaffSeed = {

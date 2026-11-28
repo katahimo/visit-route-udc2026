@@ -5,6 +5,8 @@ import {
   Heart,
   HeartHandshake,
   Hourglass,
+  House,
+  Link2,
   type LucideIcon,
   Pencil,
   Plus,
@@ -19,10 +21,27 @@ import { WeightSlider } from '../components/parts';
 import { Term } from '../components/Term';
 import { Hint, IconButton, WithIcon } from '../components/ui';
 import type { Terms } from '../contracts/documents';
-import { HARDABLE, MAX_PRESETS, type Preset, type Rule, type RuleType } from '../contracts/rules';
-import { ruleTypeHelp, ruleTypeLabel, weightLocked } from '../lib/common';
+import {
+  beforeEndOf,
+  HARDABLE,
+  HOME_NEAR_BEFORE_END_MAX,
+  MAX_PRESETS,
+  type Preset,
+  type Rule,
+  type RuleType,
+} from '../contracts/rules';
+import { ruleTypeHelp, ruleTypeLabel, weightHint, weightLocked } from '../lib/common';
 import { narrowRole } from '../lib/narrowRoles';
-import { parseSeed, RULE_NAME_MAX, ruleNameOf, ruleRowClass, setSeed } from '../lib/ruleEdit';
+import {
+  addableTypes,
+  isRemovableRule,
+  parseBeforeEnd,
+  parseSeed,
+  RULE_NAME_MAX,
+  ruleNameOf,
+  ruleRowClass,
+  setSeed,
+} from '../lib/ruleEdit';
 import { changeText, type WeightChange } from '../lib/weightDraft';
 import { useDemoData } from '../store';
 import { SCORE_TEXT } from './planParts';
@@ -37,6 +56,8 @@ export const RULE_ICONS: Record<RuleType, LucideIcon> = {
   continuity: Repeat,
   balance: Scale,
   wait: Hourglass,
+  sameClient: Link2,
+  homeNear: House,
 };
 
 /** 点のしくみの説明と、今の重み（点数の基準のプリセット）の名前 */
@@ -98,9 +119,11 @@ export function RulesFill({
   );
 }
 
-/** 表の行を直す・消す（名前はすぐ保存、重み・必須は下書き） */
+/** 表の行を直す・消す（名前・勤務の終わりの何分前からはすぐ保存、重み・必須は下書き） */
 type RuleRowActions = {
   onLabel: (id: string, label: string) => void;
+  /** 帰りの前は自宅に近い人の「勤務の終わりの何分前から」（ADR-0126） */
+  onBeforeEnd: (id: string, minutes: number) => void;
   onWeight: (type: RuleType, patch: Partial<{ weight: number; hard: boolean }>) => void;
   onRemove: (r: Rule) => void;
 };
@@ -155,7 +178,7 @@ function RuleRow({
   change: WeightChange | undefined;
   actions: RuleRowActions;
 }) {
-  const { onLabel, onWeight, onRemove } = actions;
+  const { onLabel, onBeforeEnd, onWeight, onRemove } = actions;
   const hardable = HARDABLE.has(r.type);
   const hard = hardable && r.hard;
   const locked = weightLocked(r);
@@ -179,7 +202,8 @@ function RuleRow({
           disabled={locked}
           onChange={(w) => onWeight(r.type, { weight: w })}
         />
-        {!locked && <span className="sub">{r.weight === 0 ? '無効' : `移動${r.weight * 10}分ぶん`}</span>}
+        {!locked && <span className="sub">{weightHint(r)}</span>}
+        {r.type === 'homeNear' && <BeforeEndField rule={r} onSave={(n) => onBeforeEnd(r.id, n)} />}
         {/* 保存済みと違う行は色だけでなく文字でも（PRD D286） */}
         {change && (
           <span className="chip chip-warn draft-mark" data-testid="rules-draft-mark">
@@ -200,9 +224,50 @@ function RuleRow({
         )}
       </td>
       <td {...narrowRole.cell} className="narrow-act">
-        <IconButton icon={Trash2} label={`条件「${r.label}」を消す`} tone="danger" onClick={() => onRemove(r)} />
+        {/* 組み込みの条件（続く訪問）は消せない（切るのは重み0。ADR-0121） */}
+        {isRemovableRule(r) && (
+          <IconButton icon={Trash2} label={`条件「${r.label}」を消す`} tone="danger" onClick={() => onRemove(r)} />
+        )}
       </td>
     </tr>
+  );
+}
+
+/**
+ * 帰りの前は自宅に近い人の「勤務の終わりの◯分前から」（ADR-0126。PRD D485）：名前と同じくすぐ保存（重みの下書きに入れない）。
+ * 書くのは確定したとき（離れる・Enter）の1回だけ（全体の「元に戻す」の1手。乱数の種と同じ）。0〜上限の整数でなければ書かない
+ */
+function BeforeEndField({ rule: r, onSave }: { rule: Rule; onSave: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const value = text ?? String(beforeEndOf(r));
+  const commit = () => {
+    const n = text === null ? null : parseBeforeEnd(text);
+    if (n !== null && n !== beforeEndOf(r)) onSave(n);
+  };
+  const ok = parseBeforeEnd(value) !== null;
+  return (
+    <span className="rule-before-end" data-testid="rule-before-end">
+      <label className="rule-before-end-label">
+        勤務の終わりの
+        <input
+          className="before-end-input"
+          inputMode="numeric"
+          value={value}
+          aria-label={`${r.label}：勤務の終わりの何分前から`}
+          data-testid="rule-before-end-input"
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => {
+            commit();
+            setText(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) commit();
+          }}
+        />
+        分前から
+      </label>
+      {!ok && <span className="error">0〜{HOME_NEAR_BEFORE_END_MAX}の整数で入れてください</span>}
+    </span>
   );
 }
 
@@ -286,7 +351,7 @@ export function RulesAdd({
   primary,
   onAdd,
 }: {
-  /** 選べる型（相性を切っているときは相性を除く） */
+  /** 選べる型（相性を切っているときは相性を除く。組み込みの条件はここで除く） */
   types: readonly RuleType[];
   terms: Terms;
   /** 主ボタンにするか（重みの下書きがある間は「新しい考え方として保存」が主） */
@@ -300,7 +365,7 @@ export function RulesAdd({
         <label style={{ maxWidth: 260 }}>
           足す条件の種類
           <select value={addType} onChange={(e) => setAddType(e.target.value as RuleType)}>
-            {types.map((t) => (
+            {addableTypes(types).map((t) => (
               <option key={t} value={t}>
                 {ruleTypeLabel(t, terms)}
               </option>

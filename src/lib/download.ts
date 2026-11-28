@@ -1,8 +1,11 @@
 // ファイルとして保存させる（データの画面の書き出し・例外の画面の控え）
 
-/** 控え（バックアップ）の JSON のファイル名。date は日本時間の YYYY-MM-DD。broken は壊れて退避したデータ */
-export function backupFileName(date: string, kind: 'current' | 'broken' = 'current'): string {
-  return kind === 'broken' ? `visit-route-udc2026-${date}-broken.json` : `visit-route-udc2026-${date}.json`;
+/**
+ * 控え（バックアップ）の JSON のファイル名。date は日本時間の YYYY-MM-DD。broken は壊れて退避したデータ、
+ * previous は1世代の控え（直前の状態）、release は更新前の控え（PRD D491。date はどちらも控えを残した日）
+ */
+export function backupFileName(date: string, kind: 'current' | 'broken' | 'previous' | 'release' = 'current'): string {
+  return kind === 'current' ? `visit-route-udc2026-${date}.json` : `visit-route-udc2026-${date}-${kind}.json`;
 }
 
 /**

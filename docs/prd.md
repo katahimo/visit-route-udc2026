@@ -78,14 +78,14 @@
 | テーマ | ファイル | D番号 |
 |---|---|---|
 | 予定を組む・定期パターン | [prd/arrange.md](prd/arrange.md) | D38〜D40 D64 D151〜D154 D165 D256 D257 D353 D355 D356 D358 D362 D372 D373 D376 D378 D405〜D407 D416 D434 D435 D442 |
-| 予定の形・日の予定・予定の共通の部品 | [prd/schedule.md](prd/schedule.md) | D4 D16 D18 D58 D63 D84 D217 D219 D224 D237 D269 D300〜D304 D306 D314〜D319 D321〜D332 D344〜D347 D417 |
+| 予定の形・日の予定・予定の共通の部品 | [prd/schedule.md](prd/schedule.md) | D4 D16 D18 D58 D63 D84 D217 D219 D224 D237 D269 D300〜D304 D306 D314〜D319 D321〜D332 D344〜D347 D417 D457 D458 D468 D472 D479〜D483 |
 | 月・週の予定・訪問の札・時間帯のバー | [prd/schedule-views.md](prd/schedule-views.md) | D42 D49〜D51 D53〜D57 D60 D62 D69 D70 D75〜D78 D80〜D82 D85 D108 D136〜D140 D177 D188 D189 D201 D223 D228 D266 D295 D339〜D343 D413 D433 |
-| AI の提案・条件・点数 | [prd/ai.md](prd/ai.md) | D7 D9 D10 D12 D17 D20 D25 D173 D229 D233 D235 D271 D286 |
+| AI の提案・条件・点数 | [prd/ai.md](prd/ai.md) | D7 D9 D10 D12 D17 D20 D25 D173 D229 D233 D235 D271 D286 D459〜D462 D484 D485 |
 | 欠勤・キャンセル | [prd/absence.md](prd/absence.md) | D26〜D29 D31 D32 D34 D35 D74 D167 D169〜D172 D203 D244〜D246 D264 D265 D296 D414 D418 D440 D446 |
-| 空き状況・問い合わせ | [prd/vacancy.md](prd/vacancy.md) | D45〜D47 D67 D79 D184 D187 D204 D258 D411 D412 |
-| 人と決まり・人の画面・相性・退職 | [prd/people.md](prd/people.md) | D5 D6 D8 D36 D37 D61 D65 D66 D68 D71〜D73 D109〜D117 D122〜D126 D198〜D200 D202 D205〜D208 D285 D298 D299 D308〜D313 D370 D420 |
-| 住所・地図・メール・道順 | [prd/contact.md](prd/contact.md) | D86〜D101 D118〜D121 D366〜D369 D415 D419 D427 D429 D436 D439 D445 D451〜D456 |
-| データ・Excel・フォーム・機能の入り切り | [prd/data.md](prd/data.md) | D1〜D3 D15 D23 D33 D44 D103〜D107 D191 D209〜D216 D227 D248〜D251 D253 D254 D276 D365 D371 D424 D441 D447〜D450 |
+| 空き状況・問い合わせ | [prd/vacancy.md](prd/vacancy.md) | D45〜D47 D67 D79 D184 D187 D204 D258 D411 D412 D478 |
+| 人と決まり・人の画面・相性・退職 | [prd/people.md](prd/people.md) | D5 D6 D8 D36 D37 D61 D65 D66 D68 D71〜D73 D109〜D117 D122〜D126 D198〜D200 D202 D205〜D208 D285 D298 D299 D308〜D313 D370 D420 D465 D467 |
+| 住所・地図・メール・道順 | [prd/contact.md](prd/contact.md) | D86〜D101 D118〜D121 D366〜D369 D415 D419 D427 D429 D436 D439 D445 D451〜D456 D473 D474 |
+| データ・Excel・フォーム・機能の入り切り | [prd/data.md](prd/data.md) | D1〜D3 D15 D23 D33 D44 D103〜D107 D191 D209〜D216 D227 D248〜D251 D253 D254 D276 D365 D371 D424 D441 D447〜D450 D466 D469 D486〜D494 |
 | メニュー・スマホ・確認・用語 | [prd/navigation.md](prd/navigation.md) | D59 D132 D133 D135 D146〜D150 D174〜D176 D179〜D183 D190 D194〜D197 D220〜D222 D230 D231 D236 D238〜D241 D252 D267 D268 D270 D272 D273 D275 D283 D284 D307 D333〜D335 D337 D338 D438 |
 | 最初の2問・決まった予定・情報量・顧客台帳 | [prd/simple.md](prd/simple.md) | D379〜D382 D384〜D387 D393〜D397 D400〜D404 D408 D409 D421 D423 D425 D426 D428 D430〜D432 D437 D443 D444 |
 
