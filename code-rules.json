@@ -12,6 +12,7 @@
     "src/evaluate/**": { "forbid": ["react", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },
     "src/reassign/**": { "forbid": ["react", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },
     "src/vacancy/**": { "forbid": ["react", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },
+    "src/transit/**": { "forbid": ["react", "src/lib/**", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },
     "src/excel/**": { "forbid": ["react", "src/components/**", "src/pages/**", "src/app/**"] },
     "src/seed/**": { "forbid": ["react", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },
     "src/lib/**": { "forbid": ["react", "react-dom", "src/store/**", "src/components/**", "src/pages/**", "src/app/**"] },

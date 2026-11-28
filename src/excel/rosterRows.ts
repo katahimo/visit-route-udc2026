@@ -22,6 +22,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_TRANSIT_FALLBACK_COL,
 } from './layout';
 import { readPlace2, sameAddress, withoutPlace2Pin } from './place2Cols';
 import {
@@ -36,6 +37,7 @@ import {
   readPerson,
   readPostal,
   readStaffIcon,
+  readTransitFallback,
   readTravelMinutes,
   Sheet,
   sheetMsg,
@@ -184,7 +186,7 @@ export function openRoster(
   if (!sheet.require([nameCol])) return errors.toError();
   const fixed =
     kind === 'staff'
-      ? [...Object.values(STAFF_COLS), STAFF_LAST_DAY_COL, STAFF_EMAIL_COL, STAFF_ICON_COL]
+      ? [...Object.values(STAFF_COLS), STAFF_TRANSIT_FALLBACK_COL, STAFF_LAST_DAY_COL, STAFF_EMAIL_COL, STAFF_ICON_COL]
       : [
           ...Object.values(CLIENT_COLS),
           CLIENT_TENTATIVE_COL,
@@ -322,13 +324,23 @@ export function readStaffRows(ctx: RosterCtx, rows: Row[], match: (r: Row) => Ma
     const email = pick(ctx, r, STAFF_EMAIL_COL, () => readEmail(r, STAFF_EMAIL_COL) ?? '', cur?.email ?? '');
     // アイコン（ADR-0050）：列が無ければ今の値のまま
     const icon = pick(ctx, r, STAFF_ICON_COL, () => readStaffIcon(r, STAFF_ICON_COL) ?? '', cur?.icon ?? '');
+    // バスで行けないときの手段（ADR-0116）：列が無ければ今の値のまま、空なら無し（なし）
+    const transitFallback = pick(
+      ctx,
+      r,
+      STAFF_TRANSIT_FALLBACK_COL,
+      () => readTransitFallback(r, STAFF_TRANSIT_FALLBACK_COL) ?? undefined,
+      cur?.transitFallback,
+    );
     const p = mergePerson(r, ctx.cols, cur);
+    const { transitFallback: _was, ...rest } = cur ?? {};
     const person: Staff = {
-      ...(cur ?? {}),
+      ...rest,
       id: m.id,
       name: m.name,
       home: { ...(cur?.home ?? {}), ...home },
       travelMode,
+      ...(transitFallback ? { transitFallback } : {}),
       workDays,
       shiftStart,
       shiftEnd,

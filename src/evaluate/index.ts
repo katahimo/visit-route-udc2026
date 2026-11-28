@@ -17,15 +17,19 @@ import {
   ALLOWED_STAFF_RULE_ID,
   balanceOff,
   balancePoints,
+  blockedLegs,
   EPS,
   FAR_TRIP_LABEL,
   FAR_TRIP_RULE_ID,
+  NO_TRANSIT_LABEL,
+  NO_TRANSIT_RULE_ID,
   naiveSeqs,
   PIN_RULE_ID,
   scheduleRoute,
   soloBroken,
   TRAVEL_TOO_FAR_RULE_ID,
   totalPoints,
+  travelOf,
   travelTooFarLabel,
   VISIT_TYPE_RULE_ID,
 } from '../matching';
@@ -108,6 +112,15 @@ function scorePlaced(problem: Problem, p: Placed): PlanScore {
     }
     for (const x of t.violations)
       hardViolations.push({ visitId: x.visitId, staffId, kind: x.kind, label: TIME_LABEL[x.kind] });
+    // バスで行けない区間（つながない組。ADR-0116）：その区間の行き先の訪問（自宅へ帰る区間は最後の訪問）を違反にする
+    const seq = p.seqs[s]!;
+    for (const k of new Set(blockedLegs(problem, s, seq).map((k) => Math.min(k, seq.length - 1))))
+      hardViolations.push({
+        visitId: problem.visits[seq[k]!]!.id,
+        staffId,
+        kind: 'notAllowed',
+        label: NO_TRANSIT_LABEL,
+      });
     // 遠方（出張）の訪問の日にほかの〈利用者さん〉の訪問を並べた（ADR-0096）：遠方の訪問を違反にする
     if (soloBroken(problem, p.seqs[s]!))
       for (const v of p.seqs[s]!)
@@ -216,7 +229,7 @@ function whyUnassigned(problem: Problem, p: Placed, v: number): Reason[] {
 }
 
 /**
- * 可の担当 s の今の列に、入っていない訪問 v が入らない（入る）原因の1つ：遠方（出張）の日・移動が間に合わない・件数の上限・
+ * 可の担当 s の今の列に、入っていない訪問 v が入らない（入る）原因の1つ：遠方（出張）の日・バスで行けない・移動が間に合わない・件数の上限・
  * 入れられるが外れた（cost）・時間が合わない（time。重なる訪問の時刻）。文は「名前：…」
  */
 function staffCause(problem: Problem, p: Placed, v: number, s: number): Reason {
@@ -232,9 +245,11 @@ function staffCause(problem: Problem, p: Placed, v: number, s: number): Reason {
   const cap = problem.balance?.cap?.[s];
   if (!fits && farTripBlocks(problem, seq, v))
     return { ruleId: FAR_TRIP_RULE_ID, label: `${st.name}：${FAR_TRIP_LABEL}`, points: INF };
+  if (!fits && noTransitBlocks(problem, s, seq, v))
+    return { ruleId: NO_TRANSIT_RULE_ID, label: `${st.name}：${NO_TRANSIT_LABEL}`, points: INF };
   if (!fits && scheduleRoute(problem, s, [v], 'strict') === null) {
     // その訪問だけでも間に合わない：可否（稼働時間帯）は満たすので、家からの移動が原因（ADR-0096）
-    const minutes = problem.travel[st.point]![pv.point]!;
+    const minutes = travelOf(problem, s).minutes[st.point]![pv.point]!;
     return { ruleId: TRAVEL_TOO_FAR_RULE_ID, label: `${st.name}：${travelTooFarLabel(minutes)}`, points: INF };
   }
   if (fits && cap !== undefined && seq.length + 1 > cap)
@@ -275,6 +290,20 @@ export function unplacedCauses(
   return out;
 }
 
+/**
+ * 列 seq のどの位置に訪問 v を入れても、v に来る区間か v から出る区間がつながない組（バスで行けない）になるか（ADR-0116）
+ */
+function noTransitBlocks(problem: Problem, s: number, seq: readonly number[], v: number): boolean {
+  if (!travelOf(problem, s).blocked) return false;
+  for (let pos = 0; pos <= seq.length; pos++) {
+    const t = [...seq];
+    t.splice(pos, 0, v);
+    const legs = blockedLegs(problem, s, t);
+    if (!legs.includes(pos) && !legs.includes(pos + 1)) return false;
+  }
+  return true;
+}
+
 /** 列 seq に訪問 v を足すと、遠方（出張）の訪問とほかの〈利用者さん〉の訪問が同じ列になるか（ADR-0096） */
 function farTripBlocks(problem: Problem, seq: readonly number[], v: number): boolean {
   return seq.length > 0 && soloBroken(problem, [...seq, v]);
@@ -308,32 +337,35 @@ export function naivePlan(problem: Problem): Record<string, string[]> {
   return routes;
 }
 
-/** u と v の両方を担当できる人がいるか */
-function shareStaff(problem: Problem, u: number, v: number): boolean {
-  const au = problem.allowed[u]!;
-  const av = problem.allowed[v]!;
-  for (let s = 0; s < problem.staff.length; s++) if (au[s] && av[s]) return true;
-  return false;
-}
-
 /**
- * 同じ人のルートで u のすぐあとに v を置けうるか（緩めた判定：u を最も早く始めて終え、移動して v の latest に間に合う。
- * 稼働時間帯は見ない）。下限に使うので、本当に置ける組を落とさないことだけが要る
+ * 同じ人のルートで u のすぐあとに v を置けうる担当の、その区間の移動（分）の最小（置けなければ Infinity）。緩めた判定：u と v の両方を
+ * 担当できる人の行列で、u を最も早く始めて終え、移動して v の latest に間に合う（稼働時間帯は見ない）。つながない組は除く。
+ * 下限に使うので、本当に置ける組を落とさないことだけが要る（人ごとの行列なので、担当できる人の最小をとる。ADR-0116）。
+ * below より短くならない人は見ない（呼ぶ側の最小より短いときだけ確かめる）
  */
-function canPrecede(problem: Problem, u: number, v: number): boolean {
-  if (u === v) return false;
+function precedeMinutes(problem: Problem, u: number, v: number, below: number): number {
+  if (u === v) return below;
   const pu = problem.visits[u]!;
   const pv = problem.visits[v]!;
-  return (
-    pu.earliest + pu.duration + problem.travel[pu.point]![pv.point]! <= pv.latest + EPS && shareStaff(problem, u, v)
-  );
+  const au = problem.allowed[u]!;
+  const av = problem.allowed[v]!;
+  let best = below;
+  for (let s = 0; s < problem.staff.length; s++) {
+    if (!au[s] || !av[s]) continue;
+    const m = travelOf(problem, s);
+    const t = m.minutes[pu.point]![pv.point]!;
+    if (t >= best || m.blocked?.[pu.point]![pv.point]) continue;
+    if (pu.earliest + pu.duration + t <= pv.latest + EPS) best = t;
+  }
+  return best;
 }
 
 /**
  * 100点満点の物差し。lowerBound（100点＝理想）＝どの案の費用もこれ以上になる下限：
  * - 割当：各訪問を、可否を満たす担当のうち割当費用が最小の人に
  * - 移動：ルートの移動＝各訪問に来る移動の和＋帰り＝各訪問から出る移動の和＋行き。よって
- *   max(Σ 来る移動の最小, Σ 出る移動の最小) 以上。来る元＝担当できる人の自宅か前に置けうる訪問、出る先＝担当できる人の自宅か後に置けうる訪問
+ *   max(Σ 来る移動の最小, Σ 出る移動の最小) 以上。来る元＝担当できる人の自宅か前に置けうる訪問、出る先＝担当できる人の自宅か後に置けうる訪問。
+ *   移動は担当できる人それぞれの行列（ADR-0116）の最小（事業所の多数決の手段の行列では、速い手段の人の案が下限を下回りうるため）
  * - 1件ごとに（割当＋移動）の下限が落とした訪問の点を超えるなら、落とした訪問の点にする（落とす案もあるので）
  * - 待ち・負担の均等は0。担当の候補がいない訪問は落とした訪問の点
  * visits＝訪問の件数（点数は 1件あたりの超過で減点する）
@@ -352,20 +384,19 @@ export function normalize(problem: Problem): ScoreScale {
     for (let s = 0; s < problem.staff.length; s++) {
       if (!problem.allowed[v]![s]) continue;
       if (problem.assignCost[v]![s]! < min) min = problem.assignCost[v]![s]!;
+      // その人の行列の自宅との区間（つながない組は除く）
       const home = problem.staff[s]!.point;
-      inMin = Math.min(inMin, problem.travel[home]![pv.point]!);
-      outMin = Math.min(outMin, problem.travel[pv.point]![home]!);
+      const m = travelOf(problem, s);
+      if (!m.blocked?.[home]![pv.point]) inMin = Math.min(inMin, m.minutes[home]![pv.point]!);
+      if (!m.blocked?.[pv.point]![home]) outMin = Math.min(outMin, m.minutes[pv.point]![home]!);
     }
     if (min === INF) {
       lowerDropped++;
       continue;
     }
     for (let u = 0; u < nV; u++) {
-      const pu = problem.visits[u]!;
-      if (problem.travel[pu.point]![pv.point]! < inMin && canPrecede(problem, u, v))
-        inMin = problem.travel[pu.point]![pv.point]!;
-      if (problem.travel[pv.point]![pu.point]! < outMin && canPrecede(problem, v, u))
-        outMin = problem.travel[pv.point]![pu.point]!;
+      inMin = precedeMinutes(problem, u, v, inMin);
+      outMin = precedeMinutes(problem, v, u, outMin);
     }
     lowerAssign += min;
     sumIn += Math.min(DROP_POINTS, min + inMin) - min;

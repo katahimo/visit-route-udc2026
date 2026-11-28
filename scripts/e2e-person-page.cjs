@@ -615,7 +615,7 @@ async function staffPage(page) {
   );
   await other.close();
   await settle(page, 300);
-  await page.getByTestId('staff-row').filter({ hasText: '市役所 まち子' }).first().locator('td').nth(2).click();
+  await page.getByTestId('staff-row').filter({ hasText: '市役所 みやこ' }).first().locator('td').nth(2).click();
   await cal(page).waitFor();
   await settle(page, 400);
   const tabs = await page

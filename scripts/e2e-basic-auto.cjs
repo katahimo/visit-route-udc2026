@@ -274,12 +274,26 @@ async function oneOff(page, dlg) {
 }
 
 /** 今日の最初の担当の列の最初の帯の訪問 ID */
-const firstVisit = (page) =>
-  page.locator('.route-col:not(.route-col-none) .tl-band').first().getAttribute('data-visit');
+const firstVisit = (page, except = null) =>
+  page
+    .locator(`.route-col:not(.route-col-none) .tl-band${except ? `:not([data-visit="${except}"])` : ''}`)
+    .first()
+    .getAttribute('data-visit');
 
 /** 訪問を別の担当へ移す（帯 → 詳細の「担当を変える」→ 押せる最初のほかの人）。移した先の人の ID を返す */
 async function moveVisit(page, vid) {
-  await page.locator(`.tl-band[data-visit="${vid}"] .tl-band-btn`).click();
+  const band = page.locator(`.tl-band[data-visit="${vid}"] .tl-band-btn`);
+  await band.click();
+  // 直前に直した訪問の詳細が開いたままのときは、押すと詳細が閉じるので、もう一度押して開く
+  if (
+    !(await reBtn(page)
+      .waitFor({ timeout: 1500 })
+      .then(
+        () => true,
+        () => false,
+      ))
+  )
+    await band.click();
   await reBtn(page).waitFor({ timeout: 5000 });
   await reBtn(page).click();
   await reList(page).waitFor();
@@ -341,10 +355,12 @@ async function noTellWithIssues(page) {
   const d0 = await data(page);
   const open = visitsIn(d0, TODAY, TODAY).filter((v) => !v.cancelled && v.staffId === null);
   check(open.length > 0, '前提：今日に担当なしの訪問が残る（作った直後の組みを元に戻した初期データ）', open.length);
-  await moveVisit(page, await firstVisit(page));
+  const moved = await firstVisit(page);
+  await moveVisit(page, moved);
   await settle(page, 600);
   check(!(await data(page)).snapshots[TODAY], '要対応が残る日は、手で直しても伝えた記録を付けない');
-  await moveVisit(page, await firstVisit(page));
+  // 直した訪問（詳細が開いたまま）をもう一度押すと詳細が閉じるので、別の訪問を直す
+  await moveVisit(page, await firstVisit(page, moved));
   await settle(page, 600);
   check(!(await data(page)).snapshots[TODAY], 'もう一度直しても伝えた記録は無いまま');
   check(

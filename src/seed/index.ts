@@ -28,8 +28,11 @@ import {
   VISIT_RULE_SEEDS,
 } from './people';
 import { INITIAL_PRESETS, initialPresets } from './presets';
+import { withUsualStaff } from './usualAssign';
 
 /** 初期の日数（今日から） */
+/** デモの車の駐車・玄関までの分（京都市の中心部。PRD D454。ADR-0118） */
+export const DEMO_PARK_MINUTES = 12;
 export const DEMO_DAYS = 14;
 
 function initialStaff(): Staff[] {
@@ -37,7 +40,8 @@ function initialStaff(): Staff[] {
     id: s.id,
     name: s.name,
     home: { address: s.address, lat: s.lat, lng: s.lng },
-    travelMode: 'DRIVE' as const,
+    travelMode: s.travelMode,
+    ...(s.transitFallback ? { transitFallback: s.transitFallback } : {}),
     workDays: s.workDays,
     shiftStart: s.shift[0],
     shiftEnd: s.shift[1],
@@ -91,13 +95,14 @@ export function createDemoData(today: string): DemoData {
     baseDate: today,
     seed: 1,
     org: {
-      name: 'デモ訪問サービス（架空）',
+      name: '鴨川訪問ケア（架空）',
       industry: 'care',
       terms: { client: DEFAULT_TERMS.care.client, staff: 'スタッフ' },
       fareYenPerKm: 10,
       spanLimitHours: SPAN_LIMIT_DEFAULT_HOURS,
       roadTravel: { ...ROAD_TRAVEL_DEFAULT },
-      lineTravel: { ...LINE_TRAVEL_DEFAULT },
+      // 京都市の中心部は訪問先の近くに駐車場が無いことが多い：車は駐車場を探して玄関まで 12分を見込む（PRD D454。ADR-0118）
+      lineTravel: { ...LINE_TRAVEL_DEFAULT, parkMinutes: DEMO_PARK_MINUTES },
       // 機能の入り切り（ADR-0028・ADR-0072）：初期データはエキスパート機能だけ切（ほかは入）
       features: { expert: false },
     },
@@ -118,56 +123,11 @@ export function createDemoData(today: string): DemoData {
     presets: initialPresets(),
     // 点数の基準は「バランス」（ADR-0010）
     scorePresetId: INITIAL_PRESETS[0]!.id,
+    // 公共交通の所要の表（PRD D451。ADR-0115）は初めは入れない（京都市営バスの時刻表から作る表は、ODPT のトークンが来てから
+    // scripts/build-seed-transit.ts で作る）。無いあいだは直線距離からの見積もり（lineTravel）で計算する
   };
   const { availability, owners } = generateDays(base, today, DEMO_DAYS);
-  return { ...base, availability, patterns: withUsualStaff(base.patterns, owners, staff) };
-}
-
-/** 繰り返しの担当を決めるときの、前後の訪問との間（分。移動の目安） */
-const USUAL_GAP_MINUTES = 30;
-
-/**
- * 繰り返しの担当（いつもの担当。版2：〈利用者さん〉は担当を持たない。ADR-0053）：内部で作った手作業らしい割当で多く担当した人の順に、
- * 繰り返しの曜日にみな勤務し、同じ曜日のその人のほかの繰り返しと時間（前後 USUAL_GAP_MINUTES 分）が重ならない人。
- * 入る人がいなければ担当なし（AI で組む）。開始の早い繰り返しから決める。リハビリの繰り返しは seed/patterns の担当のまま
- */
-function withUsualStaff(
-  patterns: DemoData['patterns'],
-  owners: Map<string, { clientId: string; staffId: string }>,
-  staff: readonly Staff[],
-): DemoData['patterns'] {
-  const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-  const span = (p: DemoData['patterns'][number]) => ({
-    start: toMin(p.earliestStart),
-    end: toMin(p.latestStart) + p.durationMinutes,
-  });
-  const taken = new Map<string, DemoData['patterns'][number][]>();
-  const fits = (sid: string, p: DemoData['patterns'][number]) => {
-    const s = staff.find((x) => x.id === sid);
-    if (!s || !p.weekdays.every((w) => s.workDays.includes(w))) return false;
-    const a = span(p);
-    return (taken.get(sid) ?? []).every((q) => {
-      if (!q.weekdays.some((w) => p.weekdays.includes(w))) return true;
-      const b = span(q);
-      return a.end + USUAL_GAP_MINUTES <= b.start || b.end + USUAL_GAP_MINUTES <= a.start;
-    });
-  };
-  for (const p of patterns)
-    if (p.usualStaffId !== null) taken.set(p.usualStaffId, [...(taken.get(p.usualStaffId) ?? []), p]);
-  const order = [...patterns]
-    .filter((p) => p.usualStaffId === null)
-    .sort((a, b) => a.earliestStart.localeCompare(b.earliestStart) || a.id.localeCompare(b.id));
-  const chosen = new Map<string, string | null>();
-  for (const p of order) {
-    const count = new Map<string, number>();
-    for (const o of owners.values())
-      if (o.clientId === p.clientId) count.set(o.staffId, (count.get(o.staffId) ?? 0) + 1);
-    const candidates = [...count].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([id]) => id);
-    const pick = candidates.find((sid) => fits(sid, p)) ?? null;
-    chosen.set(p.id, pick);
-    if (pick) taken.set(pick, [...(taken.get(pick) ?? []), p]);
-  }
-  return patterns.map((p) => (chosen.has(p.id) ? { ...p, usualStaffId: chosen.get(p.id) ?? null } : p));
+  return { ...base, availability, patterns: withUsualStaff(base, today, owners) };
 }
 
 /**

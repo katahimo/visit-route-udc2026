@@ -18,6 +18,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_TRANSIT_FALLBACK_COL,
 } from './layout';
 import { readPlace2 } from './place2Cols';
 import {
@@ -28,6 +29,7 @@ import {
   readPerson,
   readPostal,
   readStaffIcon,
+  readTransitFallback,
   readTravelMinutes,
   type Sheet,
   sheetMsg,
@@ -53,6 +55,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
   const staff: Staff[] = [];
   const cols = personCols(staffSheet, ctx.items, 'staff', [
     ...Object.values(STAFF_COLS),
+    STAFF_TRANSIT_FALLBACK_COL,
     STAFF_LAST_DAY_COL,
     STAFF_EMAIL_COL,
     STAFF_ICON_COL,
@@ -71,6 +74,8 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
     const travelMode = mText === null ? null : lookup(travelModeLabels, mText);
     if (mText !== null && travelMode === null)
       r.err(C.travelMode, `「${Object.values(travelModeLabels).join('」「')}」のどれかで書いてください`);
+    // バスで行けないときの手段（ADR-0116）：列が無い古いブック・空は無し（なし）
+    const transitFallback = readTransitFallback(r, STAFF_TRANSIT_FALLBACK_COL);
     const workDays = parseWorkDays(r.text(C.workDays));
     if (workDays === null) r.err(C.workDays, '曜日は「月火水木金」のように書いてください');
     const shiftStart = r.time(C.shiftStart);
@@ -91,6 +96,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
       icon !== null &&
       name !== null &&
       travelMode &&
+      transitFallback !== null &&
       workDays &&
       shiftStart &&
       shiftEnd &&
@@ -103,6 +109,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
         name,
         home: { address, lat, lng },
         travelMode,
+        ...(transitFallback ? { transitFallback } : {}),
         workDays,
         shiftStart,
         shiftEnd,

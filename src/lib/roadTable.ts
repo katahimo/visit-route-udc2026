@@ -75,7 +75,10 @@ export function roadPointsOf(data: Pick<DemoData, 'staff' | 'clients'>, today: s
 }
 
 /** 表に無い地点の数（位置を足した・動かした地点。押し直すと入る） */
-export function roadMissingCount(table: RoadTable | undefined, points: readonly LatLng[]): number {
+export function roadMissingCount<T extends { points: readonly LatLng[] }>(
+  table: T | undefined,
+  points: readonly LatLng[],
+): number {
   const have = new Set((table?.points ?? []).map(roadPointKey));
   return points.filter((p) => !have.has(roadPointKey(p))).length;
 }

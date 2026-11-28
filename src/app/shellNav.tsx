@@ -1,4 +1,5 @@
 import {
+  Bus,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -45,6 +46,7 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   staff: UserRound,
   hours: Clock,
   workload: Timer,
+  transit: Bus,
   rules: SlidersHorizontal,
   types: Layers,
   items: Tags,

@@ -118,6 +118,7 @@ export function useCompileInput(data: DemoData): CompileInput {
       data.patterns,
       data.clientLeaves,
       data.roads,
+      data.transit,
     ],
   );
 }

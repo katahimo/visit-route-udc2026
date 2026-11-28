@@ -66,12 +66,12 @@ describe('workbookCountsText・excelFileName・rosterFileName', () => {
     );
   });
   it('ファイル名は英字だけ', () => {
-    expect(excelFileName('2026-10-12')).toBe('staff-assign-demo-2026-10-12.xlsx');
-    expect(rosterFileName('staff', 'xlsx', '2026-10-12')).toBe('staff-assign-demo-staff-2026-10-12.xlsx');
-    expect(rosterFileName('client', 'csv', '2026-10-12')).toBe('staff-assign-demo-clients-2026-10-12.csv');
+    expect(excelFileName('2026-10-12')).toBe('visit-route-udc2026-2026-10-12.xlsx');
+    expect(rosterFileName('staff', 'xlsx', '2026-10-12')).toBe('visit-route-udc2026-staff-2026-10-12.xlsx');
+    expect(rosterFileName('client', 'csv', '2026-10-12')).toBe('visit-route-udc2026-clients-2026-10-12.csv');
     // 0人のとき（テンプレート）は日付の代わりに template
-    expect(rosterFileName('client', 'xlsx', '2026-10-12', true)).toBe('staff-assign-demo-clients-template.xlsx');
-    expect(rosterFileName('staff', 'csv', '2026-10-12', true)).toBe('staff-assign-demo-staff-template.csv');
+    expect(rosterFileName('client', 'xlsx', '2026-10-12', true)).toBe('visit-route-udc2026-clients-template.xlsx');
+    expect(rosterFileName('staff', 'csv', '2026-10-12', true)).toBe('visit-route-udc2026-staff-template.csv');
   });
 });
 

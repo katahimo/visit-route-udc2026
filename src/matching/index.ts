@@ -18,10 +18,12 @@ export { balanceOff, balancePoints, dropPointsOf, overCap, totalPoints } from '.
 export { bestInsertion } from './insertion';
 export { naiveSeqs } from './naive';
 export { type RoadLeg, roadMinutes, roadPointKey } from './roads';
-export { EPS, fitStart, routeCost, scheduleRoute, soloBroken } from './timing';
+export { blockedLegs, EPS, fitStart, routeCost, scheduleRoute, soloBroken, travelOf } from './timing';
 export {
   FAR_TRIP_LABEL,
   FAR_TRIP_RULE_ID,
+  NO_TRANSIT_LABEL,
+  NO_TRANSIT_RULE_ID,
   TRAVEL_TOO_FAR_RULE_ID,
   TRAVEL_TOO_FAR_WORD,
   travelTooFarLabel,

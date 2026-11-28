@@ -24,14 +24,14 @@ const { openContext, pagePerStep } = require('./lib/steps.cjs');
 const ZIP_ONE = {
   status: 200,
   message: null,
-  results: [{ address1: '宮城県', address2: '仙台市青葉区', address3: '一番町' }],
+  results: [{ address1: '京都府', address2: '京都市中京区', address3: '上本能寺前町' }],
 };
 const ZIP_TWO = {
   status: 200,
   message: null,
   results: [
-    { address1: '宮城県', address2: '仙台市青葉区', address3: '一番町' },
-    { address1: '宮城県', address2: '仙台市青葉区', address3: '二日町' },
+    { address1: '京都府', address2: '京都市中京区', address3: '上本能寺前町' },
+    { address1: '京都府', address2: '京都市中京区', address3: '下本能寺前町' },
   ],
 };
 const feature = (lng, lat, title) => ({
@@ -40,10 +40,10 @@ const feature = (lng, lat, title) => ({
   properties: { title },
 });
 const GSI_TWO = [
-  feature(140.8716, 38.2601, '宮城県仙台市青葉区一番町一丁目'),
-  feature(140.88, 38.27, '宮城県仙台市青葉区一番町二丁目'),
+  feature(135.7681, 35.0117, '京都府京都市中京区上本能寺前町'),
+  feature(135.769, 35.012, '京都府京都市中京区下本能寺前町'),
 ];
-const GSI_ONE = [feature(140.8716, 38.2601, '宮城県仙台市青葉区一番町一丁目')];
+const GSI_ONE = [feature(135.7681, 35.0117, '京都府京都市中京区上本能寺前町')];
 
 /**
  * 偽の検索サービス。mode：ok（応答を返す）・notFound・abort（つながらない）・hang（応答しない）。delay で応答を遅らせる。
@@ -133,12 +133,12 @@ async function basics(page, fake) {
   }
   check(/郵便番号・住所のみ送信/.test(await box.getByTestId('place-notice').textContent()), '〈利用者さん〉：注記');
   const before = await page.getByTestId('client-address').inputValue();
-  await page.getByTestId('client-postal').fill('  ９８０ －　０８１１  ');
+  await page.getByTestId('client-postal').fill('  ６０４ －　８５７１  ');
   await page.getByTestId('client-address').fill(`${before}`);
   await settle(page, 400);
   check(fake.calls.length === 0, '開いただけ・打っただけでは送らない', fake.calls);
   // 押せない理由は読み上げでも聞こえる
-  await page.getByTestId('client-postal').fill('980-08');
+  await page.getByTestId('client-postal').fill('604-85');
   check(
     (await page.getByTestId('client-postal').getAttribute('aria-describedby')) !== null &&
       (await page.getByTestId('client-postal-search').getAttribute('aria-describedby')) !== null,
@@ -149,19 +149,19 @@ async function basics(page, fake) {
   await settle(page, 200);
   check(fake.calls.length === 0, '7桁でなければ送らない');
   // 2 正規化（空白の多い貼り付け）
-  await page.getByTestId('client-postal').fill('  ９８０ －　０８１１  ');
+  await page.getByTestId('client-postal').fill('  ６０４ －　８５７１  ');
   await page.getByTestId('client-postal').blur();
-  check((await page.getByTestId('client-postal').inputValue()) === '9800811', '郵便番号を7桁に直す（離れたとき）');
+  check((await page.getByTestId('client-postal').inputValue()) === '6048571', '郵便番号を7桁に直す（離れたとき）');
   // 3 候補・元に戻す
   fake.zip.body = ZIP_TWO;
   await page.getByTestId('client-address').fill('東京都千代田区1-1');
   await page.getByTestId('client-postal-search').click();
-  await untilValue(page.getByTestId('client-address'), (v) => v === '宮城県仙台市青葉区一番町');
-  check(fake.calls.length === 1 && /\?zipcode=9800811$/.test(fake.calls[0]), '送るのは zipcode だけ', fake.calls);
+  await untilValue(page.getByTestId('client-address'), (v) => v === '京都府京都市中京区上本能寺前町');
+  check(fake.calls.length === 1 && /\?zipcode=6048571$/.test(fake.calls[0]), '送るのは zipcode だけ', fake.calls);
   check((await page.getByTestId('postal-candidate').count()) === 2, '郵便番号の候補が出る');
   await page.getByTestId('postal-candidate').nth(1).click();
   check(
-    (await page.getByTestId('client-address').inputValue()) === '宮城県仙台市青葉区二日町',
+    (await page.getByTestId('client-address').inputValue()) === '京都府京都市中京区下本能寺前町',
     '候補を押すと住所を置き換える',
   );
   await page.getByTestId('client-address-undo').click();
@@ -171,27 +171,29 @@ async function basics(page, fake) {
   );
   // 住所 → ピン（候補つき）
   fake.gsi.body = GSI_TWO;
-  await page.getByTestId('client-address').fill('宮城県仙台市青葉区一番町1-1');
+  await page.getByTestId('client-address').fill('京都府京都市中京区上本能寺前町1-1');
   await page.getByTestId('client-geo-search').click();
-  await until(box.getByTestId('place-pin-text'), /38\.26010/);
+  await until(box.getByTestId('place-pin-text'), /35\.01170/);
   const q = fake.calls.at(-1);
-  check(/AddressSearch\?q=宮城県仙台市青葉区一番町1-1$/.test(q), '送るのは q だけ', q);
+  check(/AddressSearch\?q=京都府京都市中京区上本能寺前町1-1$/.test(q), '送るのは q だけ', q);
   check((await page.getByTestId('geo-candidate').count()) === 2, '住所の候補が出る');
   await page.getByTestId('geo-candidate').nth(1).click();
-  check(/38\.27000/.test(await pinText(page, 'client')), '候補を押すとピンを置き直す');
+  check(/35\.01200/.test(await pinText(page, 'client')), '候補を押すとピンを置き直す');
   // ピンがある状態で郵便番号から住所を差し替えても、ピンは残る
   fake.zip.body = ZIP_ONE;
   await page.getByTestId('client-address').fill('東京都');
   await page.getByTestId('client-postal-search').click();
   const s = await until(box.getByTestId('place-lookup-status'), /緯度・経度は前のまま/);
   check(/『住所から入れ直す』を押してください/.test(s), 'ピンがあれば入れ直しを促す知らせ', s);
-  check(/38\.27000/.test(await pinText(page, 'client')), 'ピンは消さずに残す');
+  check(/35\.01200/.test(await pinText(page, 'client')), 'ピンは消さずに残す');
   // 9 保存で postalCode が入る
   await page.getByRole('button', { name: '保存' }).click();
   await settle(page, 400);
   const c1 = (await stored(page)).clients.find((c) => c.id === 'c1');
   check(
-    c1.place.postalCode === '9800811' && c1.place.address === '宮城県仙台市青葉区一番町' && c1.place.lat === 38.27,
+    c1.place.postalCode === '6048571' &&
+      c1.place.address === '京都府京都市中京区上本能寺前町' &&
+      c1.place.lat === 35.012,
     '〈利用者さん〉：保存で郵便番号・住所・位置が入る',
     c1.place,
   );
@@ -266,7 +268,7 @@ async function races(page, fake) {
   const status = page.getByTestId('vacancy-status');
   // 5 連打しても1回
   fake.zip.delay = 600;
-  await page.getByTestId('vacancy-postal').fill('9800811');
+  await page.getByTestId('vacancy-postal').fill('6048571');
   await page.getByTestId('vacancy-postal-search').click({ clickCount: 3, delay: 20 });
   // 探している間（aria-disabled）にもう一度押す
   await page.getByTestId('vacancy-postal-search').click({ force: true });
@@ -275,7 +277,7 @@ async function races(page, fake) {
   // 6 郵便番号を探している途中に住所を書き換えたら、古い応答で上書きしない
   fake.zip.delay = 800;
   await page.getByTestId('vacancy-address').fill('');
-  await page.getByTestId('vacancy-postal').fill('9800812');
+  await page.getByTestId('vacancy-postal').fill('6048572');
   let sent = fake.calls.length;
   let answered = fake.answered;
   await page.getByTestId('vacancy-postal-search').click();
@@ -301,12 +303,12 @@ async function races(page, fake) {
   );
   // 住所を探している途中に住所を書き換えたら、ピンを置かない
   fake.gsi.delay = 800;
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町');
   sent = fake.calls.length;
   answered = fake.answered;
   await page.getByTestId('vacancy-geo-search').click();
   await untilSent(fake, sent);
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町2-2');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町2-2');
   await untilAnswered(page, fake, answered);
   check(/未登録/.test(await pinText(page, 'vacancy')), '途中で住所を書き換えたら、古い応答でピンを置かない');
   fake.zip.delay = 0;
@@ -316,7 +318,7 @@ async function races(page, fake) {
   fake.zip.delay = 800;
   await openClient(page, 'c3');
   const addr0 = await page.getByTestId('client-address').inputValue();
-  await page.getByTestId('client-postal').fill('9800811');
+  await page.getByTestId('client-postal').fill('6048571');
   sent = fake.calls.length;
   answered = fake.answered;
   await page.getByTestId('client-postal-search').click();
@@ -324,7 +326,7 @@ async function races(page, fake) {
   await cancelSection(page);
   await untilAnswered(page, fake, answered);
   const c3 = (await stored(page)).clients.find((c) => c.id === 'c3');
-  check(c3.place.address === addr0 && c3.place.postalCode !== '9800811', '探している途中に取り消したら書かない');
+  check(c3.place.address === addr0 && c3.place.postalCode !== '6048571', '探している途中に取り消したら書かない');
   await openClient(page, 'c3');
   check((await page.getByTestId('client-address').inputValue()) === addr0, '開き直しても古い応答は入らない');
   fake.zip.delay = 0;
@@ -347,19 +349,19 @@ async function vacancy(page) {
   const title = () => page.getByTestId('vacancy-table-card').locator('.section-title, h2, h3').first().textContent();
   check(/目安/.test(await title()), '場所が空なら目安');
   check(/郵便番号・住所のみ送信/.test(await page.getByTestId('vacancy-notice').textContent()), '空き状況：注記');
-  await page.getByTestId('vacancy-postal').fill('980-0811');
+  await page.getByTestId('vacancy-postal').fill('604-8571');
   await settle(page, 700);
   check((await calcs()) === 0, '郵便番号を打っても計算し直さない');
   await page.getByTestId('vacancy-postal-search').click();
-  await untilValue(page.getByTestId('vacancy-address'), (v) => v === '宮城県仙台市青葉区一番町');
-  check((await page.getByTestId('vacancy-postal').inputValue()) === '9800811', '空き状況：郵便番号を7桁に直す');
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町1-1');
+  await untilValue(page.getByTestId('vacancy-address'), (v) => v === '京都府京都市中京区上本能寺前町');
+  check((await page.getByTestId('vacancy-postal').inputValue()) === '6048571', '空き状況：郵便番号を7桁に直す');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町1-1');
   const gridBefore = await page.getByTestId('vacancy-grid').textContent();
   await page.getByTestId('vacancy-geo-search').click();
-  await until(page.getByTestId('vacancy-place').getByTestId('place-pin-text'), /38\.26010/);
+  await until(page.getByTestId('vacancy-place').getByTestId('place-pin-text'), /35\.01170/);
   await settle(page, 1200);
   const t1 = await title();
-  check(/宮城県仙台市青葉区一番町1-1への移動を含む/.test(t1), 'ピンで見出しが「移動を含む」に切り替わる', t1);
+  check(/京都府京都市中京区上本能寺前町1-1への移動を含む/.test(t1), 'ピンで見出しが「移動を含む」に切り替わる', t1);
   check(
     !/約/.test(await page.getByTestId('vacancy-grid').textContent()) &&
       gridBefore !== (await page.getByTestId('vacancy-grid').textContent()),
@@ -367,19 +369,19 @@ async function vacancy(page) {
   );
   // ピンがあるとき住所を打っても計算し直さない。見出しはピンを置いたときの住所のまま
   const n = await calcs();
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町1-1 ビル');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町1-1 ビル');
   await settle(page, 700);
   check((await calcs()) === n, 'ピンがあるとき住所を打っても計算し直さない');
-  check(/一番町1-1への移動を含む/.test(await title()), '見出しはピンを置いたときの住所');
+  check(/上本能寺前町1-1への移動を含む/.test(await title()), '見出しはピンを置いたときの住所');
   // 郵便番号から住所を差し替えてもピンは残り、知らせを出す
   await page.getByTestId('vacancy-address').fill('東京都');
   await page.getByTestId('vacancy-postal-search').click();
   const s = await until(page.getByTestId('vacancy-status'), /緯度・経度は前のまま/);
   check(
-    /『住所から入れ直す』/.test(s) && /38\.26010/.test(await pinText(page, 'vacancy')),
+    /『住所から入れ直す』/.test(s) && /35\.01170/.test(await pinText(page, 'vacancy')),
     '空き状況：住所を差し替えてもピンは残る',
   );
-  check(/一番町1-1への移動を含む/.test(await title()), '差し替えても見出しはピンを置いたときの住所');
+  check(/上本能寺前町1-1への移動を含む/.test(await title()), '差し替えても見出しはピンを置いたときの住所');
   await page.screenshot({ path: path.join(OUT_DIR, 'address-vacancy.png'), fullPage: true });
   // 仮押さえで postalCode が入る
   await page.getByTestId('hold-open').click();
@@ -388,7 +390,7 @@ async function vacancy(page) {
   await settle(page, 600);
   const c = (await stored(page)).clients.find((x) => x.displayName === '問い合わせ 確認さん');
   check(
-    c && c.place.postalCode === '9800811' && c.place.lat === 38.2601,
+    c && c.place.postalCode === '6048571' && c.place.lat === 35.0117,
     '仮押さえで postalCode・位置が入る',
     c?.place,
   );
@@ -408,7 +410,7 @@ async function holdNote(page) {
     '仮押さえ：場所が空の注記',
   );
   await page.getByRole('button', { name: '閉じる' }).last().click();
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町');
   await page.getByTestId('hold-open').click();
   const t = await page.locator('.side-panel, [role="dialog"]').last().textContent();
   check(/緯度・経度はあとで入れてください/.test(t) && !/場所が空なので/.test(t), '仮押さえ：住所だけのときの注記');
@@ -424,21 +426,21 @@ async function staffHome(page) {
     /保存しません/.test(await page.getByTestId('staff-home-place').textContent()),
     '自宅：郵便番号は保存しないと書く',
   );
-  await page.getByTestId('staff-home-postal').fill('980-0811');
+  await page.getByTestId('staff-home-postal').fill('604-8571');
   await page.getByTestId('staff-home-postal-search').click();
-  await untilValue(page.getByTestId('staff-home-address'), (v) => v.startsWith('宮城県仙台市青葉区一番町'));
+  await untilValue(page.getByTestId('staff-home-address'), (v) => v.startsWith('京都府京都市中京区上本能寺前町'));
   await page.getByRole('button', { name: '保存' }).click();
   await settle(page, 400);
   const s1 = (await stored(page)).staff.find((s) => s.id === 's1');
   check(
-    s1.home.address.startsWith('宮城県仙台市青葉区一番町') && !('postalCode' in s1.home),
+    s1.home.address.startsWith('京都府京都市中京区上本能寺前町') && !('postalCode' in s1.home),
     '自宅：住所は保存し、郵便番号は保存しない',
     s1.home,
   );
   // 保存すると読むだけに戻る（PRD D308）。郵便番号は出さず、直し直すと郵便番号は空
   const home = page.locator('[data-testid="person-sec"][data-section="home"]');
   check(
-    (await home.getByTestId('staff-home-place').count()) === 0 && !/980-?0811/.test(await home.textContent()),
+    (await home.getByTestId('staff-home-place').count()) === 0 && !/604-?8571/.test(await home.textContent()),
     '自宅：保存すると読むだけに戻り、郵便番号は出ない',
   );
   await home.getByTestId('sec-edit').click();
@@ -577,8 +579,8 @@ async function staffWithoutHomes(page) {
     const d = JSON.parse(localStorage.getItem(key));
     const [a, b, c] = d.staff;
     a.home = { address: '架空区架空町3-3', lat: null, lng: null };
-    b.home = { address: '宮城県仙台市青葉区一番町', lat: null, lng: null };
-    c.home = { address: '宮城県仙台市青葉区二日町', lat: null, lng: null };
+    b.home = { address: '京都府京都市中京区上本能寺前町', lat: null, lng: null };
+    c.home = { address: '京都府京都市中京区下本能寺前町', lat: null, lng: null };
     c.active = false;
     localStorage.setItem(key, JSON.stringify(d));
   }, STORAGE_KEY);
@@ -619,7 +621,7 @@ async function staffPlaceAll(page, fake) {
   await untilTrue(async () => (await stored(page)).staff.find((s) => s.id === b.id)?.home.lat !== null);
   const calls = fake.calls.slice(sent);
   check(
-    calls.length === 1 && calls[0].includes('一番町'),
+    calls.length === 1 && calls[0].includes('上本能寺前町'),
     '〈スタッフ〉：行の［住所から探す］はその人の住所だけ送って自宅に置く',
     calls,
   );
@@ -630,7 +632,7 @@ async function staffPlaceAll(page, fake) {
   const after = (await stored(page)).staff;
   check(
     fake.calls.length - sent2 === 1 &&
-      !fake.calls.slice(sent2).some((u) => u.includes('二日町')) &&
+      !fake.calls.slice(sent2).some((u) => u.includes('下本能寺前町')) &&
       after.find((s) => s.id === c.id)?.home.lat === null &&
       (await page.getByTestId('place-all-failed').innerText()).includes(a.name),
     '〈スタッフ〉：まとめて置くと休止を除いて送り、見つからない人は置けなかった人に出す',

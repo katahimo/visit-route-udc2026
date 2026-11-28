@@ -9,8 +9,8 @@
 
 | 型 | フィールド |
 |---|---|
-| `Org` | `name` 1〜100・`industry`（`sitter`/`care`/`nursing`/`other`）・`terms`・`fareYenPerKm` 0〜1000（0＝交通費なし）・`spanLimitHours` 0〜24・0.5刻み（10。0＝注意しない）・`features`（`{}`）・`roadTravel`（`parkMinutes` 0〜60 の整数（5）・`trafficFactor` 1〜3（1.5）。道路の所要の補正。ADR-0101）・`lineTravel`（`detourFactor` 1〜3（1.3）・`driveKmh` 5〜80 の整数（25）。直線距離の見積もりの係数。ADR-0101） |
-| `Staff` | `id`・`name` 1〜50・`home`・`travelMode`（`DRIVE`/`BICYCLE`/`WALK`/`TRANSIT`）・`workDays`（0=日〜6=土）・`shiftStart`・`shiftEnd`・`active`・`traits`・`requirements`・`preferences`（訪問先の特性に対して。各20まで）・`lastDay`（最終勤務日。翌日から勤務なし。null）・`email`（''）・`icon`（印の中の1〜2文字。絵文字も可。''＝未設定で苗字の最初の1文字。無い古いデータは ''。版は上げない。schema は形だけ＝前後の空白なし・32コード単位まで。見た目で2文字まで（書記素）は画面の `staffIconError` と Excel の `readStaffIcon` で見る） |
+| `Org` | `name` 1〜100・`industry`（`sitter`/`care`/`nursing`/`other`）・`terms`・`fareYenPerKm` 0〜1000（0＝交通費なし）・`spanLimitHours` 0〜24・0.5刻み（10。0＝注意しない）・`features`（`{}`）・`roadTravel`（`parkMinutes` 0〜60 の整数（5）・`trafficFactor` 1〜3（1.5）。道路の所要の補正。ADR-0101）・`lineTravel`（`detourFactor` 1〜3（1.3）・`driveKmh` 5〜80 の整数（25）・`parkMinutes` 0〜60 の整数（0。車の区間に足す駐車・玄関まで。ADR-0118）。直線距離の見積もりの係数。ADR-0101。`contracts/travelSettings`） |
+| `Staff` | `id`・`name` 1〜50・`home`・`travelMode`（`DRIVE`/`BICYCLE`/`WALK`/`TRANSIT`）・`transitFallback?`（バスで行けないときの手段 `NONE`/`BICYCLE`/`DRIVE`。公共交通のときだけ効く。無し＝`NONE`。ADR-0116）・`workDays`（0=日〜6=土）・`shiftStart`・`shiftEnd`・`active`・`traits`・`requirements`・`preferences`（訪問先の特性に対して。各20まで）・`lastDay`（最終勤務日。翌日から勤務なし。null）・`email`（''）・`icon`（印の中の1〜2文字。絵文字も可。''＝未設定で苗字の最初の1文字。無い古いデータは ''。版は上げない。schema は形だけ＝前後の空白なし・32コード単位まで。見た目で2文字まで（書記素）は画面の `staffIconError` と Excel の `readStaffIcon` で見る） |
 | `Client` | `id`・`displayName` 1〜50・`kana` ≤50（''）・`place`（＋`postalCode` 空か7桁。''。任意の `travelMinutes` 1〜720 の整数（移動時間（片道・分））・`farTrip`（遠方（出張））。無し＝距離から見積もる・印なし。ADR-0096）・`note` ≤500・`color` 0〜7・`active`・`traits`・`requirements`・`preferences`・`tentative`（仮押さえ。false）・`entryNote`・`keyNote`・`parkingNote`・`cautionNote`（各 ≤200。''）・`allowedStaffIds` ≤50（`[]`＝限らない）・`stage`・`referrer`（`name` ≤50・`contact` ≤100・`note` ≤200・`email`。空＝`EMPTY_REFERRER`） |
 | `VisitType` | `id`・`name` 1〜20・`color` 0〜7・`durationMinutes` 5〜720（新しい訪問・パターンの初期値だけ）・`requirements` ≤20（常に必須）・`note` ≤200。20まで（`MAX_VISIT_TYPES`） |
 | `Pattern` | `id`・`clientId`・`typeId`（null＝問わない）・`weekdays` 1〜7個・`everyWeeks` 1〜4・`repeat`（`'weekly'`/`'monthly'`。`'weekly'`）・`monthWeeks` 1〜5（`[]`）・`dayTimes`（曜日・開始（早）・開始（遅）。7まで。`[]`）・`windowKind`・`earliestStart`・`latestStart`・`durationMinutes`・`from`・`to`（null＝続く）・`usualStaffId`（繰り返しの担当。null＝担当なし）・`usualStarts`（曜日ごとの標準の開始 `{ weekday, start: HH:mm }`。7まで・同じ曜日は1つ。`[]`）・`note` |
@@ -28,7 +28,7 @@
 
 ## データ一式・伝えた内容・振り直し（`src/contracts/data.ts`。ADR-0008・ADR-0010・ADR-0011・ADR-0020・ADR-0028・ADR-0053）
 
-`STORAGE_KEY = 'vrdemo:data:v1'`（版2も同じキー）、`DATA_VERSION = 2`、`ImportError = { code: 'INVALID_ARGUMENT'; message }`。
+`STORAGE_KEY = 'vrdemo:data:v1'`（版が上がっても同じキー）、`DATA_VERSION = 3`、`ImportError = { code: 'INVALID_ARGUMENT'; message }`。
 
 ```ts
 DemoData = { version: 2, baseDate /* seed の基準日 */, seed /* 乱数の種 */, org, items,
@@ -37,7 +37,8 @@ DemoData = { version: 2, baseDate /* seed の基準日 */, seed /* 乱数の種 
   patterns /* ≤2000 */, clientLeaves /* ≤2000 */,
   snapshots /* date → DaySnapshot＝伝えた内容（確定） */, reassigns /* date → ReassignInfo（反映した振り直しの日だけ） */,
   presets /* 1〜6 */, scorePresetId?,
-  roads? /* 道路の所要の表 { at, points: LatLng[]（500まで）, near: number[][]（地点ごとに近い順 50 件の行き先）, seconds, meters: number[][] }。ADR-0101 */ }
+  roads? /* 道路の所要の表 { at, points: LatLng[]（500まで）, near: number[][]（地点ごとに近い順 50 件の行き先）, seconds, meters: number[][] }。ADR-0101 */,
+  transit? /* 公共交通の所要の表 { at, date, from, to, feeds, points, near, seconds, unreachable?: string[]（バスで行けない行き先の bit の列の base64。無い古い表は印なし。ADR-0116） }。feeds の各件に任意の source（'gtfsData'｜'odpt'。無ければ gtfsData。ADR-0118）。ADR-0115 */ }
 DaySnapshot = { date, at /* 確定した時刻 ms */, visits: ToldVisit[] /* ≤500。取り消し・休みは入れない */ }
 ToldVisit = { id, clientId, staffId /* null＝担当なし */, start /* HH:mm。null 可 */ }
 ReassignInfo = { method: 'insert' | 'anneal', stayWeight? /* 案B 0〜5 */, insertRoutes? /* 案A の結果 */,
@@ -61,7 +62,7 @@ BookingImportResult = { data /* migrate 済み */, added, updated, removed /* �
 
 ### 版と移行
 
-今の版は2。版1（`version: 1`）のデータは移さない：`loadWithStatus` は版1を見つけたら初期データで始め（`outdated: true`）、画面が「データの形が変わったので初期データで始めます」（`OUTDATED_MESSAGE`）と知らせる。控えのファイル（JSON）の読み込みも版1なら同じ文で断る。版2の中で無いものは zod の既定値・`migrate` で読む：`absences`・`visitTypes`・`patterns`・`clientLeaves` は `[]`（null も）、`snapshots`・`reassigns` は `{}`、`presets` は `INITIAL_PRESETS`、`scorePresetId` は repair が先頭、`Visit.start` は null・`pinned` は false、`Pattern.usualStarts` は `[]`、`standard` は無し（登録していない）、`roads` は無し（取っていない）・`org.roadTravel`・`org.lineTravel` は既定、〈利用者さん〉の `stage` は `stageOfLegacy`、`org.features` は知らない ID・真偽でない値を捨てオブジェクトでなければ `{}`。ほかは上の表の（　）。
+今の版は3（版2で担当を訪問に持った。ADR-0053。版3は初期のプリセット「バランス」。ADR-0064）。前の版（`version` が 1・2）のデータは移さない：`loadWithStatus` は前の版を見つけたら初期データで始め（`outdated: true`）、画面が「データの形が変わったので初期データで始めます」（`OUTDATED_MESSAGE`）と知らせる。控えのファイル（JSON）の読み込みも前の版なら同じ文で断る。版3の中で無いものは zod の既定値・`migrate` で読む：`absences`・`visitTypes`・`patterns`・`clientLeaves` は `[]`（null も）、`snapshots`・`reassigns` は `{}`、`presets` は `INITIAL_PRESETS`、`scorePresetId` は repair が先頭、`Visit.start` は null・`pinned` は false、`Pattern.usualStarts` は `[]`、`standard` は無し（登録していない）、`roads` は無し（取っていない）・`org.roadTravel`・`org.lineTravel` は既定、〈利用者さん〉の `stage` は `stageOfLegacy`、`org.features` は知らない ID・真偽でない値を捨てオブジェクトでなければ `{}`。ほかは上の表の（　）。
 
 ## 項目・条件・プリセット（`src/contracts/rules.ts`。ADR-0002・ADR-0008・ADR-0010・ADR-0035・ADR-0070）
 
@@ -95,13 +96,15 @@ POINTS_PER_WEIGHT = 10; DROP_POINTS = 10000; KEEP_DROP_POINTS = DROP_POINTS * 10
 時刻は0時からの分、移動1分＝1点。
 
 ```ts
-Problem = { date, staff: { id, name, point, slots /* 欠勤・最終勤務日を引いた時間帯。空＝休み */ }[],
-  visits: { id, clientId, point, earliest, latest, duration, solo? /* 遠方（出張）。ADR-0096 */ }[], travel, meters /* [from][to] 自宅と訪問先 */,
+Problem = { date, staff: { id, name, point, slots /* 欠勤・最終勤務日を引いた時間帯。空＝休み */, travel /* travels の添字。ADR-0116 */ }[],
+  visits: { id, clientId, point, earliest, latest, duration, solo? /* 遠方（出張）。ADR-0096 */ }[],
+  travels: TravelMatrix[] /* 手段の組ごと。引くのは matching の travelOf(problem, staff) */,
   allowed, assignCost, reasons /* [visit][staff]。reasons は点の大きい順 */, waitPerMinute,
   balance: { perVisit, lo, hi, cap /* 必須なら hi+1、ほか null */ } | null, infeasible: { visit, reasons }[], stay? }
 Reason = { ruleId, label, points /* 可否の原因は Infinity */, level? /* 相性だけ 2|1|-1|-2 */ }
   // ruleId：Rule.id・'travel'・'wait'・'slot'・'time'・'noPlace'（位置が未登録の点。可否にはしない。ADR-0093）・'visitType'・'allowedStaff'・'pin'
-  //   担当なしの理由（explain）だけ：'travelTooFar'「移動が間に合わない（片道 約N分）」・'farTrip'「遠方（出張）の日はほかの訪問を入れません」（ADR-0096）
+  //   担当なしの理由（explain）だけ：'travelTooFar'「移動が間に合わない（片道 約N分）」・'farTrip'「遠方（出張）の日はほかの訪問を入れません」（ADR-0096）・'noTransit'「バスで行けない」（ADR-0116）
+TravelMatrix = { key /* 'DRIVE'・'TRANSIT:NONE' など */, minutes, meters /* [from][to] 自宅と訪問先 */, blocked: boolean[][] | null /* つながない組（バスで行けない・手段なし） */ }
 ProblemStay = { staff /* [visit] 元の担当の添字 | null */, start /* [visit] 元の開始 | null */, keep: boolean[], movePoints, minutePoints }
 SolveOptions = { seed, iterations, initial?: Routes }
 SolveResult = { routes, unassigned, score /* evaluate.score と一致 */, seed, iterations, stopped }
@@ -304,7 +307,7 @@ BICYCLE_NOTE = '自転車の経路が出ないときは、Google マップで徒
 | 項目 | ID・対象・名前・種類（あり/なし／選択肢から1つ／複数／数値／開始年）・選択肢 |
 | 条件 | ID・名前・種類・重み・必須（重み・必須は読み込むとプリセットのシートの点数の基準の行にそろえる。重みは1組。使い方のシートにも書く） |
 | プリセット | ID・名前・一言・重み：〈型〉…（空は0）・必須（型の名前）・点数の基準（○ は1行。無印なら先頭。ふだんの重み＝条件の重みの画面の重み）。1〜6行（いまのまま） |
-| 〈スタッフ〉 | ID・名前・移動手段・勤務する曜日・勤務開始・勤務終了・利用中・住所・緯度・経度・最終勤務日・メールアドレス・アイコン（任意の1〜2文字・文字列の書式。列が無い古いブックは未設定・名簿の読み込みで列が無ければ今の値のまま。2文字・32コード単位を超えれば行付きで止める）・特性：…・必要条件：…・希望：… |
+| 〈スタッフ〉 | ID・名前・移動手段・バスで行けないときの手段（なし・自転車・車（運転できる）。列が無い古いブック・空は無し。名簿の読み込みで列が無ければ今の値のまま。ADR-0116）・勤務する曜日・勤務開始・勤務終了・利用中・住所・緯度・経度・最終勤務日・メールアドレス・アイコン（任意の1〜2文字・文字列の書式。列が無い古いブックは未設定・名簿の読み込みで列が無ければ今の値のまま。2文字・32コード単位を超えれば行付きで止める）・特性：…・必要条件：…・希望：… |
 | 〈利用者さん〉 | ID・表示名・よみ（50字）・色（1〜8）・利用中・仮押さえ・郵便番号（文字列）・住所・緯度・経度・移動時間（片道・分。1〜720。空＝距離から見積もる）・遠方（出張）（○）・いつもの担当・担当できる人（名前を「、」か改行で。限らない）・メモ・入り方・鍵・駐車場・注意・段階（空なら利用中・仮押さえから）・紹介元・紹介元の連絡先・紹介元のメモ・紹介元のメールアドレス・特性：…・必要条件：…・希望：… |
 | 相性 | 行＝〈利用者さん〉、列＝〈スタッフ〉。◎○△×・空 |
 | 稼働時間 | 〈スタッフ〉・日付・時間帯（例 9:00-12:00、13:00-18:00。「休み」） |

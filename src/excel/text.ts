@@ -1,6 +1,6 @@
 // Excel のセルの文字と、データの値（特性・条件・時刻・日付）の変換（ADR-0006・design.md §5「Excel のブックの形」）
 // ExcelJS に依存しない純粋な関数だけを置く
-import type { Industry, TravelMode } from '../contracts/codes';
+import type { Industry, TransitFallback, TravelMode } from '../contracts/codes';
 import type { Terms } from '../contracts/documents';
 import {
   type Condition,
@@ -12,7 +12,13 @@ import {
   START_YEAR_MIN,
   type TraitValue,
 } from '../contracts/rules';
-import { ITEM_KIND_LABELS, ruleTypeLabel, TRAVEL_MODE_LABELS, WEEKDAY_LABELS } from '../lib/common';
+import {
+  ITEM_KIND_LABELS,
+  ruleTypeLabel,
+  TRANSIT_FALLBACK_LABELS,
+  TRAVEL_MODE_LABELS,
+  WEEKDAY_LABELS,
+} from '../lib/common';
 
 /** 業種の表示名（Excel の「事業所」シートだけで使う） */
 export const INDUSTRY_LABELS: Record<Industry, string> = {
@@ -278,6 +284,11 @@ export const ruleTypeLabels = (t: Terms) =>
   >;
 export const itemKindLabels = ITEM_KIND_LABELS;
 export const travelModeLabels: Record<TravelMode, string> = TRAVEL_MODE_LABELS;
+export const transitFallbackLabels: Record<TransitFallback, string> = TRANSIT_FALLBACK_LABELS;
+
+/** バスで行けないときの手段のセル（無ければ空。ADR-0116） */
+export const transitFallbackCell = (v: TransitFallback | undefined): string =>
+  v === undefined ? '' : transitFallbackLabels[v];
 
 // ---- 特性 ----
 

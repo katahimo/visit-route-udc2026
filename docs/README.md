@@ -1,6 +1,8 @@
 # docs の索引
 
-知りたいことに当たるファイル・節だけを読む。
+訪問ルートAI × GTFS（アーバンデータチャレンジ2026 応募版）の文書。知りたいことに当たるファイル・節だけを読む。
+
+- ベースライン：`katahimo/visit-route-demo` @ 9399d36 を複製し、公共交通（GTFS）の移動時間を足した時点（2026-11-15）。ADR-0001〜0114 はデモ版から引き継いだ判断、0115 から UDC2026 で足した判断。ADR・D番号はコードが参照するので振り直さない
 
 - どの文書も今の仕様だけを書く。経緯は git、判断の理由は ADR
 - 食い違ったら：契約は `src/contracts/`、要件は `prd.md`（＋ `prd/`）、設計は `design.md`（＋ `design/`）が正
@@ -14,6 +16,8 @@
 | 全体図・コンポーネントの責務・データの持ち主 | [design.md](design.md) §3・§4 |
 | 型・データの版・エラー・費用（契約） | [design.md](design.md) §5 → [design/contracts.md](design/contracts.md)。正は `src/contracts/` |
 | 画面の仕様（ルート・部品・文言・data-testid） | [design/pages.md](design/pages.md) → 画面別の `design/pages-*.md` |
+| 公共交通（GTFS）の移動時間・バスで行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D456・ADR-0115〜0119 |
+| UDC2026 の過去の受賞作・兵庫県の現状の調査と応募の筋書き | [udc2026.md](udc2026.md) |
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
 | e2e の走らせ方・書き方 | [e2e.md](e2e.md) |
@@ -34,6 +38,7 @@
 | [pages-month.md](design/pages-month.md) | 月の予定・まとめて確定・希望休・印刷 |
 | [pages-week.md](design/pages-week.md) | 週の予定 |
 | [pages-vacancy.md](design/pages-vacancy.md) | 空き状況・問い合わせの試算・案内文 |
+| [pages-transit.md](design/pages-transit.md) | 移動の診断（バスで行き来できる範囲・地区ごとの集計） |
 | [pages-basics.md](design/pages-basics.md) | 予定と相性の表（〈利用者さん〉のタブ） |
 | [pages-clients.md](design/pages-clients.md) | 〈利用者さん〉・〈スタッフ〉の一覧と画面・住所・名簿・絞り込み |
 | [pages-compat.md](design/pages-compat.md) | 相性の表 |
@@ -48,7 +53,7 @@
 
 | 番号 | 決めたこと |
 |---|---|
-| [0001](adr/0001-browser-only-github-pages.md) | ブラウザ完結の静的サイト |
+| [0001](adr/0001-browser-only-github-pages.md) | ブラウザ完結の静的サイト（公開先は 0071） |
 | [0002](adr/0002-flexible-matching-rules.md) | 項目＋条件の型＋重み0〜5＋必須 |
 | [0003](adr/0003-js-annealing-solver.md) | Web Worker 上の焼きなまし |
 | [0004](adr/0004-ai-plan-as-base-with-pins.md) | AI の提案を土台に手直し・ピン |
@@ -151,9 +156,17 @@
 | [0106](adr/0106-mail-excel-always-on.md) | メールと Excel の入出力を入り切りせず、いつも入にする |
 | [0107](adr/0107-staff-off-from-google-calendar.md) | 〈スタッフ〉の休みを Google カレンダーの書き出し（zip）から毎日取り込み、カレンダーから入れた欠勤を合わせる |
 | [0108](adr/0108-imports-mirror-source.md) | 予約・名簿・休みのファイルの読み込みは総入れ替え（予約システム・カレンダーを写す）と、読み込みのあとの自動の組み |
+| [0109](adr/0109-qualification-options-from-ledger.md) | 資格・研修の選択肢は職員台帳から足す |
+| [0110](adr/0110-place-runner-app-wide.md) | 住所からの位置の検索はアプリで1つの入れ物で続け、予定のある人から探して組む |
+| [0111](adr/0111-rearrange-off-visits-on-settled-days.md) | 休みの人の訪問は、決まった日（伝えた日）でも自動で組み直し、希望休のあとも自動で組む |
 | [0112](adr/0112-storage-space-for-slides.md) | 説明用スライドの iframe は `?space=` の接頭辞で保存領域を分け、普段のデータを壊さない |
-| [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
 | [0113](adr/0113-backup-before-rebuild.md) | 今のデータがあるときは、控えを書き出すまで作り直せない（最初の2問・例外の画面） |
+| [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
+| [0115](adr/0115-transit-gtfs-table.md) | 公共交通の移動時間を GTFSデータリポジトリの時刻表から端末の中で計算する（送るのは都道府県とフィードの ID だけ） |
+| [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
+| [0117](adr/0117-transit-diagnosis-page.md) | 移動の診断の画面と、地区ごとの集計（名前なし）の要約・CSV |
+| [0118](adr/0118-kyoto-odpt-parking-car-vs-bus.md) | デモの舞台を京都市へ・車の駐車の分・バスと車の比べ・ODPT の出典の通知 |
+| [0119](adr/0119-parking-permit-list.md) | 車で回る訪問を警察署ごとにまとめ、駐車許可の一覧表の形で書き出す |
 
 ## 文書の保ち方
 

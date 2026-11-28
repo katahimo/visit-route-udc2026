@@ -2,12 +2,15 @@
 // この端末に残す。DemoData とは別のキー（データの版・書き出し・読み込み・初期状態に戻すに入れない。合言葉をファイルに出さない）。
 // localStorage を触るのは store の中だけ（AGENTS.md）。使えないブラウザでも、開いている間は覚える
 import { EMPTY_SETTINGS, type MailReservation, type MailScheduleSettings } from '../lib/mailSchedule';
+import { migrateLegacyKey } from './legacyKey';
 import { appLocalStorage } from './storageSpace';
 
 /** localStorage のキー（DemoData の STORAGE_KEY とは別） */
-export const MAIL_SCHEDULE_KEY = 'visit-route-demo:mail-schedule';
+export const MAIL_SCHEDULE_KEY = 'vrdemo:mail-schedule';
+/** 旧いキー（visit-route-demo の名前。新しいキーが無いとき読んで引き継ぐ） */
+export const LEGACY_MAIL_SCHEDULE_KEY = 'visit-route-demo:mail-schedule';
 
-type KeyStore = Pick<Storage, 'getItem' | 'setItem'>;
+type KeyStore = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
 /** 覚えるもの：設定と、訪問の日 → 預けた記録 */
 export type MailScheduleState = { settings: MailScheduleSettings; reservations: Record<string, MailReservation> };
 
@@ -60,6 +63,7 @@ export function createMailScheduleMemory(getStorage: () => KeyStore | null) {
   const read = (): MailScheduleState => {
     let raw: string | null = null;
     try {
+      migrateLegacyKey(getStorage(), LEGACY_MAIL_SCHEDULE_KEY, MAIL_SCHEDULE_KEY);
       raw = getStorage()?.getItem(MAIL_SCHEDULE_KEY) ?? null;
     } catch {
       return cache.value;

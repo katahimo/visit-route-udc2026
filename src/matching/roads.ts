@@ -24,12 +24,14 @@ export function roadMinutes(seconds: number, travel: RoadTravel): number {
   return travel.parkMinutes + travel.trafficFactor * (seconds / 60);
 }
 
-type RoadIndex = { index: Map<string, number>; rows: Map<number, number>[] };
+type NearIndex = { index: Map<string, number>; rows: Map<number, number>[] };
+/** 近い順 K 件の表（道路・公共交通）の形：地点と、地点ごとに残した行き先の番号 */
+type NearTable = { points: readonly LatLng[]; near: readonly (readonly number[])[] };
 /** 表ごとの索引（compile は日ごとに何度も呼ばれるので、同じ表なら作り直さない） */
-const indexes = new WeakMap<RoadTable, RoadIndex>();
+const indexes = new WeakMap<NearTable, NearIndex>();
 
-/** 地点の鍵 → 番号と、出発の地点ごとの 行き先の番号 → 残した組の位置 */
-function indexOf(table: RoadTable): RoadIndex {
+/** 地点の鍵 → 番号と、出発の地点ごとの 行き先の番号 → 残した組の位置（道路の表と公共交通の表で使う） */
+export function nearIndexOf(table: NearTable): NearIndex {
   const hit = indexes.get(table);
   if (hit) return hit;
   const index = new Map<string, number>();
@@ -44,7 +46,7 @@ function indexOf(table: RoadTable): RoadIndex {
 /** 表から引く関数（表が無ければ null。表に無い地点・残していない組（遠い・道が無い）は null＝直線距離からの見積もりに戻す） */
 export function roadModelOf(table: RoadTable | undefined, travel: RoadTravel): RoadModel | null {
   if (!table || table.points.length === 0) return null;
-  const { index, rows } = indexOf(table);
+  const { index, rows } = nearIndexOf(table);
   const lookup = (a: LatLng, b: LatLng): RoadLeg | null => {
     const i = index.get(roadPointKey(a));
     const j = index.get(roadPointKey(b));

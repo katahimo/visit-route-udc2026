@@ -318,6 +318,40 @@
       }
     },
     {
+      "includes": ["src/transit/**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*.testkit.ts", "!**/*.d.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "src/transit/** は react に依存しない（code-rules.json）"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/lib",
+                      "**/lib/**",
+                      "**/store",
+                      "**/store/**",
+                      "**/components",
+                      "**/components/**",
+                      "**/pages",
+                      "**/pages/**",
+                      "**/app",
+                      "**/app/**"
+                    ],
+                    "message": "src/transit/** の層の決まりに反する import（code-rules.json）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/excel/**", "!**/*.test.ts", "!**/*.test.tsx", "!**/*.testkit.ts", "!**/*.d.ts"],
       "linter": {
         "rules": {

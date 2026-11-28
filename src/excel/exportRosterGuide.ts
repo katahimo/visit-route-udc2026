@@ -1,6 +1,7 @@
 // 名簿のブックの「書き方」「記入例」のシート（読み込みでは見ない。PRD D103）
 import type ExcelJS from 'exceljs';
 import type { DemoData, RosterKind } from '../contracts/data';
+import { TRANSIT_WALK_MAX_MIN } from '../contracts/documents';
 import type { Item } from '../contracts/rules';
 import { timeText } from '../domain/availability';
 import { defaultStaffHours, workDaysText } from '../lib/staffDefaultHours';
@@ -21,6 +22,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_TRANSIT_FALLBACK_COL,
   traitCols,
 } from './layout';
 import { YES } from './text';
@@ -41,13 +43,13 @@ const doc = (what: string, example: string, blank: string): ColDoc => ({ what, e
  */
 const newBlank = (value: string): string => `新しい人で空なら${value}`;
 
-/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は仙台市の公共施設 */
+/** 行の数だけ並べる架空の値（列名 → 値）。名前は「記入例」と分かるもの、住所は京都市の公共施設の公開住所 */
 type Sample = Record<string, CellIn>;
 
 const PLACES = [
-  { address: '仙台市青葉区国分町3丁目7-1', postal: '9808671' },
-  { address: '仙台市青葉区春日町2-1', postal: '9800821' },
-  { address: '仙台市青葉区上杉1丁目5-1', postal: '9808701' },
+  { address: '京都市中京区寺町通御池上る上本能寺前町488', postal: '6048571' },
+  { address: '京都市上京区下立売通新町西入藪ノ内町', postal: '6028570' },
+  { address: '京都市中京区壬生東高田町1-2', postal: '6048845' },
 ];
 
 function staffDocs(data: DemoData): [string, ColDoc][] {
@@ -59,6 +61,14 @@ function staffDocs(data: DemoData): [string, ColDoc][] {
     [S.id, doc('いま名簿にいる人を直すときの番号です。新しい人は空にします', '（空）', '空なら新しい人として足します')],
     [S.name, doc(`${t.staff}の名前です。必ず書きます`, '記入例 はなこ', '空の行は読めません')],
     [S.travelMode, doc('車・自転車・徒歩・公共交通から選びます', '車', newBlank('車'))],
+    [
+      STAFF_TRANSIT_FALLBACK_COL,
+      doc(
+        `移動手段が公共交通の人だけ、時刻表で行けない区間（便が無く、歩くと${TRANSIT_WALK_MAX_MIN}分を超える）の手段を、なし・自転車・車（運転できる）から選びます`,
+        '自転車',
+        '空ならなし（その区間はつなぎません）',
+      ),
+    ],
     [S.workDays, doc('勤務する曜日を続けて書きます', '月火水木金', newBlank(` ${workDaysText(dflt.workDays)}`))],
     [S.shiftStart, doc('勤務を始める時刻です', '9:00', newBlank(` ${timeText(dflt.shiftStart)}`))],
     [S.shiftEnd, doc('勤務を終える時刻です', '18:00', newBlank(` ${timeText(dflt.shiftEnd)}`))],
@@ -126,7 +136,7 @@ function clientDocs(t: DemoData['org']['terms']): [string, ColDoc][] {
     [R.caution, doc('気を付けることです（200文字まで）', '玄関に段差あり', '空のまま')],
     [G.stage, doc('相談受付・顔合わせ・契約・利用中・終了から選びます', '利用中', newBlank('利用中'))],
     [G.referrer, doc('紹介してくれた所です', '記入例 相談センター', '空のまま')],
-    [G.referrerContact, doc('紹介元の連絡先です', '022-000-0000', '空のまま')],
+    [G.referrerContact, doc('紹介元の連絡先です', '075-000-0000', '空のまま')],
     [G.referrerNote, doc('紹介元のメモです', '月に1回報告', '空のまま')],
     [G.referrerEmail, doc('紹介元のメールアドレスです', 'center@example.com', '空のまま')],
   ];
@@ -214,6 +224,7 @@ function fixedSamples(kind: RosterKind): Sample[] {
     return names.map((n, i) => ({
       [STAFF_COLS.name]: n,
       [STAFF_COLS.travelMode]: modes[i],
+      [STAFF_TRANSIT_FALLBACK_COL]: i === 2 ? '自転車' : '',
       [STAFF_COLS.workDays]: days[i],
       [STAFF_COLS.shiftStart]: i === 1 ? '8:30' : '9:00',
       [STAFF_COLS.shiftEnd]: i === 1 ? '17:30' : '18:00',

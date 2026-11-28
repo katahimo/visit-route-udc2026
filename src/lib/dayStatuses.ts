@@ -96,6 +96,7 @@ export function compileInputOf(data: CompileInput): CompileInput {
     patterns: data.patterns,
     clientLeaves: data.clientLeaves,
     ...(data.roads ? { roads: data.roads } : {}),
+    ...(data.transit ? { transit: data.transit } : {}),
   };
 }
 

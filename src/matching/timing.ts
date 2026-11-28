@@ -1,8 +1,34 @@
 // 1人のルートの時刻（contracts/problem.ts の規則の唯一の実装）。solver・evaluate はここを使う
-import type { Problem, RouteTiming, StopTiming } from '../contracts/problem';
+import type { Problem, RouteTiming, StopTiming, TravelMatrix } from '../contracts/problem';
 
 /** 浮動小数の誤差の許し（matching・solver・evaluate・reassign・vacancy で同じ値を使う） */
 export const EPS = 1e-9;
+
+/**
+ * スタッフ staff（problem.staff の添字）の移動の行列（ADR-0116）。移動の分・距離・つながない組は、すべてここから引く
+ * （手段の組ごとの行列のうち、その人の ProblemStaff.travel のもの）
+ */
+export function travelOf(problem: Problem, staff: number): TravelMatrix {
+  return problem.travels[problem.staff[staff]!.travel]!;
+}
+
+/**
+ * 列の区間のうち、つながない組（バスで行けない。TravelMatrix.blocked）の番号：k は visits[k] に来る区間、
+ * visits.length は最後の訪問から自宅へ帰る区間。無ければ空
+ */
+export function blockedLegs(problem: Problem, staff: number, visits: ArrayLike<number>): number[] {
+  const bl = travelOf(problem, staff).blocked;
+  if (!bl || visits.length === 0) return [];
+  const out: number[] = [];
+  let prev = problem.staff[staff]!.point;
+  for (let k = 0; k < visits.length; k++) {
+    const at = problem.visits[visits[k]!]!.point;
+    if (bl[prev]![at]) out.push(k);
+    prev = at;
+  }
+  if (bl[prev]![problem.staff[staff]!.point]) out.push(visits.length);
+  return out;
+}
 
 /**
  * t0 以降で、作業 [t, t+duration] が時間帯の1つに収まる最も早い t。無ければ Infinity。
@@ -41,7 +67,7 @@ export function soloBroken(problem: Problem, visits: ArrayLike<number>, length =
 }
 
 /**
- * 1人のルートの時刻。strict で時間の違反・遠方（出張）の列に別の〈利用者さん〉（soloBroken）があれば null。
+ * 1人のルートの時刻。strict で時間の違反・遠方（出張）の列に別の〈利用者さん〉（soloBroken）・つながない区間（blockedLegs）があれば null。
  * lenient では違反を記録して続ける（収まる時間帯がなければ max(到着, earliest) に始めたことにする）
  */
 export function scheduleRoute(
@@ -52,6 +78,7 @@ export function scheduleRoute(
 ): RouteTiming | null {
   if (mode === 'strict' && soloBroken(problem, visits)) return null;
   const st = problem.staff[staff]!;
+  const { minutes: travel, meters: dist, blocked } = travelOf(problem, staff);
   const slots = st.slots;
   const home = st.point;
   const stops: StopTiming[] = [];
@@ -63,8 +90,10 @@ export function scheduleRoute(
   let prevEnd = 0;
   for (let k = 0; k < visits.length; k++) {
     const v = problem.visits[visits[k]!]!;
-    const travelIn = problem.travel[prevPoint]![v.point]!;
-    meters += problem.meters[prevPoint]![v.point]!;
+    // つながない組（バスで行けない）は strict では不可。lenient は歩いた見込みで続ける（採点が違反にする）
+    if (mode === 'strict' && blocked?.[prevPoint]![v.point]) return null;
+    const travelIn = travel[prevPoint]![v.point]!;
+    meters += dist[prevPoint]![v.point]!;
     travelMinutes += travelIn;
     // 最初の訪問は、最初の時間帯の開始に自宅を出たときの到着が下限（待ちは0。遠方（出張）は縛らない）
     const ready = k === 0 ? firstReady(slots, travelIn, v.solo) : prevEnd + travelIn;
@@ -88,15 +117,16 @@ export function scheduleRoute(
     prevPoint = v.point;
   }
   if (visits.length > 0) {
-    travelMinutes += problem.travel[prevPoint]![home]!;
-    meters += problem.meters[prevPoint]![home]!;
+    if (mode === 'strict' && blocked?.[prevPoint]![home]) return null;
+    travelMinutes += travel[prevPoint]![home]!;
+    meters += dist[prevPoint]![home]!;
   }
   return { stops, travelMinutes, waitMinutes, meters, violations };
 }
 
 /**
  * strict の scheduleRoute と同じ規則で、ルートの費用（移動分＋待ち分×waitPerMinute＋割当費用）だけを
- * 配列を作らずに求める（solver の差分評価用）。違反があれば Infinity。
+ * 配列を作らずに求める（solver の差分評価用）。違反・つながない区間があれば Infinity。
  * problem.stay（案B の変更の減点。ADR-0011）があれば、元の担当と違う訪問・元の開始からのずれの点も足す
  * （evaluate の採点には入れない）
  */
@@ -105,7 +135,10 @@ export function routeCost(problem: Problem, staff: number, visits: ArrayLike<num
   const st = problem.staff[staff]!;
   const slots = st.slots;
   const home = st.point;
-  const travel = problem.travel;
+  // 焼きなましの差分評価で何度も呼ぶので、行列は添字で直に引く（travelOf と同じもの）
+  const tm = problem.travels[st.travel]!;
+  const travel = tm.minutes;
+  const blocked = tm.blocked;
   const pv = problem.visits;
   const ac = problem.assignCost;
   let travelMinutes = 0;
@@ -118,6 +151,7 @@ export function routeCost(problem: Problem, staff: number, visits: ArrayLike<num
   for (let k = 0; k < length; k++) {
     const vi = visits[k]!;
     const v = pv[vi]!;
+    if (blocked !== null && blocked[prevPoint]![v.point]) return Number.POSITIVE_INFINITY;
     const travelIn = travel[prevPoint]![v.point]!;
     travelMinutes += travelIn;
     const ready = k === 0 ? firstReady(slots, travelIn, v.solo) : prevEnd + travelIn;
@@ -135,6 +169,9 @@ export function routeCost(problem: Problem, staff: number, visits: ArrayLike<num
     prevEnd = start + v.duration;
     prevPoint = v.point;
   }
-  if (length > 0) travelMinutes += travel[prevPoint]![home]!;
+  if (length > 0) {
+    if (blocked !== null && blocked[prevPoint]![home]) return Number.POSITIVE_INFINITY;
+    travelMinutes += travel[prevPoint]![home]!;
+  }
   return travelMinutes + waitMinutes * problem.waitPerMinute + assign + stayPoints;
 }

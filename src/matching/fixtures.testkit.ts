@@ -122,7 +122,7 @@ export function makeData(over: Partial<DemoData> = {}): DemoData {
   };
 }
 
-/** 乱数で作る仙台あたりのデータ（nStaff 人・nVisits 件）。同じ seed なら同じ */
+/** 乱数で作る座標は仙台あたりのデータ（nStaff 人・nVisits 件）。同じ seed なら同じ */
 export function randomData(nStaff: number, nVisits: number, seed: number, rules: Rule[] = []): DemoData {
   let a = seed >>> 0;
   const rand = () => {
@@ -158,10 +158,9 @@ export function randomData(nStaff: number, nVisits: number, seed: number, rules:
 export function problemKey(p: import('../contracts/problem').Problem): string {
   return JSON.stringify([
     p.date,
-    p.staff.map((s) => [s.id, s.point, s.slots.map((t) => [t.start, t.end])]),
+    p.staff.map((s) => [s.id, s.point, s.travel, s.slots.map((t) => [t.start, t.end])]),
     p.visits.map((v) => [v.id, v.clientId, v.point, v.earliest, v.latest, v.duration]),
-    p.travel,
-    p.meters,
+    p.travels,
     p.allowed,
     p.assignCost,
     p.waitPerMinute,

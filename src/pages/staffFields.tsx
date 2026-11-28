@@ -6,10 +6,10 @@ import { Check } from '../components/parts';
 import { DlRow, StaffTravelRow } from '../components/personDetail';
 import { StaffMark } from '../components/StaffMark';
 import { Hint } from '../components/ui';
-import { TRAVEL_MODES, type TravelMode } from '../contracts/codes';
-import type { Staff } from '../contracts/documents';
+import { TRANSIT_FALLBACKS, TRAVEL_MODES, type TransitFallback, type TravelMode } from '../contracts/codes';
+import { type Staff, TRANSIT_WALK_MAX_MIN } from '../contracts/documents';
 import { addDays } from '../domain/time';
-import { TRAVEL_MODE_LABELS, WEEKDAY_LABELS } from '../lib/common';
+import { TRANSIT_FALLBACK_LABELS, TRANSIT_FALLBACK_TERM, TRAVEL_MODE_LABELS, WEEKDAY_LABELS } from '../lib/common';
 import { mdText } from '../lib/dateText';
 import { surnameInitial } from '../lib/staffMark';
 import { orDash } from '../lib/viewMode';
@@ -103,6 +103,27 @@ export function StaffBasicFields({
             ))}
           </select>
         </label>
+        {/* バスで行けないときの手段（公共交通の人だけ。PRD D452。ADR-0116） */}
+        {form.travelMode === 'TRANSIT' && (
+          <label>
+            {TRANSIT_FALLBACK_TERM}
+            <select
+              value={form.transitFallback ?? 'NONE'}
+              onChange={(e) => setForm({ ...form, transitFallback: e.target.value as TransitFallback })}
+              data-testid="staff-transit-fallback"
+            >
+              {TRANSIT_FALLBACKS.map((t) => (
+                <option key={t} value={t}>
+                  {TRANSIT_FALLBACK_LABELS[t]}
+                </option>
+              ))}
+            </select>
+            <span className="sub">
+              時刻表で行けない区間（便が無く、歩くと{TRANSIT_WALK_MAX_MIN}
+              分を超える）をこの手段で計ります。なしならその区間はつなぎません
+            </span>
+          </label>
+        )}
       </div>
       <Check checked={form.active} onChange={(c) => setForm({ ...form, active: c })}>
         利用中（外すと休止）

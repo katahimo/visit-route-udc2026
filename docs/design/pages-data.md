@@ -67,7 +67,7 @@
 
 #### データを守る知らせ（画面全体。`components/DataNotices.tsx`）
 
-- 壊れたデータの知らせ（`BrokenDataNotice`・`data-broken-notice`。管理者の画面の本文の先頭）：保存していたデータが読めず初期データで開いたら（`useDemoData().broken`）、注意の色の帯「保存していたデータを読めなかったため、初期データで開きました。元のデータはこのブラウザに残しています。…」（退避できなかった（`brokenKept` が false）なら「元のデータを退避できませんでした。今すぐ書き出してください。」）と「読めなかったデータを書き出す」（`data-broken-download`。`brokenText()`＝`vrdemo:data:broken` の元の文字（退避できなければ開いたときに覚えた文字）を `staff-assign-demo-broken-YYYY-MM-DD.json` に。`saveBlob`）と結果（`data-broken-message`）。閉じる（`data-broken-close`・aria-label「読めなかったデータの知らせを閉じる」）でフォーカスは画面の見出し。閉じたことは保存しない。印刷で出さない
+- 壊れたデータの知らせ（`BrokenDataNotice`・`data-broken-notice`。管理者の画面の本文の先頭）：保存していたデータが読めず初期データで開いたら（`useDemoData().broken`）、注意の色の帯「保存していたデータを読めなかったため、初期データで開きました。元のデータはこのブラウザに残しています。…」（退避できなかった（`brokenKept` が false）なら「元のデータを退避できませんでした。今すぐ書き出してください。」）と「読めなかったデータを書き出す」（`data-broken-download`。`brokenText()`＝`vrdemo:data:broken` の元の文字（退避できなければ開いたときに覚えた文字）を `visit-route-udc2026-broken-YYYY-MM-DD.json` に。`saveBlob`）と結果（`data-broken-message`）。閉じる（`data-broken-close`・aria-label「読めなかったデータの知らせを閉じる」）でフォーカスは画面の見出し。閉じたことは保存しない。印刷で出さない
 - 控えの知らせ（`DataWatch`）：起動したとき1回だけ、確定した日が1日以上あり、最後に書き出した日から14日以上（まだなら常に）、今日まだ知らせていなければトースト「控え（バックアップ）を2週間以上書き出していません。データの画面で書き出せます」（`shouldRemindBackup`。1日1回まで）
 - 別のタブの変更（`DataWatch`）：読み直したらトースト「別のタブで変わったので読み直しました」。人の画面の節・繰り返し・休みに変更があるとき（`useDirtyMark`。数は `lib/dirtyForms` の `hasDirtyForm`）は「別のタブで変わりました。保存すると上書きします」（入力はそのまま。描き直したあと（`setTimeout` 0）に見る）
 

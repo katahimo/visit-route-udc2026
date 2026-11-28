@@ -2,7 +2,7 @@
 // すべて入（初期データ。e2e は初回もすべて入に固定。PRD D276）でメニューの最後に「設定」（タブに管理者設定・データ）、管理者設定の画面（見出し・説明・ひな形の5つ・
 // 「いまの設定」とカスタムの印・20のスイッチの role=switch・aria-checked・名前・説明）。
 // ひな形の5通り（基本・月次予定・現場共有・すべては管理者設定で適用する（独自の確認ダイアログに入る機能・切れる機能、取り消すと変わらない）、
-// 労務・契約管理は別のタブで localStorage を書き換えて作る）ごとに、メニューの項目（入は 予定・空き状況・〈利用者さん〉・〈スタッフ〉・組む・設定 の6項目で、空き状況の機能を切ると空き状況が消える（欠勤・キャンセルの入り切りでは変わらない）。
+// 労務・契約管理は別のタブで localStorage を書き換えて作る）ごとに、メニューの項目（入は 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・組む・設定 の7項目で、空き状況の機能を切ると空き状況が消える（欠勤・キャンセルの入り切りでは変わらない）。
 // 子は組むだけ：条件の重み・担当を組む。ADR-0063・ADR-0074・ADR-0100）・設定のタブ・下のタブ・パレットの画面と操作・ホームのいつでもの入口・
 // 切った機能の URL（`?do=` も）を開くと予定の画面へ移り（replace）、その上に閉じられる知らせと管理者設定へのリンク、
 // スイッチ（押すとすぐ保存・トースト・依存先が切なら押せず理由）、390px で横にはみ出さない、印刷で知らせ・メニューを出さない。
@@ -608,13 +608,13 @@ async function deadEnds(page, dlg, ctx) {
     rows.map((r) => r.to),
   );
   {
-    const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(md(second)));
+    const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(`${md(second)}（`));
     check(
       !!r && r.to === '/plan' && r.text.includes('（日の予定で開く）'),
       '月の要対応：拘束の上限の行は日の予定へ（「（日の予定で開く）」）',
       r,
     );
-    const c = rows.find((x) => x.cls.includes('is-care') && x.text.includes(md(second)));
+    const c = rows.find((x) => x.cls.includes('is-care') && x.text.includes(`${md(second)}（`));
     check(!!c && c.to.startsWith('/plan'), '月の要対応：要対応の訪問の行は日の予定へ', c);
   }
   check(
@@ -626,11 +626,11 @@ async function deadEnds(page, dlg, ctx) {
   check((await page.getByTestId('month-workload').count()) === 0, '月：「その他 ▾」に勤務の見込みを出さない');
   check((await page.getByTestId('month-print').count()) === 0, '月：「その他 ▾」に印刷を出さない');
   await page.keyboard.press('Escape');
-  const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(md(second)));
+  const r = rows.find((x) => x.cls.includes('is-overSpan') && x.text.includes(`${md(second)}（`));
   if (r) {
     await page
       .locator('.month-attention-btn.is-overSpan')
-      .filter({ hasText: md(second) })
+      .filter({ hasText: `${md(second)}（` })
       .first()
       .click();
     await page.waitForURL(/#\/plan/, { timeout: 10000 });

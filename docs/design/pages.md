@@ -6,11 +6,11 @@
 
 ### 責務・持つデータ・依存
 
-- 責務：PoC本体の管理者画面（予定・稼働時間帯・〈スタッフ〉・訪問先）を Firebase なしで動かす。加えて 月・週・担当を組む・提案を比べる・空き状況・勤務の見込み・項目・条件（重みのスライダー 0〜5・必須の切り替え。ClassClassify の Setup にならう）・訪問の種類・相性の表・データ・管理者設定・〈スタッフ〉の今日の順番を見る画面（D16。表示だけ）
+- 責務：管理者の画面（予定・稼働時間帯・〈スタッフ〉・訪問先・月・週・担当を組む・提案を比べる・空き状況・勤務の見込み・項目・条件（重みのスライダー 0〜5・必須の切り替え。）・訪問の種類・相性の表・データ・管理者設定（移動時間の見積もり方・公共交通の時刻表）・〈スタッフ〉の今日の順番を見る画面（D16。表示だけ））
 - 最初に開く画面：予定の画面（繰り返しを使うなら月、使わないなら週。`lib/nav` の `homePath`）。`#/home`・`#/`・知らない URL・切った機能の URL もここへ移る
 - 持つデータ（持ち主）：画面の一時状態のみ。`DemoData` を書き換えるのは store だけで、画面は `update(fn)` を通す
 - 提供するAPI：なし（ルートは下の表）
-- 依存するもの：store・matching・solver（Worker）・evaluate・reassign・patterns・vacancy・features、Leaflet（PoC本体 `RouteMap.tsx` を写す）
+- 依存するもの：store・matching・solver（Worker）・evaluate・reassign・patterns・vacancy・features、Leaflet（`components/LeafletMap`・`RouteMap`）
 - 配置：`src/pages/`、`src/components/`、画面用の純粋関数は `src/lib/`（テストあり）
 
 ### ルート一覧
@@ -26,6 +26,7 @@
 | `#/week` | `pages/WeekPage.tsx` | 週の予定（時間軸・〈スタッフ〉×曜日・〈利用者さん〉×曜日・ドラッグ）。`?d=`・`?view=`・`?by=`・`?staff=`・`?client=`・`?cf=` | [pages-week.md](pages-week.md) |
 | `#/compare` | `pages/ComparePage.tsx` | 提案を比べる（今の担当とその場で作った提案。保存しない）。`?date=` | [pages-rules.md](pages-rules.md) |
 | `#/vacancy` | `pages/VacancyPage.tsx` | 空き状況と問い合わせの試算・仮押さえ・案内文 | [pages-vacancy.md](pages-vacancy.md) |
+| `#/transit` | `pages/TransitPage.tsx` | 移動の診断（時刻表の表から、バスで行き来できる範囲・地区ごとの集計・要約と CSV。PRD D453） | [pages-transit.md](pages-transit.md) |
 | `#/basics` | `pages/BasicsPage.tsx` | 予定と相性の表（行＝繰り返し・列＝曜日。マスで時刻を直す。〈利用者さん〉のタブ） | [pages-basics.md](pages-basics.md) |
 | `#/clients` | `pages/ClientsPage.tsx` | 〈利用者さん〉一覧。行・「開く」で人の画面へ。`?id=` は人の画面へ移る | [pages-clients.md](pages-clients.md) |
 | `#/clients/:id` | `pages/ClientPage.tsx` | 〈利用者さん〉の画面（全画面）：タブ［予定｜基本情報｜担当・相性｜休み］（`?tab=`）・予定のカレンダー（`?cal=`・`?d=`）・節の「直す → 保存」（`?edit=` で節を開いて消す）。`new` は新しい人 | [pages-clients.md](pages-clients.md) |
@@ -59,6 +60,7 @@
 | [pages-week.md](pages-week.md) | 週：表示の切り替え・時間軸・ドラッグ・〈スタッフ〉×曜日・〈利用者さん〉×曜日（マスに積む札・「+N」）・時間軸の〈利用者さん〉の初期値・週の予定のメール |
 | [pages-bars.md](pages-bars.md) | 時間帯のバー（3段・30分）と一目で分かる表示：`barRows`・`staffBar`・`loadBar`・`barMarks.css`・`glance`・`dayLine`・`workBars` |
 | [pages-vacancy.md](pages-vacancy.md) | 空き状況：4つの段階・表・試算・仮押さえ・案内文・紹介元へのメール |
+| [pages-transit.md](pages-transit.md) | 移動の診断：数字の札・地図・地区ごとの表・要約と CSV・出典 |
 | [pages-basics.md](pages-basics.md) | 基本情報の予定と相性の表（`#/basics`。行＝繰り返し・列＝曜日・マスで時刻を直す・相性の列・予定を組むの 1 の段） |
 | [pages-clients.md](pages-clients.md) | 〈利用者さん〉：一覧と絞り込み（`ClientFilter`・`area`）・人の画面（〈スタッフ〉と共通の殻・タブ・節・予定のカレンダー `PersonCalendar`）・繰り返し・休み・決まりごと・担当できる人・段階と仮押さえ・住所の入力（`AddressField`）・住所から緯度・経度をまとめて入れる欄・`ClientPicker`・訪問の欄 |
 | [pages-staff.md](pages-staff.md) | 〈スタッフ〉：一覧・人の画面（予定・基本情報・勤務時間・相性）・最終勤務日と担当の振り直し・自宅・勤務時間（シフト）・勤務の見込み・スマホ画面（見本） |
@@ -239,6 +241,7 @@
 | `week.ts`・`weekOps.ts`・`weekView.ts`・`timelineClients.ts`・`fold.ts` | 週（`weekOps` は動かす・空き時間に入れる操作） | [pages-week.md](pages-week.md) |
 | `barRows.ts`・`staffBar.ts`・`glance.ts`・`dayLine.ts` | 時間帯のバー | [pages-bars.md](pages-bars.md) |
 | `vacancyView.ts` | 空き状況 | [pages-vacancy.md](pages-vacancy.md) |
+| `transitDiagnosis.ts` | 移動の診断 | [pages-transit.md](pages-transit.md) |
 | `clientFilter.ts`・`area.ts`・`search.ts`・`leaves.ts`・`patternText.ts`・`tentative.ts`（伝えた日。取り消しは `store/tentative`）・`clientStage.ts`・`addressLookup.ts`・`geocode.ts`・`postalCode.ts`・`placeAll.ts`・`clientTravel.ts`・`travelReasons.ts`（移動時間・遠方（出張）。ADR-0096）・`unassignedReason.ts`（担当なしの組めない理由。ADR-0098）・`viewMode.ts`・`personPage.ts`・`personLinks.ts` | 〈利用者さん〉・人の画面・住所 | [pages-clients.md](pages-clients.md) |
 | `offboard.ts`・`workload.ts` | 〈スタッフ〉 | [pages-staff.md](pages-staff.md) |
 | `compatView.ts` | 相性 | [pages-compat.md](pages-compat.md) |

@@ -11,6 +11,30 @@ export type ProblemStaff = {
   point: number;
   /** その日の稼働時間帯（分、開始の順・重なりなし）。空なら休み＝可否ですべて外れる */
   slots: { start: number; end: number }[];
+  /**
+   * この人が使う移動の行列（Problem.travels の添字。ADR-0116）。同じ手段の組（移動手段と、公共交通ならバスで行けないときの手段）の人は
+   * 同じ行列を共有する。行列は matching の travelOf で引く
+   */
+  travel: number;
+};
+
+/**
+ * 移動の行列1つ（手段の組ごと。ADR-0116）。地点＝スタッフの自宅と訪問先。[from][to]。
+ * どの区間（自宅が絡む区間・訪問先どうし）も、この行列を使う人の手段で計る
+ */
+export type TravelMatrix = {
+  /** 手段の組の鍵（'DRIVE'・'WALK'・'TRANSIT:NONE'・'TRANSIT:BICYCLE' など。同じ組の人は同じ行列） */
+  key: string;
+  /** 地点間の移動（分） */
+  minutes: number[][];
+  /** 地点間の距離（m。交通費） */
+  meters: number[][];
+  /**
+   * つながない組（公共交通でバスで行けず、バスで行けないときの手段が無い。ADR-0116）。true の区間を含むルートは strict では不可、
+   * 手で入れた担当の採点では必須の違反。minutes にはその区間を歩いた見込みが入っている（手で入れた担当の時刻に使う）。
+   * つながない組が1つも無い行列は null
+   */
+  blocked: boolean[][] | null;
 };
 
 export type ProblemVisit = {
@@ -42,9 +66,11 @@ export type Problem = {
   date: string;
   staff: ProblemStaff[];
   visits: ProblemVisit[];
-  /** 地点間の移動（分）。[from][to]。地点＝スタッフの自宅と訪問先 */
-  travel: number[][];
-  meters: number[][];
+  /**
+   * 移動の行列（手段の組ごと。ADR-0116）。各スタッフは ProblemStaff.travel の行列を使う。
+   * 引くのは matching の travelOf（直接添字で引かない）
+   */
+  travels: TravelMatrix[];
   /** [visit][staff] 担当できるか（必須の条件・相性×・稼働時間帯に作業が収まる時間がない、で外れる） */
   allowed: boolean[][];
   /** [visit][staff] 割当費用（点）。allowed=false の組では使わない */

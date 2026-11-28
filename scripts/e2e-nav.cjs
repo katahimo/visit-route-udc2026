@@ -74,7 +74,7 @@ const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.cha
 
 // メニューの最上位6つ（PRD D401。ADR-0067・ADR-0074・ADR-0078）：見出しは無い。ホームは無く、空き状況は予定の次。子の項目を持つのは「組む」だけ
 const GROUPS = [];
-const LABELS = ['予定', '空き状況', '利用者さん', 'スタッフ', '組む', '設定'];
+const LABELS = ['予定', '空き状況', '移動の診断', '利用者さん', 'スタッフ', '組む', '設定'];
 /** 子の項目の key（組むだけ：条件の重み・担当を組む。ADR-0100。〈利用者さん〉・〈スタッフ〉は上の段の項目） */
 const KIDS = {
   arrange: ['arrange:rules', 'arrange:assign'],

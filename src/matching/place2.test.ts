@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from './compile';
 import { client, DATE, makeData, staff, visit } from './fixtures.testkit';
+import { travelOf } from './timing';
 
 const far = { address: '遠い所', postalCode: '', lat: 36.0, lng: 140.0 };
 
@@ -13,7 +14,7 @@ describe('住所2 の位置で移動を見積もる', () => {
   it('期間内は住所2 の位置、期間外・住所2 なしは住所の位置', () => {
     const at = (c: ReturnType<typeof home>) => {
       const p = compile(makeData({ staff: [s], clients: [c], visits: [visit('v1', 'c1', '09:00', '12:00')] }), DATE);
-      return p.travel[0]![p.visits[0]!.point]!;
+      return travelOf(p, 0).minutes[0]![p.visits[0]!.point]!;
     };
     const near = at(home());
     expect(at(home({ from: DATE, to: DATE }))).toBeGreaterThan(near);

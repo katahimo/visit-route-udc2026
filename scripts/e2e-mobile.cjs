@@ -107,17 +107,18 @@ async function drawerOpenClose(page) {
   );
   const titles = await d.locator('.nav-group-title').allInnerTexts();
   check(titles.length === 0, '引き出し：見出しの無い1つの並び', titles);
-  // 最上位は6項目（予定・空き状況・〈利用者さん〉・〈スタッフ〉・組む・設定。ADR-0074・ADR-0078）。開いている親の子の項目も含めて、全部の項目を縦に並べる
+  // 最上位は7項目（予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・組む・設定。ADR-0074・ADR-0078）。開いている親の子の項目も含めて、全部の項目を縦に並べる
   const top = await d.locator(TOP_LINKS).evaluateAll((els) => els.map((el) => el.dataset.key));
   const links = d.locator('.nav-link');
   const n = await links.count();
   const boxes = [];
   for (let i = 0; i < n; i++) boxes.push(await links.nth(i).boundingBox());
   check(
-    JSON.stringify(top) === JSON.stringify(['schedule', 'vacancy', 'clients', 'staff', 'arrange', 'settings']) &&
+    JSON.stringify(top) ===
+      JSON.stringify(['schedule', 'vacancy', 'transit', 'clients', 'staff', 'arrange', 'settings']) &&
       n > top.length &&
       boxes.every((b, i) => i === 0 || b.y > boxes[i - 1].y),
-    '引き出し：最上位6項目のメニュー（空き状況を含む）と開いた子の項目を縦に並べる',
+    '引き出し：最上位7項目のメニュー（空き状況を含む）と開いた子の項目を縦に並べる',
     { top, n },
   );
   await settle(page, 400); // 出てくる動きが終わるまで
@@ -680,12 +681,16 @@ async function narrowWeek(page) {
   const hit = await page.getByTestId('week-table').evaluate((t) => {
     const box = t.parentElement;
     box.scrollLeft = box.scrollWidth;
-    // 表の本体を上の帯のすぐ下へ（見える所の行だけ見る。下のタブの裏・画面の外の行は押せないので数えない）
+    // 表の本体を上の帯のすぐ下へ（見える所の行だけ見る。下のタブの裏・左下の「ご意見を書く」の裏・画面の外の行は押せないので数えない）
     const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
     window.scrollBy(0, t.querySelector('tbody').getBoundingClientRect().top - top - 4);
     return new Promise((res) =>
       requestAnimationFrame(() => {
-        const bottom = document.querySelector('.bottom-tabs').getBoundingClientRect().top;
+        const fabs = document.querySelector('.feedback-fabs');
+        const bottom = Math.min(
+          document.querySelector('.bottom-tabs').getBoundingClientRect().top,
+          fabs ? fabs.getBoundingClientRect().top : Number.POSITIVE_INFINITY,
+        );
         const names = [...t.querySelectorAll('tbody th[scope="row"] button')].filter((b) => {
           const r = b.getBoundingClientRect();
           return r.top >= top && r.bottom <= bottom;
@@ -859,7 +864,14 @@ async function narrowWide(page) {
   check((await page.locator('[data-testid="map-collapse"]').count()) === 0, '1400px：地図を畳むボタンは無い');
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page, 400);
-  await page.locator('.tl-head .col-focus').first().click();
+  // 訪問のある最初の列（先頭の人に訪問が無いこともある）
+  const withVisits = await page.locator('.route-col:not(.route-col-none)').evaluateAll((cols) =>
+    Math.max(
+      0,
+      cols.findIndex((c) => c.querySelector('.tl-band')),
+    ),
+  );
+  await page.locator('.tl-head .col-focus').nth(withVisits).click();
   await page.locator('.map-dock').waitFor({ timeout: 5000 });
   check(true, '1400px：地図が画面の外のとき〈スタッフ〉の列を押すと浮かせた地図が開く');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -901,9 +913,9 @@ async function wide(page) {
   check(nav.width === 232 && nav.height === 1000, '広い画面：左のメニューは今のまま（幅232px・縦いっぱい）', nav);
   check(
     (await page.locator('.side-nav .nav-group-title').count()) === 0 &&
-      (await page.locator(`.side-nav :is(${TOP_LINKS})`).count()) === 6 &&
+      (await page.locator(`.side-nav :is(${TOP_LINKS})`).count()) === 7 &&
       (await page.locator('.app-header').boundingBox()).height === 72,
-    '広い画面：最上位6項目のメニュー・上の帯の高さ 72px',
+    '広い画面：最上位7項目のメニュー・上の帯の高さ 72px',
   );
   const pad = await page.evaluate(() => getComputedStyle(document.querySelector('.app-main')).paddingBottom);
   check(pad === '48px', '広い画面：本文の下の余白は今のまま', pad);

@@ -184,7 +184,10 @@ describe('影の文 dropShadowText・色 dropTone', () => {
 
 describe('担当の行・列へ落とすときの理由 staffWhyOf（seed のデータ）', () => {
   it('その日に働かない人なら理由が返る', () => {
-    expect(staffWhyOf(data, rep.id, TODAY, 's8')).toBe('その日に働かない人です');
+    // 2026-10-20（火）は s7（日・月・水・金に働く）の休み
+    const tue = '2026-10-20';
+    const r = visitsOn(data, tue).find((v) => !v.cancelled && !!v.pattern && v.staffId !== null)!;
+    expect(staffWhyOf(data, r.id, tue, 's7')).toBe('その日に働かない人です');
   });
   it('今の担当（担当できる人）なら null', () => {
     expect(staffWhyOf(data, rep.id, TODAY, rep.staffId!)).toBeNull();

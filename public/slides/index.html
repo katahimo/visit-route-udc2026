@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>訪問ルートAI（デモ版）操作説明 ― 訪問介護・移動支援</title>
+    <title>訪問ルートAI × GTFS 操作説明 ― 訪問介護・移動支援</title>
     <link rel="icon" href="../icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="slides.css" />
   </head>
@@ -13,11 +13,11 @@
       <!-- 1 表紙 -->
       <section class="slide cover" data-title="表紙">
         <p class="cover-to" id="cover-to" hidden></p>
-        <h1>訪問ルートAI（デモ版）<br />操作説明</h1>
+        <h1>訪問ルートAI × GTFS<br />操作説明</h1>
         <p class="cover-sub">訪問介護・移動支援の事業所向け</p>
         <p class="cover-lead">台帳 CSV の読み込みから、毎週の予定・当日の欠勤・空き状況・勤務の見込みまで</p>
         <p class="cover-meta">
-          開くところ：<strong>https://staff-assign-demo.katahimo.com/</strong><br />
+          開くところ：配布された URL を開きます。<br />
           パソコンの Chrome か Edge で開きます。インストールとログインはありません。<br />
           説明には架空のデータを使います。
         </p>
@@ -154,7 +154,7 @@
               <a href="samples/利用者台帳_サンプル.csv" download>利用者台帳_サンプル.csv をダウンロード</a>
               <a href="samples/職員台帳_サンプル.csv" download>職員台帳_サンプル.csv をダウンロード</a>
             </div>
-            <p class="side-note">サンプルは架空の名前で、住所は仙台市の公共施設です。緯度・経度を探している間は、ページを移らずに待ちます。探すときは郵便番号・住所だけを外部の検索に送ります。</p>
+            <p class="side-note">サンプルは架空の名前で、住所は兵庫県豊岡市の公共施設です。緯度・経度を探している間は、ページを移らずに待ちます。探すときは郵便番号・住所だけを外部の検索に送ります。</p>
             <p class="side-note">移動時間は、はじめ緯度・経度の直線距離から見積もります。車道の道のりに替えるときは、選んで［道のりを取得する］を押します。</p>
             <div class="demo-tools">
               <button type="button" class="tool" data-act="big">大きく表示</button>
@@ -213,8 +213,8 @@
           <div class="card">
             <h3>サンプルで読み込むと</h3>
             <ul>
-              <li>利用者さん 8人。「科学館 ひかる」さんは契約終了なので終了で入り、緯度・経度を探すのは 7人です</li>
-              <li>スタッフ 7人。「泉区役所 いずみ」さんは最終勤務日 11/30、「旧庁舎 むかし」さんは休止で入ります</li>
+              <li>利用者さん 8人。「文芸館 ふでお」さんは契約終了なので終了で入り、緯度・経度を探すのは 7人です</li>
+              <li>スタッフ 7人。「出石振興局 さらこ」さんは最終勤務日 11/30、「旧役場 むかし」さんは休止で入ります</li>
             </ul>
           </div>
           <div class="card">
@@ -299,7 +299,7 @@
             </ol>
             <p class="side-note">曜日は、はじめ今日の曜日が選ばれています。要らなければ押して外します。</p>
             <p class="side-note">くり返しは 毎週・隔週・3週ごと・4週ごと・毎月（第N）。今日から翌月の終わりまでの回に担当が付きます。組んでいる間は上に進み具合が出ます。終わる前にスライドを替えると、残りは担当なしのままです（日の予定の［要対応を組む］で組めます）。</p>
-            <p class="side-note">例：体育館 つよし　月〜金　8:30　30分</p>
+            <p class="side-note">例：会館 たつお　月〜金　8:30　30分</p>
             <div class="demo-tools">
               <button type="button" class="tool" data-act="big">大きく表示</button>
               <button type="button" class="tool" data-act="reset">説明用データを最初に戻す</button>
@@ -337,11 +337,11 @@
           <div class="card">
             <h3>サンプルで組むと</h3>
             <ul>
-              <li>体育館 つよしさんの朝 8:30・夜 18:00 には、9:30〜15:00 勤務の国際センター みどりさんは入りません</li>
-              <li>博物館 かわ子さん（必要条件：女性）には、女性のスタッフだけが入ります</li>
-              <li>天文台 ほしおさん（同行援護）には、研修を持つ図書館 つつじさんが入ります</li>
-              <li>動物公園 ももさん（相性 ×：図書館 つつじ）には、つつじさんは入りません</li>
-              <li>土曜のメディアテーク はるさんには、土曜に勤務する宮城野区役所 みやぎのさんが入ります</li>
+              <li>会館 たつおさんの朝 8:30・夜 18:00 には、9:30〜15:00 勤務の郷公園 つるみさんは入りません</li>
+              <li>歴博 くにこさん（必要条件：女性）には、女性のスタッフだけが入ります</li>
+              <li>玄武洞 いわおさん（同行援護）には、研修を持つ高校 きょうこさんが入ります</li>
+              <li>空港 つばささん（相性 ×：高校 きょうこ）には、きょうこさんは入りません</li>
+              <li>土曜のアートセンター かのんさんには、土曜に勤務する文教府 ふみとさんが入ります</li>
             </ul>
           </div>
         </div>
@@ -497,9 +497,9 @@
       </section>
 
       <!-- 16 できないこと -->
-      <section class="slide" data-title="このデモでできないこと">
+      <section class="slide" data-title="このアプリでできないこと">
         <p class="kicker">おわりに</p>
-        <h2>このデモでできないこと</h2>
+        <h2>このアプリでできないこと</h2>
         <ul class="cannot">
           <li><strong>請求</strong><span>国保連・移動支援の市町村ごとの明細、利用者負担の集金、キャンセル料の請求</span></li>
           <li><strong>勤怠・打刻</strong><span>入ります／終わりました の打刻、実際に働いた時間の記録。勤務の見込みは予定からの見込みです</span></li>

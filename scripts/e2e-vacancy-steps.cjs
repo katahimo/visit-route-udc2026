@@ -37,8 +37,8 @@ const PERF_MS = perfMs('PERF_MS_VACANCY', 5000);
 const GSI_ONE = [
   {
     type: 'Feature',
-    geometry: { type: 'Point', coordinates: [140.8716, 38.2601] },
-    properties: { title: '宮城県仙台市青葉区一番町一丁目' },
+    geometry: { type: 'Point', coordinates: [135.7681, 35.0117] },
+    properties: { title: '京都府京都市中京区上本能寺前町' },
   },
 ];
 
@@ -289,10 +289,7 @@ async function bandsAndFold(page) {
   check((await page.getByTestId('vacancy-details').getAttribute('open')) !== null, '「詳しく ▾」を開くと表が見える');
   // 開け閉めは details の toggle の事件で覚える（少し遅れて届く）。覚えたのを確かめてから読み直す
   await until(
-    () =>
-      page.evaluate(
-        () => JSON.parse(localStorage.getItem('visit-route-demo:nav-open') || '{}')['details:vacancy'] === true,
-      ),
+    () => page.evaluate(() => JSON.parse(localStorage.getItem('vrdemo:nav-open') || '{}')['details:vacancy'] === true),
     5000,
   );
   await page.reload();
@@ -521,7 +518,7 @@ async function placeLater(page) {
   await page.getByTestId('vacancy-place-toggle').click();
   await page.getByTestId('vacancy-place').waitFor();
   check(await visible(page.getByTestId('vacancy-address')), '「2 場所」を開くと住所を入れられる');
-  await page.getByTestId('vacancy-address').fill('宮城県仙台市青葉区一番町1-1');
+  await page.getByTestId('vacancy-address').fill('京都府京都市中京区上本能寺前町1-1');
   await page.getByTestId('vacancy-geo-search').click();
   await page.waitForFunction(
     () =>
@@ -536,19 +533,23 @@ async function placeLater(page) {
     null,
     { timeout: 10000 },
   );
-  check(/一番町1-1への移動を含む/.test(await title3(page)), '場所を入れると見出しが「移動を含む」', await title3(page));
+  check(
+    /上本能寺前町1-1への移動を含む/.test(await title3(page)),
+    '場所を入れると見出しが「移動を含む」',
+    await title3(page),
+  );
   check(!/約/.test(await gridText(page)) && (await gridText(page)) !== gridBefore, '場所を入れると表が更新される');
   check(!(await visible(page.getByTestId('term-vacancy-estimate'))), '場所があれば「目安」の用語は出さない');
   // 畳んでも入力・ピンは残り、要約の行に場所
   await page.getByTestId('vacancy-place-toggle').click();
   await settle(page, 200);
   const line = await page.getByTestId('vacancy-place-line').textContent();
-  check(/一番町1-1（移動を含めて数えています）/.test(line), '畳むと要約の行に場所', line);
+  check(/上本能寺前町1-1（移動を含めて数えています）/.test(line), '畳むと要約の行に場所', line);
   check(/への移動を含む/.test(await title3(page)), '畳んでも結果は移動を含むまま');
   await page.getByTestId('vacancy-place-toggle').click();
   check(
-    (await page.getByTestId('vacancy-address').inputValue()) === '宮城県仙台市青葉区一番町1-1' &&
-      /38\.26/.test(await page.getByTestId('vacancy-place').getByTestId('place-pin-text').textContent()),
+    (await page.getByTestId('vacancy-address').inputValue()) === '京都府京都市中京区上本能寺前町1-1' &&
+      /35\.01/.test(await page.getByTestId('vacancy-place').getByTestId('place-pin-text').textContent()),
     '開き直しても住所とピンは残る',
   );
   await page.screenshot({ path: path.join(OUT_DIR, 'vacancy-place-1280.png'), fullPage: true });
@@ -565,7 +566,7 @@ async function placeLater(page) {
     (k) => JSON.parse(localStorage.getItem(k)).clients.find((x) => x.displayName === '段階 確認さん'),
     STORAGE_KEY,
   );
-  check(c && c.tentative === true && c.place.lat === 38.2601, '仮押さえで仮の利用者さんと場所が入る', c?.place);
+  check(c && c.tentative === true && c.place.lat === 35.0117, '仮押さえで仮の利用者さんと場所が入る', c?.place);
 }
 
 async function narrow(page) {

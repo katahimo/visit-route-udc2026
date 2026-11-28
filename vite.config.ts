@@ -12,7 +12,7 @@ const version = (() => {
   }
 })();
 
-// GitHub Pages のサブパス（/visit-route-demo/）でも動くよう相対パス。画面の移動は HashRouter
+// 公開は Cloudflare Workers の静的アセット。どのパスに置いても動くよう相対パス（chunk の読み込みも、スライドの iframe も同じ）。画面の移動は HashRouter
 export default defineConfig({
   base: './',
   plugins: [react()],

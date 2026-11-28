@@ -1,4 +1,4 @@
-import type { TravelMode } from '../contracts/codes';
+import type { TransitFallback, TravelMode } from '../contracts/codes';
 import type { Place, Terms } from '../contracts/documents';
 import { HARDABLE, type ItemKind, type Rule, type RuleType } from '../contracts/rules';
 
@@ -12,6 +12,13 @@ export const TRAVEL_MODE_LABELS: Record<TravelMode, string> = {
   BICYCLE: '自転車',
   WALK: '徒歩',
   TRANSIT: '公共交通',
+};
+/** バスで行けないときの手段（移動手段が公共交通の人だけ。PRD D452。ADR-0116）の項目名と選択肢 */
+export const TRANSIT_FALLBACK_TERM = 'バスで行けないときの手段';
+export const TRANSIT_FALLBACK_LABELS: Record<TransitFallback, string> = {
+  NONE: 'なし',
+  BICYCLE: '自転車',
+  DRIVE: '車（運転できる）',
 };
 
 /** スタッフごとの線の色（PoC本体 common.tsx と同じ） */

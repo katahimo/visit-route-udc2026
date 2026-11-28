@@ -3,7 +3,7 @@
 このリポジトリで作業するAIコーディングエージェント向けのルール。
 文書の索引は `docs/README.md`（読む前にここで該当ファイルを選ぶ）。要件の正は `docs/prd.md`（要件の表はテーマ別の `docs/prd/`）、設計の正は `docs/design.md`（画面の詳細は `docs/design/`）、境界の契約の正は `src/contracts/`（TypeScript の型と Worker のメッセージ）、判断の記録は `docs/adr/`。これらと矛盾する実装をしない。
 
-このリポジトリは `katahimo-dev/visit-route-poc`（PoC本体）の**デモ版**。PoC本体の Firebase・Callable・`orgs/{orgId}` の規約は適用しない（ADR-0001）。
+このリポジトリは**訪問ルートAI × GTFS**（アーバンデータチャレンジ2026 応募版）。`katahimo/visit-route-demo` @ 9399d36 を複製したものがベースライン。ブラウザ完結で、サーバー・Firebase・ログインは持たない（ADR-0001）。
 
 ## 作業の原則
 - 担当範囲（作業指示書に書かれたコンポーネント）以外のファイルを変更しない
@@ -14,7 +14,7 @@
 
 ## 設計・実装の原則（Clean / SOLID）
 詳しくは `.claude/skills/solo-architecture-design/references/code-principles.md`。機械で見られる決まりは `code-rules.json` にあり、`npm run check:code` が検査する（PR の CI でも回す）。
-- 依存は内側へだけ：`contracts` ← 計算の層（`domain`・`patterns`・`matching`・`solver`・`evaluate`・`reassign`・`vacancy`）← `lib`（画面のための純粋関数）← `store` ← `components` ← `pages`・`app`。計算の層と `lib` は React・store・DOM・画面を import しない（今ある例外は `code-rules.baseline.json` にあり、増やさない）。新しい React のフック（`use*`）は `components/` に置く
+- 依存は内側へだけ：`contracts` ← 計算の層（`domain`・`transit`・`patterns`・`matching`・`solver`・`evaluate`・`reassign`・`vacancy`）← `lib`（画面のための純粋関数）← `store` ← `components` ← `pages`・`app`。計算の層と `lib` は React・store・DOM・画面を import しない（今ある例外は `code-rules.baseline.json` にあり、増やさない）。新しい React のフック（`use*`）は `components/` に置く
 - 1ファイル 600 行・1関数（部品）150 行を超えない。巨大な部品に足すときは、足す分を先に分ける：計算は `lib/` の純粋関数（テスト付き）、状態と処理はカスタムフック、見た目は小さい部品
 - データを作る・数える・判定する処理は画面に書かず、`lib/` か計算の層の純粋関数にしてテストを付ける
 - 新しい関数・部品を作る前に、同じ働きのものを grep で探して使う（日付の書式・時刻の変換・件数の上限の判定・振り直しの手順など）。同じ名前で別の意味のものを作らない
@@ -28,11 +28,14 @@
 src/
   contracts/   … 型と Worker メッセージ（境界の契約）
   store/       … localStorage・JSON入出力・版の確かめ（データの持ち主。古い版は移さず初期データで始める。ADR-0053）
-  seed/        … デモの初期データ（PoC本体 scripts/seedDemo.ts から写す）・単発のデモ・空のデータ
-  domain/      … PoC本体 packages/shared 等から写した純粋関数（先頭に写した元のコミットを書く）
-  matching/    … 項目・条件 → Problem（可否・費用表）と理由
+  seed/        … デモの初期データ（京都市の架空の事業所。公共交通の表は ODPT の京都市営バスから後で作る）・単発のデモ・空のデータ
+  domain/      … 日付・時刻・距離・稼働時間帯などの純粋関数（PoC本体から写したものは先頭に写した元のコミットがある）
+  transit/     … GTFS-JP の読み取り・乗り継ぎの探索・公共交通の所要の表（純粋関数。取得は lib/transitTable。ADR-0115・ADR-0116）
+  matching/    … 項目・条件 → Problem（可否・費用表・手段の組ごとの移動の行列）と理由
   solver/      … 焼きなまし（solve 純粋関数 ＋ worker.ts）
   evaluate/    … 採点・説明・差分
+  reassign/    … 欠勤の振り直し（案A・案B）と連絡の一覧
+  vacancy/     … 空き状況・問い合わせの試算
   excel/       … DemoData と Excel のブックの変換（ADR-0006。データは書き換えない）
   patterns/    … 繰り返しの回を見るときに計算する純粋関数（ADR-0012・ADR-0053）
   lib/         … 画面から使う純粋関数（React・store・画面の部品を import しない）
@@ -42,7 +45,9 @@ src/
 .github/workflows/deploy.yml … test → build → Cloudflare Workers（wrangler。ADR-0071）
 .github/workflows/e2e.yml … 速い検査（lint・型・check:code・check:prd・vitest）は PR の push ごと。e2e（4つに分けて並列）は PR に「e2e」のラベルを付けたとき・手動・週1回の夜間、perf は手動・夜間だけ（ADR-0029・ADR-0104）。Playwright の版を上げるときはイメージの版も上げる
 e2e/ … @playwright/test の spec（scripts/e2e-*.cjs の段を test.step で回す。ADR-0041）
-scripts/ … e2e のスクリプト（e2e-*.cjs）と共通の部品（lib/）
+scripts/ … e2e のスクリプト（e2e-*.cjs）と共通の部品（lib/）・デモの公共交通の表を作る build-seed-transit.ts
+tools/anonymize/ … 事業所から受け取った予約・顧客情報をデモ用に匿名化する Python（元のファイルと出力はコミットしない）
+public/slides/ … 操作説明の Web スライド（実アプリを iframe で動かす。ADR-0112）
 gas/ … メールの予約送信の Google Apps Script のひな型（Code.gs）と手順（README.md）。やりとりの正は src/contracts/mailSchedule.ts（ADR-0069）
 code-rules.json・code-rules.baseline.json … コードの検査（npm run check:code）の決まりと、今ある違反の基準
 docs/ … README.md（索引）/ prd.md・prd/（テーマ別の要件の表） / design.md / design/（画面の詳細）/ adr/
@@ -64,7 +69,7 @@ docs/ … README.md（索引）/ prd.md・prd/（テーマ別の要件の表） 
 - ルーティングは HashRouter（Pages のサブパスで再読込しても 404 にしない）
 - 再現性：solver・matching・evaluate・seed に `Math.random`・`Date.now` を入れない。乱数は seed 付き、止めるのは反復回数
 - 費用は「分」に換算する（design.md §5 の表）。solver と evaluate は同じ `Problem` を使い、合計点を一致させる
-- 外部送信は地図タイルの取得と、利用者がボタンを押したときの郵便番号・住所の検索（`src/lib/geocode.ts` の1か所。ADR-0016）と、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。`src/lib/mailSchedule.ts` の1か所。ADR-0069）と、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。`src/lib/roadTable.ts` の1か所。ADR-0101）だけ。解析・ログ送信を入れない
+- 外部送信は地図タイルの取得と、利用者がボタンを押したときの郵便番号・住所の検索（`src/lib/geocode.ts` の1か所。ADR-0016）と、日の予定のメールの予約送信（押したときに事業所自身の Google Apps Script へ。`src/lib/mailSchedule.ts` の1か所。ADR-0069）と、押したときの道路の所要の取得（地点の緯度・経度だけを OSRM の公開サーバーへ。`src/lib/roadTable.ts` の1か所。ADR-0101）と、押したときの公共交通の時刻表の取得（都道府県の番号とフィードの ID だけを GTFSデータリポジトリへ。位置は送らない。`src/lib/transitTable.ts` の1か所。ADR-0115）だけ。解析・ログ送信を入れない
 - リンク（Google マップの Maps URLs）・mailto・端末の共有の画面（Web Share。画面への意見のファイルを渡す。ADR-0114）は、押すのが人でアプリは送らないので外部送信に当たらない（ADR-0017・0018）
 - 同梱するデータは架空のものだけ。公開リポジトリに実在の人・住所・パスワード・キーを置かない
 - 要件（PRD）：要件の表は `docs/prd/<テーマ>.md` に置き、`docs/prd.md` には置かない。足すときは該当テーマの表に `npm run check:prd` が示す次の D番号で行を足す（ADR 単位・追加順の節は作らない）。置き換えた要件は表から消し、`docs/prd.md` の「廃止した D番号」に置き換え先を足す。D番号は振り直さない・使い回さない。索引は手で直さず `npm run check:prd -- --fix` で作る（手順は `.claude/skills/solo-architecture-design/SKILL.md`「設計書を育てる」）

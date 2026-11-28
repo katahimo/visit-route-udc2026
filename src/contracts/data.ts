@@ -12,6 +12,7 @@ import {
   patternSchema,
   roadTableSchema,
   staffSchema,
+  transitTableSchema,
   visitSchema,
   visitTypeSchema,
 } from './documents';
@@ -109,6 +110,11 @@ export const demoDataSchema = z.object({
    * 取るのは画面で押したときだけ（lib/roadTable）。Excel のブックには入れない
    */
   roads: roadTableSchema.optional(),
+  /**
+   * 公共交通の所要の表（GTFS の時刻表から作る。無ければ作っていない＝公共交通の移動は直線距離からの見積もり）。
+   * 作るのは画面で押したときだけ（lib/transitTable）。Excel のブックには入れない
+   */
+  transit: transitTableSchema.optional(),
 });
 export type DemoData = z.infer<typeof demoDataSchema>;
 

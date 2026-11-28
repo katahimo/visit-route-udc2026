@@ -12,6 +12,7 @@ import {
   soloBroken,
   TRAVEL_TOO_FAR_RULE_ID,
 } from './index';
+import { travelOf } from './timing';
 import { travelTooFarLabel, UNPLACED_TRAVEL_MIN } from './travel';
 
 const DATE = '2026-10-12';
@@ -33,14 +34,14 @@ describe('移動時間（片道・分。ADR-0096）', () => {
     const p = compile(d, DATE);
     const far = p.visits.find((v) => v.id === 'v1')!.point;
     const near = p.visits.find((v) => v.id === 'v2')!.point;
-    expect(p.travel[0]![far]).toBe(150);
-    expect(p.travel[far]![0]).toBe(150);
-    expect(p.travel[near]![far]).toBe(150);
-    expect(p.travel[far]![near]).toBe(150);
-    expect(p.meters[0]![far]).toBe(0);
-    expect(p.meters[far]![near]).toBe(0);
+    expect(travelOf(p, 0).minutes[0]![far]).toBe(150);
+    expect(travelOf(p, 0).minutes[far]![0]).toBe(150);
+    expect(travelOf(p, 0).minutes[near]![far]).toBe(150);
+    expect(travelOf(p, 0).minutes[far]![near]).toBe(150);
+    expect(travelOf(p, 0).meters[0]![far]).toBe(0);
+    expect(travelOf(p, 0).meters[far]![near]).toBe(0);
     // 決めていない訪問先どうしは今までどおり距離から
-    expect(p.meters[0]![near]).toBeGreaterThan(0);
+    expect(travelOf(p, 0).meters[0]![near]).toBeGreaterThan(0);
   });
 
   it('位置が未登録でも移動時間があれば「位置が未登録」の点を足さず、その分数とみる', () => {
@@ -50,8 +51,8 @@ describe('移動時間（片道・分。ADR-0096）', () => {
       visits: [visit('v1', 'a', '12:00', '12:00')],
     });
     const p = compile(d, DATE);
-    expect(p.travel[0]![1]).toBe(90);
-    expect(p.travel[0]![1]).not.toBe(UNPLACED_TRAVEL_MIN);
+    expect(travelOf(p, 0).minutes[0]![1]).toBe(90);
+    expect(travelOf(p, 0).minutes[0]![1]).not.toBe(UNPLACED_TRAVEL_MIN);
     expect(p.reasons[0]![0]!.some((r) => r.ruleId === 'noPlace')).toBe(false);
   });
 
@@ -78,8 +79,8 @@ describe('移動時間（片道・分。ADR-0096）', () => {
       visits: [visit('v1', 'far', '13:00', '13:00'), visit('v2', 'b', '09:00', '09:00')],
     });
     const p = compile(d, DATE);
-    expect(p.travel[1]![2]).toBe(150);
-    expect(p.travel[2]![1]).toBe(150);
+    expect(travelOf(p, 0).minutes[1]![2]).toBe(150);
+    expect(travelOf(p, 0).minutes[2]![1]).toBe(150);
   });
 
   it('遠方の印が無ければ、家を出るのは勤務の開始から（勤務 8:00・片道150分・10:00 ちょうどは間に合わない）', () => {

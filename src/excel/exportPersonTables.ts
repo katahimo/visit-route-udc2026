@@ -15,10 +15,20 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_TRANSIT_FALLBACK_COL,
   traitCols,
 } from './layout';
 import { place2Cells } from './place2Cols';
-import { condsToCell, hhmmToCell, traitToCells, travelModeLabels, workDaysText, YES } from './text';
+import {
+  condsToCell,
+  hhmmToCell,
+  traitToCells,
+  transitFallbackCell,
+  transitFallbackLabels,
+  travelModeLabels,
+  workDaysText,
+  YES,
+} from './text';
 
 /** 特性・必要条件・希望の列（見出し・値・プルダウン）。base は前に並ぶ固定の列の数 */
 function personItemCols(base: number, own: Item[], other: Item[]) {
@@ -57,7 +67,18 @@ function personItemCols(base: number, own: Item[], other: Item[]) {
 export function staffTable(data: DemoData, name: string): TableSpec {
   const staffItems = data.items.filter((i) => i.target === 'staff');
   const clientItems = data.items.filter((i) => i.target === 'client');
-  const staffBase = [...Object.values(STAFF_COLS), STAFF_LAST_DAY_COL, STAFF_EMAIL_COL, STAFF_ICON_COL];
+  // バスで行けないときの手段（ADR-0116）は「移動手段」の次
+  const fixed = Object.values(STAFF_COLS);
+  const after = fixed.indexOf(STAFF_COLS.travelMode) + 1;
+  const staffBase = [
+    ...fixed.slice(0, after),
+    STAFF_TRANSIT_FALLBACK_COL,
+    ...fixed.slice(after),
+    STAFF_LAST_DAY_COL,
+    STAFF_EMAIL_COL,
+    STAFF_ICON_COL,
+  ];
+  const colOf = (h: string) => staffBase.indexOf(h) + 1;
   const sp = personItemCols(staffBase.length, staffItems, clientItems);
   return {
     name,
@@ -66,6 +87,7 @@ export function staffTable(data: DemoData, name: string): TableSpec {
       s.id,
       s.name,
       travelModeLabels[s.travelMode],
+      transitFallbackCell(s.transitFallback),
       workDaysText(s.workDays),
       hhmmToCell(s.shiftStart),
       hhmmToCell(s.shiftEnd),
@@ -81,8 +103,20 @@ export function staffTable(data: DemoData, name: string): TableSpec {
       ...sp.cells(s),
     ]),
     // 文字列の書式：ID・曜日・勤務の開始と終了・最終勤務日・アイコン（数字や日付に化けないように。ADR-0050）。メールアドレスは付けない（前から）
-    textCols: [1, 4, 5, 6, staffBase.indexOf(STAFF_LAST_DAY_COL) + 1, staffBase.indexOf(STAFF_ICON_COL) + 1],
-    lists: [{ col: 3, values: Object.values(travelModeLabels) }, { col: 7, values: [YES] }, ...sp.lists],
+    textCols: [
+      colOf(STAFF_COLS.id),
+      colOf(STAFF_COLS.workDays),
+      colOf(STAFF_COLS.shiftStart),
+      colOf(STAFF_COLS.shiftEnd),
+      colOf(STAFF_LAST_DAY_COL),
+      colOf(STAFF_ICON_COL),
+    ],
+    lists: [
+      { col: colOf(STAFF_COLS.travelMode), values: Object.values(travelModeLabels) },
+      { col: colOf(STAFF_TRANSIT_FALLBACK_COL), values: Object.values(transitFallbackLabels) },
+      { col: colOf(STAFF_COLS.active), values: [YES] },
+      ...sp.lists,
+    ],
     freezeCols: 2,
   };
 }

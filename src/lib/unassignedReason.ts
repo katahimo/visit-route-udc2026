@@ -14,6 +14,8 @@ import {
   ALLOWED_STAFF_RULE_ID,
   DAY_OFF,
   FAR_TRIP_RULE_ID,
+  NO_TRANSIT_LABEL,
+  NO_TRANSIT_RULE_ID,
   OUTSIDE_HOURS,
   PIN_RULE_ID,
   TRAVEL_TOO_FAR_RULE_ID,
@@ -34,6 +36,7 @@ export const UNASSIGNED_KINDS = [
   'overlap',
   'cap',
   'travel',
+  'noTransit',
   'noPlace',
   'farTrip',
   'hours',
@@ -55,6 +58,7 @@ export const UNASSIGNED_LABELS: Record<UnassignedKind, string> = {
   overlap: '重なり',
   cap: '1日の上限',
   travel: '移動が間に合わない',
+  noTransit: NO_TRANSIT_LABEL,
   noPlace: '位置なし',
   farTrip: '遠方（出張）の日',
   hours: '勤務時間外',
@@ -133,6 +137,8 @@ function kindOfSoft(cause: Reason, pair: readonly Reason[]): UnassignedKind {
       return 'farTrip';
     case TRAVEL_TOO_FAR_RULE_ID:
       return pair.some((r) => r.ruleId === 'noPlace') ? 'noPlace' : 'travel';
+    case NO_TRANSIT_RULE_ID:
+      return 'noTransit';
     case BALANCE_RULE_KEY:
       return 'cap';
     case 'cost':
@@ -258,6 +264,11 @@ function guideOf(
       const hint = travelReasonOf({ ruleId: key, label: first }, t, place)?.hint ?? '';
       return { guide: hint, links: [{ to: clientTravelHref(pv.clientId), label: TRAVEL_LINK_LABEL }] };
     }
+    case 'noTransit':
+      return {
+        guide: travelReasonOf({ ruleId: NO_TRANSIT_RULE_ID, label: first }, t, place)?.hint ?? '',
+        links: [staffLink(problem, people, `${t.staff}の移動手段を直す`)],
+      };
     case 'noPlace':
       return {
         guide: `緯度・経度が未登録なので移動を${UNPLACED_TRAVEL_MIN}分とみると、時間の約束に間に合いません。${t.client}と${t.staff}の自宅の緯度・経度を入れると組めます`,

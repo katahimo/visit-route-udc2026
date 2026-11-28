@@ -200,7 +200,7 @@ async function clients(page, dlg) {
   await settle(page, 500);
   check(
     dlg.messages.length === 1 &&
-      /動物公園 やぎおを開きますか/.test(dlg.messages[0]) &&
+      /船岡山 しばおを開きますか/.test(dlg.messages[0]) &&
       hashOf(page).startsWith('#/clients/c1') &&
       (await memo.inputValue()) === '節の確認のメモ',
     '〈利用者さん〉：変更があるまま別の人の URL になると確認が出て、断れば元の人の編集のまま',
@@ -490,7 +490,7 @@ async function seeded(page) {
   await open(page, '/clients', '[data-testid="client-row"]');
   await page
     .getByTestId('place-all-skipped')
-    .getByRole('button', { name: /動物公園 やぎお/ })
+    .getByRole('button', { name: /船岡山 しばお/ })
     .click();
   await settle(page, 500);
   check(
@@ -510,7 +510,7 @@ async function seeded(page) {
 
 async function staff(page, dlg) {
   await open(page, '/staff', '.people-table tbody tr');
-  await page.getByRole('link', { name: '詳しく（市役所 まち子）' }).click();
+  await page.getByRole('link', { name: '詳しく（市役所 みやこ）' }).click();
   await view(page).waitFor();
   await settle(page, 400);
   check(hashOf(page) === '#/staff/s1', '〈スタッフ〉：一覧の「詳しく」でその人の画面（#/staff/s1）', hashOf(page));
@@ -777,7 +777,7 @@ async function staffViewDays(page) {
     location.hash = '#/staff';
   });
   await page.getByTestId('staff-row').first().waitFor();
-  const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 まち子' }).first();
+  const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 みやこ' }).first();
   await srow.getByTestId('staff-view-open').click();
   const nav = page.getByTestId('sv-day-nav');
   await nav.waitFor({ timeout: 5000 });
@@ -853,7 +853,7 @@ async function rowClick(page) {
     await page.getByTestId('client-row').first().waitFor();
     check(hashOf(page) === '#/clients', `〈利用者さん〉・${width}px：戻ると一覧`);
     await open(page, '/staff', '[data-testid="staff-row"]');
-    const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 まち子' }).first();
+    const srow = page.getByTestId('staff-row').filter({ hasText: '市役所 みやこ' }).first();
     // 行の端は文字のボタン（PRD D417）：「詳しく」「今日の画面」の文字が見え、読み上げの名前も文字から始まる（390px のカードも）
     const btns = await srow
       .locator('td.narrow-act a')

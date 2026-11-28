@@ -8,7 +8,7 @@ import type { VacancyQuery } from '../contracts/vacancy';
 import { addDays, hhmmToMinutes, minutesToHhmm, weekday } from '../domain/time';
 import { baseOf } from '../lib/absences';
 import { writeRoutes } from '../lib/dayPlan';
-import { compile, naiveSeqs, scheduleRoute } from '../matching';
+import { compile, naiveSeqs, scheduleRoute, travelOf } from '../matching';
 import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testkit';
 import { placeVisit } from '../reassign';
 import { createDemoData } from '../seed';
@@ -297,7 +297,7 @@ describe('dayLoad', () => {
     expect(load[0]!.start).toBe(0);
     expect(load.at(-1)!.start).toBe(m('23:30'));
     const p = compile(d, MON1);
-    const travel = p.travel[p.staff[0]!.point]![p.visits[0]!.point]!;
+    const travel = travelOf(p, 0).minutes[p.staff[0]!.point]![p.visits[0]!.point]!;
     expect(travel).toBeGreaterThan(0);
     expect(travel).toBeLessThan(30);
     // 稼働時間外は働く人 0
@@ -410,7 +410,7 @@ function inquiryProblem(data: DemoData, q: VacancyQuery, date: string, start: nu
 
 describe('性質：seed の日', () => {
   const { data, from } = seededMonth();
-  const q = query({ place: { address: '', lat: 38.262, lng: 140.88 } });
+  const q = query({ place: { address: '', lat: 35.0105, lng: 135.7625 } });
 
   it('正確の判定で入るとされた人に placeVisit で入れると、他の人の担当・順番・開始時刻が変わらず strict で回れる', () => {
     const r = vacancyOf(data, q, { from, weeks: 1 });

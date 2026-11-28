@@ -160,6 +160,7 @@ export type NavIcon =
   | 'staff'
   | 'hours'
   | 'workload'
+  | 'transit'
   | 'arrange'
   | 'rules'
   | 'types'
@@ -279,6 +280,8 @@ export function menuSections(
     },
     // 空き状況は予定の次の上の段の項目（入切とも。PRD D400・D401。ADR-0078）
     { key: 'vacancy', to: '/vacancy', label: '空き状況', short: '空き状況', icon: 'vacancy' },
+    // 移動の診断（PRD D453。ADR-0117）：時刻表から、訪問先と自宅がバスでどれだけ行き来できるか
+    { key: 'transit', to: '/transit', label: '移動の診断', short: '移動', icon: 'transit' },
     person('clients', terms.client),
     person('staff', terms.staff),
     ...(expert ? [arrangeMenuItem(features, today, badges)] : []),
@@ -327,6 +330,7 @@ export function screenSections(terms: Pick<Terms, 'client' | 'staff'>, features:
         ...(expert ? [] : [arrangeScreen]),
         // 空き状況はメニューでは予定の次の項目なので、パレットでも予定のグループに置く（PRD D400・D401）
         vacancyScreen,
+        { key: 'transit', to: '/transit', label: '移動の診断', icon: 'transit' },
       ],
     },
     // 人：区分の名前は付けず、1つのグループに並べる（上の帯は項目名だけ。PRD D400・D385・D394）。予定と相性は入切ともここ（ADR-0100）

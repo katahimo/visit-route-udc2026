@@ -86,8 +86,8 @@ async function menu(page) {
   const terms = (await data(page)).org.terms;
   const labels = await texts(side(page));
   check(
-    JSON.stringify(labels) === JSON.stringify(['予定', '空き状況', terms.client, terms.staff, '設定']),
-    '左のメニューは 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ（呼び名は org.terms。PRD D400）',
+    JSON.stringify(labels) === JSON.stringify(['予定', '空き状況', '移動の診断', terms.client, terms.staff, '設定']),
+    '左のメニューは 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ（呼び名は org.terms。PRD D400・D453）',
     labels,
   );
   check((await page.locator('.side-nav [data-testid="nav-toggle"]').count()) === 0, '畳む子の項目は無い');
@@ -477,8 +477,8 @@ async function mobile(page) {
   }
   const dl = await texts(drawer.locator('[data-testid="nav-link"]'));
   check(
-    JSON.stringify(dl) === JSON.stringify(['予定', '空き状況', terms.client, terms.staff, '設定']),
-    '引き出しも 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ',
+    JSON.stringify(dl) === JSON.stringify(['予定', '空き状況', '移動の診断', terms.client, terms.staff, '設定']),
+    '引き出しも 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ',
     dl,
   );
   await settle(page, 600);
@@ -512,7 +512,7 @@ async function closeMore(page, zoom) {
 
 const BANNED = /標準|提案|反映|ピン|プリセット/;
 const TOOLBAR = '[data-testid="schedule-toolbar"]';
-const INTRO_KEY = 'visit-route-demo:nav-open';
+const INTRO_KEY = 'vrdemo:nav-open';
 
 /** 操作の行のボタン（その他 ▾ のボタンは数えない）の名前 */
 // 「休みを取り込む」（cal-off-open。毎日使うので行に置く例外。PRD D440。ADR-0107）は数えない
@@ -1480,7 +1480,7 @@ async function addCsv(page) {
     .trim()
     .split('\r\n');
   check(
-    lines.length > 1 && /^staff-assign-demo-visits-\d{4}-\d{2}\.csv$/.test(exp[0].suggestedFilename()),
+    lines.length > 1 && /^visit-route-udc2026-visits-\d{4}-\d{2}\.csv$/.test(exp[0].suggestedFilename()),
     'CSV：書き出しのファイル',
     lines.length,
   );

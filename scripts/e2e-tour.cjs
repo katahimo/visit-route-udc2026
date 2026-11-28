@@ -547,7 +547,7 @@ async function firstRunRestart(b) {
     page.getByTestId('first-run-backup-button').click(),
   ]);
   check(
-    /^staff-assign-demo-.*\.json$/.test(saved.suggestedFilename()),
+    /^visit-route-udc2026-.*\.json$/.test(saved.suggestedFilename()),
     '控えのファイルを保存する',
     saved.suggestedFilename(),
   );

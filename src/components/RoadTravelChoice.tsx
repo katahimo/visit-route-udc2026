@@ -138,7 +138,7 @@ export function RoadTravelChoice({
 function useSaveCoef() {
   const { data, update } = useDemoData();
   const toast = useToast();
-  const line = (key: 'detourFactor' | 'driveKmh', label: string, unit: string) => (n: number) => {
+  const line = (key: 'detourFactor' | 'driveKmh' | 'parkMinutes', label: string, unit: string) => (n: number) => {
     update((d) => ({ ...d, org: { ...d.org, lineTravel: { ...d.org.lineTravel, [key]: n } } }), label);
     toast(`${label}を ${n}${unit} にしました`);
   };
@@ -155,7 +155,7 @@ function LineFormula() {
   const t = org.lineTravel;
   return (
     <div className="stack road-choice-body" data-testid="line-formula">
-      <p className="road-formula">移動（分）＝ 直線距離 × 道なり係数 ÷ 車の速さ × 60</p>
+      <p className="road-formula">移動（分）＝ 直線距離 × 道なり係数 ÷ 車の速さ × 60（車は ＋ 駐車・玄関まで）</p>
       <div className="row road-settings">
         <TravelNumberField
           label="道なり係数"
@@ -171,10 +171,17 @@ function LineFormula() {
           onSave={line('driveKmh', '車の速さ', 'km/h')}
           testId="line-kmh"
         />
+        <TravelNumberField
+          label="駐車・玄関まで（車）"
+          value={t.parkMinutes}
+          rule={TRAVEL_RULES.park}
+          onSave={line('parkMinutes', '駐車・玄関まで（車）', '分')}
+          testId="line-park"
+        />
       </div>
       <p className="sub" data-testid="line-example">
         {lineExampleText(t)}。自転車 {SPEED_KMH.BICYCLE}km/h・徒歩 {SPEED_KMH.WALK}km/h・公共交通 {SPEED_KMH.TRANSIT}
-        km/h は決まった速さ
+        km/h は決まった速さ（公共交通は、管理者設定の「公共交通の時刻表（GTFS）」で作れば時刻表から）
       </p>
     </div>
   );

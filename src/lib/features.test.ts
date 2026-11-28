@@ -42,6 +42,7 @@ const BASE_PATHS = new Set([
   '/clients',
   '/staff',
   '/availability',
+  '/transit',
   '/arrange',
   '/types',
   '/data',
@@ -352,15 +353,15 @@ describe('menuSections（ひな形ごとの項目。PRD D213・D275）', () => {
   const labels = (f: Features) => menuSections(terms, TODAY, f).flatMap((g) => g.items.map((i) => i.label));
   const titles = (f: Features) => menuSections(terms, TODAY, f).map((g) => g.title ?? null);
   const screens = (f: Features) => screenSections(terms, f).flatMap((g) => g.items.map((i) => i.label));
-  it('すべて：6項目（{} と同じ。人の項目は上の段、基本情報は組むの子。PRD D401。ADR-0067・ADR-0074・ADR-0078）', () => {
+  it('すべて：7項目（{} と同じ。移動の診断は土台。PRD D453。人の項目は上の段、基本情報は組むの子。PRD D401。ADR-0067・ADR-0074・ADR-0078）', () => {
     expect(labels(applyTemplate('all'))).toEqual(labels({}));
-    expect(labels({})).toHaveLength(6);
+    expect(labels({})).toHaveLength(7);
   });
-  it('エキスパート機能が切のメニューは 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ、入は「組む」が増えて6つ（ホームは無い。PRD D400・D401。ADR-0073・ADR-0074・ADR-0078）', () => {
-    expect(labels({ expert: false })).toEqual(['予定', '空き状況', '利用者さん', 'スタッフ', '設定']);
-    expect(labels({})).toEqual(['予定', '空き状況', '利用者さん', 'スタッフ', '組む', '設定']);
+  it('エキスパート機能が切のメニューは 予定・空き状況・移動の診断・〈利用者さん〉・〈スタッフ〉・設定 の6つ、入は「組む」が増えて7つ（ホームは無い。PRD D400・D401。ADR-0073・ADR-0074・ADR-0078）', () => {
+    expect(labels({ expert: false })).toEqual(['予定', '空き状況', '移動の診断', '利用者さん', 'スタッフ', '設定']);
+    expect(labels({})).toEqual(['予定', '空き状況', '移動の診断', '利用者さん', 'スタッフ', '組む', '設定']);
     // 空き状況を切れば出さない（PRD D213）
-    expect(labels({ expert: false, vacancy: false })).toEqual(['予定', '利用者さん', 'スタッフ', '設定']);
+    expect(labels({ expert: false, vacancy: false })).toEqual(['予定', '移動の診断', '利用者さん', 'スタッフ', '設定']);
   });
   it('「組む」の子は 条件の重み・担当を組む。欠勤・空き状況を切っても子は同じ', () => {
     const kids = (f: Features) =>
@@ -371,15 +372,23 @@ describe('menuSections（ひな形ごとの項目。PRD D213・D275）', () => {
     expect(kids({})).toEqual(['arrange:rules', 'arrange:assign']);
     expect(kids({ sudden: false, vacancy: false })).toEqual(['arrange:rules', 'arrange:assign']);
   });
-  it('基本は5項目（エキスパート機能が切）。画面の一覧は勤務の見込み・条件の重み・特性の項目が無い（案を比べるはいつも無い）', () => {
+  it('基本は6項目（エキスパート機能が切）。画面の一覧は勤務の見込み・条件の重み・特性の項目が無い（案を比べるはいつも無い）', () => {
     // 基本はエキスパート機能が切：メニューは5つ・ホームは無い。担当を組むは予定のグループ（パレットの空き状況も予定のグループ）
-    expect(labels(applyTemplate('basic'))).toEqual(['予定', '空き状況', '利用者さん', 'スタッフ', '設定']);
+    expect(labels(applyTemplate('basic'))).toEqual([
+      '予定',
+      '空き状況',
+      '移動の診断',
+      '利用者さん',
+      'スタッフ',
+      '設定',
+    ]);
     expect(screens(applyTemplate('basic'))).toEqual([
       '月の予定',
       '週の予定',
       '日の予定',
       '担当を組む',
       '空き状況',
+      '移動の診断',
       '予定と相性',
       '利用者さん',
       'スタッフ',
@@ -402,7 +411,14 @@ describe('menuSections（ひな形ごとの項目。PRD D213・D275）', () => {
   it('見出しは無い。欠勤・キャンセルと空き状況を切っても項目は変わらない', () => {
     expect(titles({})).toEqual([null]);
     // 空き状況・欠勤・キャンセルはメニューに無く、予定の操作の行にある（切っても項目は変わらない）
-    expect(labels({ sudden: false, vacancy: false })).toEqual(['予定', '利用者さん', 'スタッフ', '組む', '設定']);
+    expect(labels({ sudden: false, vacancy: false })).toEqual([
+      '予定',
+      '移動の診断',
+      '利用者さん',
+      'スタッフ',
+      '組む',
+      '設定',
+    ]);
   });
   it('「設定」のタブは切った機能を出さない（基本は特性の項目が無い。条件の重みは予定を組む。ADR-0065）', () => {
     expect(settingsTabs({}).map((t) => t.to)).toEqual(['/types', '/items', '/settings', '/data']);

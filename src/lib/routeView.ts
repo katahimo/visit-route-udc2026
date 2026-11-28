@@ -1,6 +1,7 @@
 // 担当ごとのルートの地図と選択（予定 #/plan と比較 #/compare で共通。ADR-0009）。選択のフックは components/useRouteSelection
 import type { Client, Staff, Visit } from '../contracts/documents';
 import type { Problem } from '../contracts/problem';
+import { travelOf } from '../matching';
 import { colorOf, initialOf } from './colors';
 import { hasLocation, own, staffColor } from './common';
 
@@ -122,11 +123,12 @@ export function homeTravel(
 ): number | null {
   if (!problem || !staff || (!withEstimate && !hasLocation(staff.home))) return null;
   const lastId = own(routes, staff.id)?.at(-1);
-  const st = problem.staff.find((x) => x.id === staff.id);
+  const si = problem.staff.findIndex((x) => x.id === staff.id);
+  const st = problem.staff[si];
   const pv = lastId ? problem.visits.find((v) => v.id === lastId) : undefined;
   if (!st || !pv) return null;
-  // 点の番号は compile のとおり（自宅＝スタッフの番号、訪問先＝スタッフの数＋訪問先の番号）。matching/timing.ts の帰りと同じ表
-  const t = problem.travel[pv.point]?.[st.point];
+  // 点の番号は compile のとおり（自宅＝スタッフの番号、訪問先＝スタッフの数＋訪問先の番号）。matching/timing.ts の帰りと同じ、その人の行列
+  const t = travelOf(problem, si).minutes[pv.point]?.[st.point];
   return t !== undefined && Number.isFinite(t) ? t : null;
 }
 

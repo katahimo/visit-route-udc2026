@@ -1,7 +1,7 @@
 // 予定の画面の時間軸（PRD D58）の位置の計算
 import { describe, expect, it } from 'vitest';
 import type { StopTiming } from '../contracts/problem';
-import { compile } from '../matching';
+import { compile, travelOf } from '../matching';
 import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testkit';
 import { DAY_END, DAY_START, spansOf } from './spans';
 import {
@@ -230,10 +230,10 @@ describe('区間の距離（ADR-0101）', () => {
       's1',
       ['v1', 'v2'],
     );
-    expect(legs[0]!.meters).toBe(p.meters[0]![a]);
+    expect(legs[0]!.meters).toBe(travelOf(p, 0).meters[0]![a]);
     expect(legs[1]!.meters).toBeUndefined();
-    expect(legs[2]!.meters).toBe(p.meters[a]![b]);
-    expect(legs[3]!.meters).toBe(p.meters[b]![0]);
+    expect(legs[2]!.meters).toBe(travelOf(p, 0).meters[a]![b]);
+    expect(legs[3]!.meters).toBe(travelOf(p, 0).meters[b]![0]);
     expect(legWords({ ...legs[2]!, meters: 3149 }, 10)).toBe('移動 10分・3.1km');
     expect(legWords({ ...legs[2]!, meters: 0 }, 10)).toBe('移動 10分');
     expect(withLegMeters(legs, null, 's1', [])).toBe(legs);

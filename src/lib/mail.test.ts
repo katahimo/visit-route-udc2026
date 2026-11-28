@@ -336,6 +336,9 @@ describe('日の予定の経路のリンク（PRD D97。ADR-0018）', () => {
     const t = dayMailText(d.org, s1, DATE, day.source, byStaff.get('s1')!, false);
     expect(t.full).toContain('（自転車の経路が出ないときは、Google マップで徒歩に切り替えてください。）');
     expect(t.short[1]).toContain('徒歩に切り替えて');
+    // リンクだけの段（区間を残す最後の段）は一言を省き、区間の道順を残す（自転車で 4件回る日に 2000字を超えないように）
+    expect(t.short[3]).not.toContain('徒歩に切り替えて');
+    expect(t.short[3]).toContain('https://www.google.com/maps/dir/');
   });
   it('自宅・移動手段を渡さなければリンクなし（要点は2段のまま）', () => {
     const d = data({ routesByDate: { [DATE]: plan(DATE, { s1: ['v2', 'v1'] }) } });

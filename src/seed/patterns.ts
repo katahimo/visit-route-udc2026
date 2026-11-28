@@ -32,9 +32,9 @@ export const INITIAL_VISIT_TYPES: VisitType[] = [
  * 理学療法士の s4・s7 がどちらも働く曜日・時間帯）
  */
 export const REHAB_SEEDS: { clientId: string; weekday: number; start: string; usualStaffId: string }[] = [
-  // 天文台 ほしみ：いつもは 10:00〜10:45。水曜の午後。いつもの担当は理学療法士の s4
+  // 大学 ほしみ：いつもは 10:00〜10:45。水曜の午後。いつもの担当は理学療法士の s4
   { clientId: 'c7', weekday: 3, start: '14:00', usualStaffId: 's4' },
-  // 城跡 ほまれ（階段が多い家）：いつもは 9:00〜9:45。金曜の午後。いつもの担当は理学療法士の s7
+  // 円山 ほまれ（階段が多い家。東山の山すそ）：いつもは 10:00〜10:45。金曜の午後。いつもの担当は理学療法士の s7
   { clientId: 'c14', weekday: 5, start: '15:00', usualStaffId: 's7' },
 ];
 const REHAB_MINUTES = 40;

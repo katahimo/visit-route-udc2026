@@ -5,6 +5,7 @@ import { estimateLeg } from '../domain/geo';
 import { client, DATE, makeData, staff, visit } from './fixtures.testkit';
 import { compile } from './index';
 import { roadMinutes, roadModelOf, roadPointKey } from './roads';
+import { travelOf } from './timing';
 
 const HOME = { lat: 38.2683, lng: 140.8694 };
 const A = { lat: 38.2593, lng: 140.893 };
@@ -53,31 +54,48 @@ describe('compile の移動の行列と道路の所要の表', () => {
 
   it('車の区間は補正した道路の所要と道のり（自宅 → A：5 + 1.5 × 6 = 14分・3150 m）', () => {
     const p = compile(data(), DATE);
-    expect(p.travel[0]![1]).toBe(14);
-    expect(p.meters[0]![1]).toBe(3150);
-    expect(p.travel[1]![0]).toBe(5 + 1.5 * (400 / 60));
+    expect(travelOf(p, 0).minutes[0]![1]).toBe(14);
+    expect(travelOf(p, 0).meters[0]![1]).toBe(3150);
+    expect(travelOf(p, 0).minutes[1]![0]).toBe(5 + 1.5 * (400 / 60));
   });
 
   it('補正の値は事業所の設定から', () => {
     const d = data();
     d.org = { ...d.org, roadTravel: { parkMinutes: 0, trafficFactor: 1 } };
-    expect(compile(d, DATE).travel[0]![1]).toBe(6);
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(6);
   });
 
   it('残していない組（遠い・道が無い）は直線距離からの見積もり', () => {
     const p = compile(data(), DATE);
-    expect(p.travel[0]![2]).toBe(estimateLeg(HOME, B, 'DRIVE').seconds / 60);
+    expect(travelOf(p, 0).minutes[0]![2]).toBe(estimateLeg(HOME, B, 'DRIVE').seconds / 60);
   });
 
   it('車でない区間は表を使わない（直線距離からの見積もり）', () => {
     const p = compile(data('WALK'), DATE);
-    expect(p.travel[0]![1]).toBe(estimateLeg(HOME, A, 'WALK').seconds / 60);
+    expect(travelOf(p, 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'WALK').seconds / 60);
   });
 
   it('表が無ければ今までどおり', () => {
     const d = data();
     delete d.roads;
-    expect(compile(d, DATE).travel[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60);
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60);
+  });
+
+  it('表が無ければ、車の区間に直線の見積もりの駐車・玄関まで（lineTravel.parkMinutes）を足す。車でない区間には足さない（PRD D454）', () => {
+    const d = data();
+    delete d.roads;
+    d.org = { ...d.org, lineTravel: { ...d.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'DRIVE').seconds / 60 + 12);
+    const w = data('WALK');
+    delete w.roads;
+    w.org = { ...w.org, lineTravel: { ...w.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(w, DATE), 0).minutes[0]![1]).toBe(estimateLeg(HOME, A, 'WALK').seconds / 60);
+  });
+
+  it('道路の表があるときは、直線の見積もりの駐車の分を足さない（道路の補正の駐車の分を使う）', () => {
+    const d = data();
+    d.org = { ...d.org, lineTravel: { ...d.org.lineTravel, parkMinutes: 12 } };
+    expect(travelOf(compile(d, DATE), 0).minutes[0]![1]).toBe(14);
   });
 
   it('表に残さなかった遠い組は、残した一番遠い組（補正後）より短くしない', () => {
@@ -85,9 +103,9 @@ describe('compile の移動の行列と道路の所要の表', () => {
     // 自宅の行に A だけを 50分で残す：自宅 → B（残していない）は 5 + 1.5 × 50 = 80分 を下限にする
     d.roads = { ...table, seconds: [[3000], [400], []], meters: [[40000], [3200], []] };
     const p = compile(d, DATE);
-    expect(p.travel[0]![2]).toBe(80);
-    expect(p.meters[0]![2]).toBe(40000);
+    expect(travelOf(p, 0).minutes[0]![2]).toBe(80);
+    expect(travelOf(p, 0).meters[0]![2]).toBe(40000);
     // B の行は空：今までどおり直線距離からの見積もり
-    expect(p.travel[2]![0]).toBe(estimateLeg(B, HOME, 'DRIVE').seconds / 60);
+    expect(travelOf(p, 0).minutes[2]![0]).toBe(estimateLeg(B, HOME, 'DRIVE').seconds / 60);
   });
 });

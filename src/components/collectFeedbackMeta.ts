@@ -19,7 +19,7 @@ export function dataCounts(data: DemoData): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(data)) {
     if (Array.isArray(v)) out[k] = v.length;
-    else if (v && typeof v === 'object' && k !== 'org' && k !== 'compat' && k !== 'roads')
+    else if (v && typeof v === 'object' && k !== 'org' && k !== 'compat' && k !== 'roads' && k !== 'transit')
       out[k] = Object.keys(v).length;
   }
   return out;

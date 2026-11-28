@@ -49,10 +49,15 @@ export function numberInputError(text: string, rule: NumberRule): string | null 
   return `${rule.min}〜${rule.max}${kind}（${rule.unit}）で入れてください`;
 }
 
-/** 直線距離の例の文（「直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 = 6分」） */
+/**
+ * 直線距離の例の文（「直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 = 6分」。駐車・玄関までがあれば
+ * 「直線 2km の区間 → 2 × 1.3 ÷ 25 × 60 + 12 = 18分」。PRD D454）
+ */
 export function lineExampleText(line: LineTravel, km = 2): string {
-  const total = Math.round(((km * line.detourFactor) / line.driveKmh) * 60);
-  return `直線 ${km}km の区間 → ${km} × ${line.detourFactor} ÷ ${line.driveKmh} × 60 = ${total}分`;
+  const park = line.parkMinutes ?? 0;
+  const total = Math.round(((km * line.detourFactor) / line.driveKmh) * 60) + park;
+  const plus = park > 0 ? ` + ${park}` : '';
+  return `直線 ${km}km の区間 → ${km} × ${line.detourFactor} ÷ ${line.driveKmh} × 60${plus} = ${total}分`;
 }
 
 /** 補正の例の文（「道路で10分の区間 → 5 + 10 × 1.5 = 20分」） */
