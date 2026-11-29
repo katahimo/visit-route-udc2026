@@ -46,7 +46,7 @@ npm run e2e        # 本物のブラウザの e2e（ビルドと配信も。ADR-
 
 ## 公開
 
-Cloudflare Workers（Worker 名 `visit-route-udc2026`。静的アセットだけ。ADR-0071）。main に push すると GitHub Actions がリント→テスト→ビルド→公開（リポジトリの Secrets に `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）。PR では速い検査が push ごとに走り、e2e は「e2e」のラベルを付けたときに走る（ADR-0104）。
+Cloudflare Workers（Worker 名 `visit-route-udc2026`。静的アセットだけ。ADR-0071）。公開先：https://transit-assign-demo.katahimo.com/ （workers.dev の URL も残す）。main に push すると GitHub Actions がリント→テスト→ビルド→公開（リポジトリの Secrets に `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）。PR では速い検査が push ごとに走り、e2e は「e2e」のラベルを付けたときに走る（ADR-0104）。
 
 ## データの出典
 

@@ -4,9 +4,10 @@
   "compatibility_date": "2026-10-29",
   // 確認用 URL（<別名>-visit-route-udc2026.<サブドメイン>.workers.dev）を使う。ADR-0120
   "preview_urls": true,
-  // 本番は <名前>.<サブドメイン>.workers.dev で出す（独自ドメインは持たない。ADR-0071）
+  // 本番は独自ドメイン transit-assign-demo.katahimo.com で出す。<名前>.<サブドメイン>.workers.dev も残す（ADR-0071）
   "workers_dev": true,
   "assets": {
     "directory": "./dist"
-  }
+  },
+  "routes": [{ "pattern": "transit-assign-demo.katahimo.com", "custom_domain": true }]
 }
