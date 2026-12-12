@@ -1,0 +1,445 @@
+/* 取扱説明書の Web 版（docs/manual/web/）。アプリ（src/styles.css）の色に合わせる。依存なし */
+:root {
+  --bg: #f7f1ec;
+  --card: #ffffff;
+  --ink: #3b2f2a;
+  --sub: #6f6058;
+  --line: #eadfd6;
+  --primary: #b8503e;
+  --primary-dark: #9c4232;
+  --primary-soft: #fde7e1;
+  --soft: #faf5f0;
+  --bar-h: 52px;
+  font-family:
+    "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic Medium", "Yu Gothic", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
+  color: var(--ink);
+  line-height: 1.8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  font-size: 16px;
+}
+
+a {
+  color: var(--primary-dark);
+}
+
+/* 上の帯 */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar-h);
+  padding: 0 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bar-actions button,
+.bar-actions a {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.bar-actions .primary {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.bar-actions .primary:hover {
+  background: var(--primary-dark);
+}
+
+/* 目次（広い画面は左、狭い画面は帯の［目次］） */
+.layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.side {
+  position: sticky;
+  top: var(--bar-h);
+  height: calc(100vh - var(--bar-h));
+  padding: 20px 8px 40px 16px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.toc,
+.toc ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.toc > li {
+  margin-bottom: 6px;
+}
+
+.toc > li > a {
+  font-weight: 700;
+}
+
+.toc ul {
+  margin: 2px 0 0 12px;
+}
+
+.toc a {
+  display: block;
+  padding: 3px 8px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.toc a:hover {
+  background: var(--soft);
+}
+
+.toc a.here {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+.toc-menu {
+  display: none;
+}
+
+.toc-menu summary {
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.toc-menu nav {
+  position: absolute;
+  top: var(--bar-h);
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - var(--bar-h));
+  padding: 12px 16px 24px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.08);
+}
+
+/* 本文 */
+main {
+  padding: 24px 32px 80px;
+}
+
+.cover,
+article {
+  max-width: 860px;
+}
+
+.cover {
+  padding: 32px;
+  margin-bottom: 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.cover-to {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.cover-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.4;
+}
+
+.cover-sub {
+  margin: 8px 0 0;
+  color: var(--sub);
+}
+
+.cover-date {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--sub);
+}
+
+article {
+  padding: 8px 32px 32px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+article h1 {
+  padding-top: 24px;
+  margin: 40px 0 16px;
+  font-size: 24px;
+  line-height: 1.4;
+  border-top: 2px solid var(--line);
+}
+
+article h1:first-child {
+  margin-top: 16px;
+  border-top: 0;
+}
+
+article h2 {
+  padding-left: 10px;
+  margin: 32px 0 12px;
+  font-size: 19px;
+  line-height: 1.5;
+  border-left: 4px solid var(--primary);
+}
+
+article h3 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+}
+
+.anchor {
+  float: left;
+  margin-left: -1.1em;
+  padding-right: 0.2em;
+  color: var(--line);
+  text-decoration: none;
+  opacity: 0;
+}
+
+h1:hover .anchor,
+h2:hover .anchor,
+h3:hover .anchor {
+  opacity: 1;
+}
+
+article p,
+article li {
+  overflow-wrap: anywhere;
+}
+
+article blockquote {
+  padding: 4px 16px;
+  margin: 16px 0;
+  background: var(--primary-soft);
+  border-left: 4px solid var(--primary);
+  border-radius: 0 8px 8px 0;
+}
+
+code {
+  padding: 1px 5px;
+  font-size: 0.9em;
+  background: var(--soft);
+  border-radius: 4px;
+}
+
+a.file {
+  padding: 1px 6px;
+  font-size: 0.9em;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+a.file::before {
+  content: "↓ ";
+}
+
+.table-wrap {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.6;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--line);
+}
+
+th {
+  white-space: nowrap;
+  background: var(--soft);
+}
+
+figure {
+  margin: 16px 0;
+}
+
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+figcaption {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side,
+  #print {
+    display: none;
+  }
+
+  .toc-menu {
+    display: block;
+  }
+
+  main {
+    padding: 12px 8px 60px;
+  }
+
+  .cover,
+  article {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .cover-title {
+    font-size: 22px;
+  }
+}
+
+/* 印刷は本文だけ。章ごとに改ページする */
+@media print {
+  :root {
+    font-size: 11pt;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .bar,
+  .side,
+  .anchor {
+    display: none;
+  }
+
+  .layout {
+    display: block;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  .cover,
+  article {
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+
+  .cover {
+    margin-bottom: 0;
+    break-after: page;
+  }
+
+  article h1 {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 0;
+    break-before: page;
+  }
+
+  h2,
+  h3,
+  figure,
+  tr {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+
+/* 1章のご要望の表と、飛んだ先からの戻り */
+tr:target td {
+  background: var(--primary-soft);
+}
+
+p.back {
+  margin: -6px 0 12px;
+  font-size: 14px;
+}
+
+p.back a {
+  text-decoration: none;
+}
+
+@media print {
+  p.back {
+    display: none;
+  }
+}
+
+/* 節の番号（7-5 など）は途中で折り返さない */
+a[href^="#s"] {
+  white-space: nowrap;
+}

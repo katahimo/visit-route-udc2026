@@ -266,6 +266,8 @@ export const staffSchema = z.object({
   email: emailSchema.default(''),
   /** 印（StaffMark）の中の1〜2文字（PRD D299。ADR-0050）。'' は未設定（苗字の最初の1文字）。無い古いデータは '' */
   icon: staffIconSchema.default(''),
+  /** メモ（任意。PRD D497）。ほかのソフトの職員一覧から読んだ所属・電話・入社年月日などを残す。無い（古いデータ・空）は省く */
+  note: z.string().max(500).optional(),
 });
 export type Staff = z.infer<typeof staffSchema>;
 

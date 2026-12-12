@@ -201,6 +201,15 @@ describe('名簿の読み込みの文', () => {
       '追加 1人',
     ]);
     expect(otherFormSkippedText({ label: '顧客台帳', skippedColumns: [] })).toBe('読まなかった列：なし');
+    // 数を渡したときだけ（予約の CSV）その数まで名前を出し、残りは数だけ。名簿は切らない（入れなかった値の知らせが後ろに並ぶ）
+    const many = Array.from({ length: 12 }, (_, i) => `列${i + 1}`);
+    expect(otherFormSkippedText({ label: '訪問看護の記録', skippedColumns: many }, 10)).toBe(
+      '読まなかった列：列1・列2・列3・列4・列5・列6・列7・列8・列9・列10 ほか 2列',
+    );
+    expect(otherFormSkippedText({ label: 'a', skippedColumns: many.slice(0, 10) }, 10)).toBe(
+      `読まなかった列：${many.slice(0, 10).join('・')}`,
+    );
+    expect(otherFormSkippedText({ label: 'a', skippedColumns: many })).toBe(`読まなかった列：${many.join('・')}`);
   });
   it('職員台帳で選択肢を足すなら、読まなかった列の次に足す選択肢を出す（PRD D443）', () => {
     const body = rosterConfirmBody({

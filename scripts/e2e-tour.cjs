@@ -417,14 +417,19 @@ async function firstRunOwn(b) {
     '案内 3/3：③ 予定。主ボタンは「予定の画面へ」',
     btns,
   );
-  // 予約の CSV のテンプレート（名簿と同じく「テンプレートをダウンロード」。予定の CSV の列名の行だけ）
+  // 予約の CSV のテンプレート（名簿と同じく「テンプレートをダウンロード」。予定の CSV の列名の行と記入例の3行。PRD D498）
   const tpl = await Promise.all([page.waitForEvent('download'), page.getByTestId('booking-template').click()]);
+  const tplLines = fs
+    .readFileSync(await tpl[0].path(), 'utf8')
+    .replace(/^﻿/, '')
+    .trim()
+    .split(/\r?\n/);
   check(
-    fs
-      .readFileSync(await tpl[0].path(), 'utf8')
-      .replace(/^﻿/, '')
-      .trim() === '訪問ID,日付,開始,開始の上限,所要(分),訪問先,メモ,取り消し,担当',
-    '案内③：予約の CSV のテンプレートをダウンロードできる（列名の行だけ）',
+    tplLines[0] === '訪問ID,日付,開始,開始の上限,所要(分),訪問先,メモ,取り消し,担当' &&
+      tplLines.length === 4 &&
+      tplLines.slice(1).every((l) => l.includes('記入例')),
+    '案内③：予約の CSV のテンプレートをダウンロードできる（列名の行と記入例の3行）',
+    tplLines,
   );
   await page.screenshot({ path: path.join(OUT_DIR, 'start-guide-3.png') });
   await page.getByTestId('start-guide-plan').click();

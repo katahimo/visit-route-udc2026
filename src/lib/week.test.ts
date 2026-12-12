@@ -190,12 +190,12 @@ describe('qualificationBadges・staffWithQualification（資格）', () => {
     expect(qualificationBadges(ITEMS, staff('s4', 38, 140))).toEqual([]);
   });
 
-  it('初期の資格と職員台帳から足す資格（27）のバッジは重ならない（先頭2文字で重なるものは別の短い名前。PRD D443）', () => {
+  it('初期の資格と職員台帳から足す資格（28。最後の「その他」を含む）のバッジは重ならない（先頭2文字で重なるものは別の短い名前。PRD D443）', () => {
     const options = [...new Set([...QUALIFICATION_OPTIONS, ...LEDGER_QUALIFICATIONS])];
     const items: Item[] = [{ id: 'q', name: '資格', target: 'staff', kind: 'multi', options }];
     const all = qualificationBadges(items, staff('s9', 38, 140, { traits: { q: options } }));
-    expect(all).toHaveLength(27);
-    expect(new Set(all.map((b) => b.short)).size).toBe(27);
+    expect(all).toHaveLength(28);
+    expect(new Set(all.map((b) => b.short)).size).toBe(28);
   });
 
   it('項目「資格」が無ければバッジもチップの選択も無い', () => {

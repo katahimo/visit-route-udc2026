@@ -1462,14 +1462,17 @@ async function addCsv(page) {
     'CSV：見出しは「予約の CSV を読み込む」',
   );
   const tpl = await Promise.all([page.waitForEvent('download'), box.getByTestId('plan-csv-template').click()]);
-  const head = fs
+  const tplLines = fs
     .readFileSync(await tpl[0].path(), 'utf8')
     .replace(/^\uFEFF/, '')
-    .trim();
+    .trim()
+    .split(/\r?\n/);
   check(
-    head === '訪問ID,日付,開始,開始の上限,所要(分),訪問先,メモ,取り消し,担当',
-    'CSV：テンプレートは列名の行だけ',
-    head,
+    tplLines[0] === '訪問ID,日付,開始,開始の上限,所要(分),訪問先,メモ,取り消し,担当' &&
+      tplLines.length === 4 &&
+      tplLines.slice(1).every((l) => l.includes('記入例')),
+    'CSV：テンプレートは列名の行と記入例の3行（PRD D498）',
+    tplLines,
   );
   const label = await box.getByTestId('plan-csv-export').innerText();
   check(/月の単発の訪問を書き出す（\d+件）/.test(label), 'CSV：書き出しのボタンに月と件数', label);

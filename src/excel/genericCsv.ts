@@ -6,14 +6,15 @@ import { normalizeEmail } from '../lib/mailto';
 import { normalizePostalCode } from '../lib/postalCode';
 import { normalizeKana } from '../lib/search';
 import {
-  cellOf,
   clip,
   colKey,
   columnMessage,
   columnsOf,
   distinctNames,
   isBlankRow,
+  leftoverLines,
   type RosterTable,
+  rosterCellOf,
   skippedColumns,
 } from './csvColumns';
 import {
@@ -55,10 +56,14 @@ const NAMES = {
   lng: ['経度'],
   latLng: ['緯度・経度', '緯度経度'],
   lastDay: ['退職日', '退社年月日', '退社日', '退職年月日', '最終勤務日'],
+  /** 〈利用者さん〉の紹介元（訪問看護の記録のソフトの利用者一覧は居宅介護支援事業所・担当ケアマネ・居宅電話番号。PRD D497） */
+  referrer: ['紹介元', '居宅介護支援事業所'],
+  referrerPerson: ['担当ケアマネ', 'ケアマネ', '相談員'],
+  referrerContact: ['居宅電話番号', '紹介元の連絡先'],
 } as const;
 
 /** 〈利用者さん〉・〈スタッフ〉の名簿の上限（contracts の clientSchema・staffSchema・placeSchema と同じ） */
-const MAX = { name: 50, kana: 50, address: 200, note: 500 } as const;
+const MAX = { name: 50, kana: 50, address: 200, note: 500, referrer: 50, referrerContact: 100 } as const;
 
 /** 〈スタッフ〉の「性別」の項目の名前（項目があれば特性の列に写す） */
 const GENDER_ITEM = '性別';
@@ -161,6 +166,9 @@ export const GENERIC_CLIENT_KEEP_BLANK: readonly string[] = [
   CLIENT_COLS.lat,
   CLIENT_COLS.lng,
   CLIENT_COLS.note,
+  CLIENT_STAGE_COLS.referrer,
+  CLIENT_STAGE_COLS.referrerPerson,
+  CLIENT_STAGE_COLS.referrerContact,
 ];
 
 /** 〈スタッフ〉で、空なら今の値のままにする名簿の列 */
@@ -202,7 +210,7 @@ function namesOf(at: At, body: readonly (readonly string[])[], l: Layout): strin
   return distinctNames(
     body.map((r) => {
       if (isBlankRow(r)) return { name: '', id: '' };
-      const v = cellOf(at, r);
+      const v = rosterCellOf(at, r);
       return { name: nameOf(v, l.name), id: l.id === null ? '' : v(l.id) };
     }),
     MAX.name,
@@ -230,7 +238,10 @@ function pushUnnamed(
  * - 郵便番号・住所：郵便番号の列。住所は「住所」1列か 都道府県＋市区町村＋町名以下＋建物名。住所の先頭の郵便番号は郵便番号の列に分ける
  * - 緯度・経度：別の列か「緯度, 経度」の1列
  * - 電話・携帯：メモの先頭に1行
- * - 段階：すべて「利用中」。性別・メール・生年月日・状態などほかの列は読まず、skipped に名前を挙げる
+ * - 紹介元：紹介元・居宅介護支援事業所、相談員：担当ケアマネ、連絡先：居宅電話番号（列があれば。PRD D497）
+ * - 段階：すべて「利用中」
+ * - ほかの列（性別・生年月日・介護度・保険・医療機関など）は「列名：値」の行にしてメモの電話の次に残す（PRD D497）。
+ *   500字を超えたら切り、件数を skipped に「メモ（500字で切った N件）」
  * - 名前が空の行は飛ばす（空行にして行番号を元のファイルと合わせる）。件数を skipped に「〈名前の列〉（空の行 N件）」
  */
 export function genericClientToRoster(table: readonly (readonly string[])[]): RosterTable | null {
@@ -243,6 +254,21 @@ export function genericClientToRoster(table: readonly (readonly string[])[]): Ro
   const postalCol = pick(at, NAMES.postal);
   const phone = pick(at, NAMES.phone);
   const mobile = pick(at, NAMES.mobile);
+  const ref = {
+    name: pick(at, NAMES.referrer),
+    person: pick(at, NAMES.referrerPerson),
+    contact: pick(at, NAMES.referrerContact),
+  };
+  const read = [
+    ...l.read,
+    ...(postalCol ? [postalCol] : []),
+    ...(l.address ? [l.address] : []),
+    ...l.addressParts,
+    ...(phone ? [phone] : []),
+    ...(mobile ? [mobile] : []),
+    ...latLngNames(at),
+    ...Object.values(ref).filter((x): x is string => x !== null),
+  ];
   const out: string[][] = [
     [
       CLIENT_COLS.name,
@@ -253,19 +279,25 @@ export function genericClientToRoster(table: readonly (readonly string[])[]): Ro
       CLIENT_COLS.lng,
       CLIENT_COLS.note,
       CLIENT_STAGE_COLS.stage,
+      CLIENT_STAGE_COLS.referrer,
+      CLIENT_STAGE_COLS.referrerPerson,
+      CLIENT_STAGE_COLS.referrerContact,
     ],
   ];
+  let clipped = 0;
   body.forEach((r, i) => {
     if (isBlankRow(r) || (names[i] ?? '') === '') {
-      out.push(blankRow(8));
+      out.push(blankRow(11));
       return;
     }
-    const v = cellOf(at, r);
+    const v = rosterCellOf(at, r);
+    const of = (col: string | null) => (col === null ? '' : v(col));
     const split = splitPostal(addressOf(v, l));
-    const postalText = postalCol === null ? '' : v(postalCol);
+    const postalText = of(postalCol);
     const postal = postalText !== '' ? (normalizePostalCode(postalText) ?? postalText) : split.postal;
     const { lat, lng } = latLngOf(at, v);
-    const note = phoneLine(phone === null ? '' : v(phone), mobile === null ? '' : v(mobile));
+    const note = [phoneLine(of(phone), of(mobile)), leftoverLines(header, r, read)].filter((x) => x !== '').join('\n');
+    if (clip(note, MAX.note) !== note) clipped++;
     out.push([
       names[i] ?? '',
       clip(normalizeKana(l.kana.map(v).join('')), MAX.kana),
@@ -275,19 +307,15 @@ export function genericClientToRoster(table: readonly (readonly string[])[]): Ro
       lng,
       clip(note, MAX.note),
       '利用中',
+      clip(of(ref.name), MAX.referrer),
+      clip(of(ref.person), MAX.referrer),
+      clip(of(ref.contact), MAX.referrerContact),
     ]);
   });
-  const read = [
-    ...l.read,
-    ...(postalCol ? [postalCol] : []),
-    ...(l.address ? [l.address] : []),
-    ...l.addressParts,
-    ...(phone ? [phone] : []),
-    ...(mobile ? [mobile] : []),
-    ...latLngNames(at),
-  ];
-  const skipped = skippedColumns(header, body, read);
+  // ほかの列の値はメモに残すので、読まなかった列は無い（知らせだけ）
+  const skipped: string[] = [];
   pushUnnamed(skipped, l, body, names);
+  if (clipped > 0) skipped.push(`メモ（500字で切った ${clipped}件）`);
   return { rows: out, skipped };
 }
 
@@ -333,7 +361,7 @@ export function genericStaffToRoster(
       out.push(blankRow(head.length));
       return;
     }
-    const v = cellOf(at, r);
+    const v = rosterCellOf(at, r);
     const email = normalizeEmail(emailCol === null ? '' : v(emailCol));
     if (email === null) badEmails++;
     const { lat, lng } = latLngOf(at, v);

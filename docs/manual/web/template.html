@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{{title}}</title>
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../manual.css" />
+  </head>
+  <body>
+    <!-- docs/manual/web/template.html から scripts/build-manual.mjs が作る。直すのは docs/manual/*.md -->
+    <header class="bar">
+      <details class="toc-menu">
+        <summary>目次</summary>
+        <nav aria-label="目次（スマホ）">{{toc}}</nav>
+      </details>
+      <a class="bar-title" href="#top">{{title}}</a>
+      <span class="bar-actions">
+        <button type="button" id="print">印刷</button>
+        <a class="primary" href="../../" target="_blank" rel="noopener">アプリを開く</a>
+      </span>
+    </header>
+    <div class="layout">
+      <nav class="side" aria-label="目次">{{toc}}</nav>
+      <main id="top">
+        <section class="cover">
+          <p class="cover-to" id="cover-to" hidden></p>
+          <h1 class="cover-title">{{title}}</h1>
+          <p class="cover-sub">{{subtitle}}</p>
+          <p class="cover-date">{{date}}</p>
+        </section>
+        <article>{{body}}</article>
+      </main>
+    </div>
+    <script src="../manual.js"></script>
+    <script src="../samples.js"></script>
+  </body>
+</html>

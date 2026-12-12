@@ -59,6 +59,17 @@ export const cellOf =
     return i === undefined ? '' : (r[i] ?? '').trim();
   };
 
+/** 値が無い印（「-」「－」「ー」だけ。ほかのソフトが空の欄に入れる） */
+const NO_VALUE = /^[-－ー―‐−]+$/;
+
+/** 名簿の CSV の値を列名で引く（cellOf と同じ。値が無い印「-」だけのセルは空とみなす） */
+export const rosterCellOf =
+  (at: Map<string, number>, r: readonly string[]) =>
+  (h: string): string => {
+    const v = cellOf(at, r)(h);
+    return NO_VALUE.test(v) ? '' : v;
+  };
+
 /** 読まなかった列の名前（ファイルの表記のまま。読む列の最初の位置だけ読んだとみなす。列名が空でも値がある列は「（列名なし・N列目）」） */
 export function skippedColumns(
   header: readonly string[],
@@ -71,6 +82,20 @@ export function skippedColumns(
     .map((raw, i) => ({ raw: raw.replace(/^﻿/, '').trim(), h: colKey(raw), i }))
     .filter(({ h, i }) => (h === '' ? body.some((r) => (r[i] ?? '').trim() !== '') : !(keys.has(h) && at.get(h) === i)))
     .map(({ raw, h, i }) => (h === '' ? `（列名なし・${i + 1}列目）` : raw));
+}
+
+/**
+ * 読まなかった列の値をメモの行にする（「列名：値」を改行でつなぐ。空・「-」だけのセルは飛ばす）。
+ * ほかのソフトの表で名簿の欄に無い値を捨てずに残すため。読む列は skippedColumns と同じく最初の位置だけ読んだとみなす
+ */
+export function leftoverLines(header: readonly string[], r: readonly string[], read: readonly string[]): string {
+  const at = columnsOf(header);
+  const keys = new Set(read.map(colKey));
+  return header
+    .map((raw, i) => ({ raw: raw.replace(/^\uFEFF/, '').trim(), h: colKey(raw), value: (r[i] ?? '').trim(), i }))
+    .filter(({ h, value, i }) => !(keys.has(h) && at.get(h) === i) && value !== '' && !NO_VALUE.test(value))
+    .map(({ raw, value, i }) => `${raw === '' ? `${i + 1}列目` : raw}：${value}`)
+    .join('\n');
 }
 
 /** 空行か */

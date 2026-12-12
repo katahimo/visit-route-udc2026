@@ -22,6 +22,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_NOTE_COL,
   STAFF_TRANSIT_FALLBACK_COL,
   traitCols,
 } from './layout';
@@ -79,6 +80,7 @@ function staffDocs(data: DemoData): [string, ColDoc][] {
     [STAFF_LAST_DAY_COL, doc('辞める人・担当を外れる人の最後の勤務日です', '2026-12-28', '空ならなし')],
     [STAFF_EMAIL_COL, doc('予定をメールで送るときの宛先です', 'hanako@example.com', '空のまま')],
     [STAFF_ICON_COL, doc('画面の印に出す1〜2文字です', '花', '空なら苗字の最初の1文字')],
+    [STAFF_NOTE_COL, doc('メモです（所属・電話など）', '常勤・電話 000-0000-0000', '空のまま')],
   ];
 }
 
