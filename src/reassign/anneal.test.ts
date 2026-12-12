@@ -166,14 +166,13 @@ describe('案B は案A に入っていた訪問を落とさない（keep。ADR-0
     expect(improved).toBeGreaterThan(0);
   }, 30_000);
 
-  it('keep は案A（初期解）に入っていて振り直す訪問でない訪問。落とした点は DROP_POINTS の10倍（annealCost）', () => {
+  it('keep は案A（初期解）に入っている訪問すべて（案A で入れた振り直す訪問も）。落とした点は DROP_POINTS の10倍（annealCost）', () => {
     const c = cases(1)[0]!;
     const { prep } = runB(c, STAY_WEIGHT_DEFAULT);
     const keep = prep.problem.stay!.keep;
     const inA = new Set(Object.values(prep.initial).flat());
-    const targets = new Set(prep.targets);
     prep.problem.visits.forEach((v, i) => {
-      expect(keep[i], v.id).toBe(inA.has(v.id) && !targets.has(v.id));
+      expect(keep[i], v.id).toBe(inA.has(v.id));
     });
     const kept = prep.problem.visits.find((_, i) => keep[i])!.id;
     const without = Object.fromEntries(
@@ -239,13 +238,12 @@ describe('settleAnneal（保険：案A のままにする）', () => {
     expect(s.result).toEqual(finishAnneal(prep, prep.initial));
   });
   it('案B の費用が案A より高ければ notBetter で案A を返す', () => {
-    // 案A で入った振り直す訪問を外す（keep ではないが、入らない点だけ高くなる）
-    const c = list.find((x) => x.a.placed.length > 0)!;
+    // 訪問は落とさず、2件以上ある列の順を逆にする（時間の約束で回れず費用が高くなる）
+    const c = list[0]!;
     const { prep } = runB(c, STAY_WEIGHT_DEFAULT);
-    const placed = c.a.placed[0]!.visitId;
-    const worse = Object.fromEntries(
-      Object.entries(prep.initial).map(([k, ids]) => [k, ids.filter((x) => x !== placed)]),
-    );
+    const sid = Object.keys(prep.initial).find((k) => (prep.initial[k] ?? []).length >= 2)!;
+    const worse = { ...prep.initial, [sid]: [...prep.initial[sid]!].reverse() };
+    expect(annealCost(prep.problem, worse)).toBeGreaterThan(annealCost(prep.problem, prep.initial));
     const s = settleAnneal(prep, worse);
     expect(s).toMatchObject({ ok: false, reason: 'notBetter' });
     expect(s.result).toEqual(finishAnneal(prep, prep.initial));

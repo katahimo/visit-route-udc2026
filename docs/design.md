@@ -341,7 +341,7 @@ flowchart LR
 - `leftOf`：今の担当に `targetsOf` を当てた `absence`・`unreachable`（手直しで戻した等）
 - 案B：
   - `stay.staff`・`stay.start` は元の案の担当・開始（振り直す訪問・元の案に無い訪問の担当は null）。減点 `stayPointsOf(w)`：担当が変わる1件 w×10・ずれ1分 w×0.2（振り直す訪問の担当の変化は減点しない、時刻のずれは減点する）。元の案で入らなかった訪問は可にしない
-  - `stay.keep`＝案A に入っていて振り直す訪問でない訪問（落とした点10倍。入れ替えをしない）。案A の列が使えない人（可でない・回れない・上限超え）は `held` として列ごと案A のまま
+  - `stay.keep`＝案A に入っている訪問すべて（案A で入れた振り直す訪問も。落とした点10倍。入れ替えをしない）。案A の列が使えない人（可でない・回れない・上限超え）は `held` として列ごと案A のまま
   - 初期解は案A。`finishAnneal` は問題に無い人・訪問を案A のまま、pins は担当のいるすべて、`placed`（`addedCost`・`addedTravel` は0）・`unplaced` は振り直す訪問
   - `settleAnneal`：`keep` の訪問を落とした（`keepDropped`）、案A の `annealCost` が有限でない・案B の方が高い（`notBetter`）なら案A と理由を返す
 - `contactsOf`：元の案（`base.problem`）と振り直した担当の lenient の差。担当が変わる訪問（入らない訪問も）、開始が四捨五入で1分以上変わる訪問、スタッフごとの増える・外れる・開始が変わる訪問（staff の順・開始の順）。`reassignDiff` と同じ規則
@@ -382,7 +382,7 @@ flowchart LR
 - 提供するAPI：`buildTransitTable`・`feedNearPoints`・`pairSeconds`・`transitSeconds`・`nearestTransit`（`transit/index.ts`）
 - 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
 - 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
-- 配置：`src/transit/`。デモの初期データには今は表を入れない（京都市営バスの表は ODPT の GTFS から `scripts/build-seed-transit.ts` を直して作る。前の豊岡市の表は地点が合わないので外した）
+- 配置：`src/transit/`。デモの初期データには京都市営バスの表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。前の豊岡市の表は地点が合わないので外した
 - 完了の条件：
   - [ ] zip・GTFS の読み取り、所要の平均・歩きとの比較・行けない組の判定が上のとおり（テスト `transit/*.test.ts`）
   - [ ] 同じ zip・地点・代表日から同じ表（`Date.now`・乱数を使わない）
