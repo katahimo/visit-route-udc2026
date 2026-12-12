@@ -143,14 +143,16 @@ describe('bandTargets（要対応の帯の［要対応を組む］の対象）',
 
   it('担当のある訪問（入は全部・切は帯の種類に当たらないもの）・利用中でない人の訪問・休みの訪問は入らない', () => {
     const d0 = unassigned();
-    const d = { ...d0, patterns: d0.patterns.map((p) => ({ ...p, usualStaffId: 's3' })) };
+    // c10（15:00）だけ s8（その日はこの1回だけで重ならない）、ほかは全部 s3
+    const d = { ...d0, patterns: d0.patterns.map((p) => ({ ...p, usualStaffId: p.clientId === 'c10' ? 's8' : 's3' })) };
     const expert = { ...d, org: { ...d.org, features: { expert: true } } };
     expect(targetCount(bandTargets(expert, TODAY, RANGE))).toBe(0);
-    // 切：全部 s3 にすると重なる回が帯の種類（重なり）になり、それだけが入る（ADR-0089）
+    // 切：s3 に寄せた回は重なる回が帯の種類（重なり）になり、それだけが入る。重ならない s8 の c10 は入らない（ADR-0089）
     const today = bandTargets(d, TODAY, { from: TODAY, to: TODAY });
     const all = visitsOn(d, TODAY).filter((v) => !v.cancelled);
     expect(targetCount(today)).toBeGreaterThan(0);
     expect(targetCount(today)).toBeLessThan(all.length);
+    expect(ids(today)).not.toContain(`${TODAY}_c10`);
     const u = unassigned();
     const c = u.clients[0]!;
     const stopped = { ...u, clients: u.clients.map((x) => (x.id === c.id ? { ...x, active: false } : x)) };

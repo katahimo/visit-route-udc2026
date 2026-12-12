@@ -319,17 +319,18 @@ describe('速さ', () => {
 });
 
 describe('2026-10-14 の報告の再現：終日の欠勤で担当が変わらない（振り直しは現在時刻に左右されない）', () => {
-  // seed の 10/14 の「消防 まもる」（s4）。元の案は素朴な案（s4 に 9:00 城跡・10:30 文化センター の訪問がある）
+  // 報告は seed の 10/14 の s4。京都市営バスの表を入れてから素朴な案の s4 は午後だけになったので、午前と午後に訪問のある s8 で確かめる
+  // （元の案は素朴な案。s8 に 10:00・13:00・15:30 の訪問がある）
   const today = '2026-10-14';
   const data = createDemoData(today);
   const plain = compile(data, today);
   const base = routesOf(plain, naiveSeqs(plain));
-  const sid = 's4';
+  const sid = 's8';
   const before = { problem: plain, routes: base };
-  it('前提：s4 に訪問がある', () => {
+  it('前提：s8 に訪問がある', () => {
     expect((base[sid] ?? []).length).toBeGreaterThan(0);
   });
-  it('終日の欠勤：s4 の訪問はすべて振り直され、s4 の列は空になる（欠勤の人に残る訪問は無い）', () => {
+  it('終日の欠勤：s8 の訪問はすべて振り直され、s8 の列は空になる（欠勤の人に残る訪問は無い）', () => {
     const p = compile({ ...data, absences: [absence(sid, null, null, today)] }, today);
     const t = targetsOf(p, before, [sid]);
     expect(t.map((x) => x.visitId).sort()).toEqual([...(base[sid] ?? [])].sort());
@@ -340,7 +341,7 @@ describe('2026-10-14 の報告の再現：終日の欠勤で担当が変わら�
     expect(r.routes.s7 ?? []).toContain(`${today}_c7-rehab`);
     expect(leftOf(p, { problem: plain, routes: r.routes }, [sid])).toEqual([]);
   });
-  it('午前だけの欠勤：s4 の午前の訪問は振り直され、午後の訪問は s4 のまま', () => {
+  it('午前だけの欠勤：s8 の午前の訪問は振り直され、午後の訪問は s8 のまま', () => {
     const p = compile({ ...data, absences: [absence(sid, null, '12:00', today)] }, today);
     const r = reassign(p, base, targetsOf(p, before, [sid]));
     const am = (base[sid] ?? []).filter((id) => plain.visits.find((v) => v.id === id)!.earliest < 12 * 60);

@@ -1,5 +1,5 @@
 // 初期データのいつもの担当（seed/usualAssign の withUsualStaff）：計算と同じ移動（その人の手段の行列・公共交通の所要の表・
-// バスで行けない組。ADR-0116）で回れる人だけが持つ。初期データ（京都市）には表が無いので、バスで行けない組は表を作って確かめる
+// バスで行けない組。ADR-0116）で回れる人だけが持つ。初期データ（京都市営バスの表）にはバスで行けない組が無いので、その組は表を作って確かめる
 import { describe, expect, it } from 'vitest';
 import type { TransitTable } from '../contracts/documents';
 import { addDays } from '../domain/time';
@@ -33,9 +33,11 @@ describe('初期データのいつもの担当（withUsualStaff）', () => {
     },
   );
 
-  it('初期データ（京都市）には公共交通の所要の表を入れない。公共交通の人の補助の手段は 自転車2・車1・なし1', () => {
+  it('初期データ（京都市）は公共交通オープンデータセンターの京都市営バスの表を持つ。公共交通の人の補助の手段は 自転車2・車1・なし1', () => {
     const d = createDemoData('2026-11-02');
-    expect(d.transit).toBeUndefined();
+    expect(d.transit?.feeds.map((f) => [f.orgName, f.feedName, f.source])).toEqual([
+      ['京都市交通局', '京都市営バス', 'odpt'],
+    ]);
     const fallbacks = d.staff
       .filter((s) => s.travelMode === 'TRANSIT')
       .map((s) => s.transitFallback ?? 'NONE')

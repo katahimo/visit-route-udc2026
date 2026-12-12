@@ -10,6 +10,7 @@ import {
   ROAD_TRAVEL_DEFAULT,
   SPAN_LIMIT_DEFAULT_HOURS,
   type Staff,
+  transitTableSchema,
 } from '../contracts/documents';
 import type { Compat } from '../contracts/rules';
 import { DEFAULT_TERMS } from '../domain/terms';
@@ -28,6 +29,7 @@ import {
   VISIT_RULE_SEEDS,
 } from './people';
 import { INITIAL_PRESETS, initialPresets } from './presets';
+import transitKyoto from './transitKyoto.json';
 import { withUsualStaff } from './usualAssign';
 
 /** 初期の日数（今日から） */
@@ -123,8 +125,9 @@ export function createDemoData(today: string): DemoData {
     presets: initialPresets(),
     // 点数の基準は「バランス」（ADR-0010）
     scorePresetId: INITIAL_PRESETS[0]!.id,
-    // 公共交通の所要の表（PRD D451。ADR-0115）は初めは入れない（京都市営バスの時刻表から作る表は、ODPT のトークンが来てから
-    // scripts/build-seed-transit.ts で作る）。無いあいだは直線距離からの見積もり（lineTravel）で計算する
+    // 公共交通の所要の表（PRD D451・D455。ADR-0115・ADR-0118）：公共交通オープンデータセンターの京都市営バスの時刻表から作ったもの
+    // （scripts/build-seed-transit.ts。地点どうしの所要の平均だけで、時刻表は入っていない）
+    transit: transitTableSchema.parse(transitKyoto),
   };
   const { availability, owners } = generateDays(base, today, DEMO_DAYS);
   return { ...base, availability, patterns: withUsualStaff(base, today, owners) };

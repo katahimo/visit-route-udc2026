@@ -21,7 +21,8 @@ export const SEED_PARTS = [
 
 /**
  * dates の日ごとに test を1つ作る（1つの同期の塊を短くする。PRD D254）：各プリセットで、
- * AI の提案の費用 ≤ 素朴な案・素朴な案は訪問を落とさない・AI の提案の点は 0 より大きく 100 以下・
+ * AI の提案の費用 ≤ 素朴な案・AI の提案の落とす訪問は素朴な案以下（京都市営バスの所要では、素朴な案が日曜に落とす日がある）・
+ * AI の提案の点は 0 より大きく 100 以下・
  * 下限は AI の提案と素朴な案の費用以下（ADR-0007 案A）
  */
 export function seedDayTests(dates: readonly string[]): void {
@@ -37,7 +38,7 @@ export function seedDayTests(dates: readonly string[]): void {
       const naive = score(q, naivePlan(q));
       const r = solve(q, { seed: demo.seed, iterations: defaultIterations(q) });
       expect(r.score).toBeLessThanOrEqual(naive.total + 1e-6);
-      expect(naive.dropped).toBe(0);
+      expect(r.unassigned.length, `${date} ${preset.name}：落とす訪問`).toBeLessThanOrEqual(naive.dropped);
       expect(s.lowerBound, `${date} ${preset.name}：下限 ≤ AI の提案`).toBeLessThanOrEqual(r.score + 1e-6);
       expect(s.lowerBound, `${date} ${preset.name}：下限 ≤ 素朴な案`).toBeLessThanOrEqual(naive.total + 1e-6);
       const h = toHundred(r.score, s);

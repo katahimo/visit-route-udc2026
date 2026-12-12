@@ -298,7 +298,7 @@ export const CLIENT_SEEDS: ClientSeed[] = [
     address: '京都市北区紫野北舟岡町（船岡山公園）',
     lat: 35.0391,
     lng: 135.7417,
-    slot: ['fixed', '10:30', '10:30', 60],
+    slot: ['fixed', '11:00', '11:00', 60],
     note: '坂の上です。冬は路面に注意',
     target: '高齢',
     pet: true,
