@@ -1,11 +1,11 @@
 // 移動の診断（PRD D453。ADR-0117）を本物のブラウザで確かめる：
-// メニューの「移動の診断」から開く。京都市のデモデータには時刻表の表がまだ無い（京都市営バスの表はトークンが来てから。ADR-0118）ので、
-// デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉はバスで行けない）を作って入れる。
+// メニューの「移動の診断」から開く。京都市のデモデータは京都市営バスの表を持つ（ADR-0118）が、バスで行けない組が無いので、
+// デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉はバスで行けない）に入れ替える。
 // 数字の札4つ（バスで行き来できない組の割合・バスが車（駐車込み）より速い組・時刻表の所要 ÷ 直線距離の見積もり・バスではほぼ行けない訪問先）・
 // 地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
 // ［要約をコピー］の文に〈利用者さん〉の名前が入らない。［CSV を書き出す］で地区ごとの CSV（名前を含まない）を保存する。
 // 表を消すと、管理者設定へのボタンだけの空の画面になる。390px で横にはみ出さない。
-// 駐車許可の申請の下ごしらえ（PRD D456）：表が無くても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
+// 駐車許可の申請の下ごしらえ（PRD D456）：表を消しても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
 // 表が無いときはバスで行けない区間の車を数えていないと知らせる。Excel に控えのシートと警察署ごとの一覧表（別紙の形・名前なし）。期間の誤りで書き出せない。
 //
 // 使い方：npm run build && npx vite preview --port 4183 のあとで node scripts/e2e-transit.cjs
@@ -80,6 +80,16 @@ async function injectTable(page) {
       seconds,
       unreachable,
     };
+    localStorage.setItem(k, JSON.stringify(d));
+  }, STORAGE_KEY);
+  await page.reload();
+}
+
+/** 公共交通の所要の表を消して読み直す（デモデータは表を持つので、表が無いときの画面はこれで作る） */
+async function dropTable(page) {
+  await page.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    delete d.transit;
     localStorage.setItem(k, JSON.stringify(d));
   }, STORAGE_KEY);
   await page.reload();
@@ -163,12 +173,7 @@ async function share(page) {
 // ---- 表が無ければ空の画面 ----
 async function empty(page) {
   await open(page, '/transit');
-  await page.evaluate((k) => {
-    const d = JSON.parse(localStorage.getItem(k));
-    delete d.transit;
-    localStorage.setItem(k, JSON.stringify(d));
-  }, STORAGE_KEY);
-  await page.reload();
+  await dropTable(page);
   await page.getByTestId('transit-empty').waitFor({ timeout: 30000 });
   check((await page.getByTestId('transit-tiles').count()) === 0, '表が無ければ数字を出さない');
   await page.getByTestId('transit-empty').getByRole('link', { name: '管理者設定を開く' }).click();
@@ -179,6 +184,7 @@ async function empty(page) {
 // ---- 駐車許可の申請の下ごしらえ ----
 async function permit(page) {
   await open(page, '/transit');
+  await dropTable(page);
   const card = page.getByTestId('permit-card');
   await card.waitFor({ timeout: 30000 });
   check((await page.getByTestId('transit-empty').count()) === 1, '表が無い画面にもカードが出る');

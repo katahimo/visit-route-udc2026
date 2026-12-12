@@ -74,12 +74,12 @@ export const prepareAnneal: PrepareAnneal = (problem, base, planA, targets, opti
     for (const v of known) allowed[v] = none();
     for (const row of allowed) row[s] = false;
   });
-  // 落とさない訪問：案A（初期解）に入っていて、振り直す訪問でない訪問
+  // 落とさない訪問：案A（初期解）に入っている訪問すべて（案A で入れた振り直す訪問も。入らない訪問を案A の部分集合にする。ADR-0011）
   const keep: boolean[] = new Array(V).fill(false);
   for (const ids of Object.values(initial))
     for (const id of ids) {
       const v = vIndex.get(id);
-      if (v !== undefined && !targetIds.has(id)) keep[v] = true;
+      if (v !== undefined) keep[v] = true;
     }
   const prepared: Problem = {
     ...problem,

@@ -124,9 +124,9 @@ export function transitSourcesOf(table: Pick<TransitTable, 'feeds'>): TransitSou
 
 /**
  * アプリの問い合わせ先のメール（公共交通オープンデータ基本ライセンスの利用者への通知で出す。PRD D455）。
- * '' は未設定：odpt のデータを使う表を初期データに入れる前に決める（seed のテストで確かめる）
+ * '' は未設定（最後の行を出さない）。odpt のデータを使う表を初期データに入れるときは必ず決める（seed のテストで確かめる）
  */
-export const APP_CONTACT_EMAIL = '';
+export const APP_CONTACT_EMAIL = 'contact@katahimo.com';
 
 /**
  * 公共交通オープンデータセンターのデータを使うときに利用者へ知らせる文（開発者ガイドラインの「アプリ利用者への通知」。PRD D455）。

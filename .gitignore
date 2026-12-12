@@ -13,3 +13,6 @@ tools/anonymize/out/
 *.ics.zip
 # wrangler のローカルの作業フォルダ（手元から公開したときにできる）
 .wrangler/
+
+# 公共交通オープンデータセンターから取った時刻表（基本ライセンスで再配布できない。scripts/build-seed-transit.ts）
+/.odpt/
