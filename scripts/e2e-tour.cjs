@@ -240,10 +240,10 @@ async function firstRun(b) {
     '印「all」があれば2問を出さず、今の初期データ＋すべて入（features は {}）で始める',
     ad.org.features,
   );
-  // 保存した回は初期データの「その日に担当できない回」の担当なしだけ（PRD D322）
+  // 今日からの保存した回は初期データの「その日に担当できない回」の担当なしだけ（PRD D322）。過去の日は担当を入れて保存してある
   check(
-    ad.visits.every((v) => v.staffId === null && v.start === null),
-    '印「all」：組まない（担当の入った回が保存されない）',
+    ad.visits.filter((v) => v.date >= TODAY).every((v) => v.staffId === null && v.start === null),
+    '印「all」：組まない（今日からの担当の入った回が保存されない）',
     ad.visits.length,
   );
   await a.ctx.close();
