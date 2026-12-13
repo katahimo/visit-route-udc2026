@@ -5,6 +5,7 @@ import type { DemoData } from '../contracts/data';
 import type { Features } from '../contracts/features';
 import { addDays } from '../domain/time';
 import { compile } from '../matching/compile';
+import { scheduleRoute } from '../matching/timing';
 import { putVisits, visitsOn } from '../patterns';
 import { createDemoData, DEMO_DAYS, seedPatternStart } from './index';
 
@@ -17,7 +18,7 @@ import { createDemoData, DEMO_DAYS, seedPatternStart } from './index';
 export function createInitialData(today: string, features: Features = { expert: false }): DemoData {
   const d = createDemoData(today);
   const withFeatures = { ...d, org: { ...d.org, features } };
-  return withPastTold(withUnfitUnassigned(withFeatures, today, DEMO_DAYS), today);
+  return withPastTold(withPastAssigned(withUnfitUnassigned(withFeatures, today, DEMO_DAYS), today), today);
 }
 
 /**
@@ -38,6 +39,43 @@ function withUnfitUnassigned(data: DemoData, today: string, days: number): DemoD
       const k = staffIndex.get(v.staffId);
       if (j === undefined) continue;
       if (k === undefined || !problem.allowed[j]?.[k]) put.push({ ...v, staffId: null, start: null, pinned: false });
+    }
+  }
+  return put.length > 0 ? { ...data, visits: putVisits(data.visits, put) } : data;
+}
+
+/**
+ * 繰り返しの開始日（前の月の1日）から昨日までで、担当の無い回（いつもの担当が決まらない繰り返し）に担当を入れて保存する
+ * （過去の日は自動の組みの対象外で、そのままだと月の予定に「担当なし」が並ぶ）。担当できる人の少ない回（同じなら開始の早い回）から、担当できて（compile の可否）
+ * その日の回り方が時刻の規則（scheduleRoute の strict）を満たす人のうち、その日の回の少ない人（同じなら名簿の順）。
+ * 入る人がいなければ担当なしのまま。開始は書かない（時刻は計算で決まる）
+ */
+function withPastAssigned(data: DemoData, today: string): DemoData {
+  const put: DemoData['visits'] = [];
+  for (let date = seedPatternStart(today); date < today; date = addDays(date, 1)) {
+    const problem = compile(data, date);
+    const visitIndex = new Map(problem.visits.map((v, j) => [v.id, j]));
+    const routes = problem.staff.map(() => [] as number[]);
+    const open: { visit: DemoData['visits'][number]; j: number }[] = [];
+    for (const v of visitsOn(data, date)) {
+      const j = visitIndex.get(v.id);
+      if (v.cancelled || j === undefined) continue;
+      const k = v.staffId === null ? -1 : problem.staff.findIndex((s) => s.id === v.staffId);
+      if (k >= 0) routes[k]!.push(j);
+      else if (v.staffId === null) open.push({ visit: v, j });
+    }
+    const byStart = (a: number, b: number) => problem.visits[a]!.earliest - problem.visits[b]!.earliest;
+    const choices = (j: number) => problem.allowed[j]?.filter(Boolean).length ?? 0;
+    open.sort((a, b) => choices(a.j) - choices(b.j) || byStart(a.j, b.j));
+    for (const { visit, j } of open) {
+      const order = problem.staff.map((_, k) => k).sort((a, b) => routes[a]!.length - routes[b]!.length || a - b);
+      const k = order.find(
+        (k) =>
+          problem.allowed[j]?.[k] && scheduleRoute(problem, k, [...routes[k]!, j].sort(byStart), 'strict') !== null,
+      );
+      if (k === undefined) continue;
+      routes[k]!.push(j);
+      put.push({ ...visit, staffId: problem.staff[k]!.id, start: null, pinned: false });
     }
   }
   return put.length > 0 ? { ...data, visits: putVisits(data.visits, put) } : data;
