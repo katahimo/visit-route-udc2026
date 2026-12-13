@@ -146,6 +146,8 @@ export function importBookings(buf: ArrayBuffer, base: DemoData): BookingImportR
     const before = seen.get(key);
     if (before !== undefined) {
       badRows.push(dupText(b, before));
+      // どちらの行が正しいか分からないので、ファイルに無い訪問を消さない（PRD D441）
+      unsure = true;
       continue;
     }
     seen.set(key, b.row);

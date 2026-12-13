@@ -4,7 +4,7 @@
 import type { Item } from '../contracts/rules';
 import { MAX_OPTIONS, nameKey } from '../lib/common';
 import { ITEM_ID } from '../seed/people';
-import { cellOf, colKey, columnsOf } from './csvColumns';
+import { colKey, columnsOf, rosterCellOf } from './csvColumns';
 
 /** 職員台帳の資格の列（介護職員初任者研修は資格の「初任者研修」に含めて読むので、ここに無い。staffLedgerCsv の QUALIFICATION_ALIASES） */
 export const LEDGER_QUALIFICATIONS: readonly string[] = [
@@ -33,6 +33,8 @@ export const LEDGER_QUALIFICATIONS: readonly string[] = [
   '心理士',
   '児童指導員',
   '調理師',
+  // 資格の欄の最後の「その他」（訪問看護の記録のソフトの職員一覧。値があれば資格「その他」を持つ）
+  'その他',
 ];
 
 /** 職員台帳の研修の列 */
@@ -81,8 +83,8 @@ export function withLedgerOptions(
   items: readonly Item[],
 ): LedgerItems {
   const at = columnsOf(header);
-  const named = body.filter((r) => cellOf(at, r)('職員名') !== '');
-  const used = (col: string) => at.has(colKey(col)) && named.some((r) => cellOf(at, r)(col) !== '');
+  const named = body.filter((r) => rosterCellOf(at, r)('職員名') !== '');
+  const used = (col: string) => at.has(colKey(col)) && named.some((r) => rosterCellOf(at, r)(col) !== '');
   const have = new Set(items.filter(isStaffMulti).flatMap((it) => it.options.map(nameKey)));
   const out = items.map((it) => ({ ...it, options: [...it.options] }));
   const added: string[] = [];

@@ -192,6 +192,7 @@ flowchart LR
   - `reset(features)`：features の既定は今の入り切り（今のデータが無ければ、印があれば答えのひな形、無ければ `{}`）。印 `vrdemo:booking:last` があれば `createFirstRunData({ start: 'demo', booking: 印 }, 今日, features)`、無い・印 `all` なら `createInitialData(今日, features)`
   - `exportJson`・`importJson`（前の版は `OUTDATED_MESSAGE` で断る）・`migrate(raw)`（既定値で読み必ず `repair`。§5「版と移行」）・`isOutdated(raw)`・`repair`
   - `backup()`：例外の画面の控え。待っている保存を先に書き、画面の最新のデータ（`rememberCurrent`。`load`・`save`・`reset` でも覚える）か保存してある文字と、退避した壊れた文字を別のファイルとして返し、保存の失敗の文言を添える
+- 〈スタッフ〉のメモ `note`（PRD D497。ADR-0129）：任意・500字。空・無いは省く。Excel は「アイコン」の次の列「メモ」
 - 〈スタッフ〉のアイコン `icon`（PRD D299）：zod は形だけ（前後の空白なし・32コード単位まで。無ければ ''。合わなければ読み込みを止める）。2文字までは入れる所（画面・Excel）で見る（`Intl.Segmenter` の無い環境でも読めるように）。repair は触らない。画像は持たない
 - repair（いない物を指す参照を除き、ID の重複は最初の1件）：
   - 相性・上書き・振り直しの情報（`reassigns`）の `base*`（`absenceIds` は残す）・伝えた内容（`snapshots`。日付とキーがそろわない・いない訪問は外す）
@@ -418,7 +419,7 @@ flowchart LR
   - `exportRosterWorkbook(data, kind)`：人のシート1枚（`personSheetNames`）と、読み込まない「書き方」（列ごとの説明・例・空のとき。新しい人で既定値が入る列は「新しい人で空なら …」）「記入例」（架空の2〜3行）。人がいても付く（`excel/exportRosterGuide`）。`exportRosterCsv(data, kind)` は同じ列の CSV（BOM 付きの UTF-8）
   - `importRoster(buf, base, kind, mode, today)`：.xlsx か CSV を中身で見分け、CSV は文字コードを見分けて1枚のブックに写してから同じ読み方。結果の `source` に形と文字コード。列名がほかのソフトの形（`excel/rosterForms` の `ROSTER_FORMS`：顧客台帳・予約システムのスタッフ・顧客・職員台帳。PRD D386・D387・D396・D397・D421）なら形の `toRoster` で名簿の列に写す（形には今日と今の項目 `RosterFormEnv` を渡す。職員台帳の資格は項目「資格」へ）。形で空なら今の値を残す列は `keepBlank`（`rosterRows` の `pick`）、誤りの文は形の `errorMessage` でその形の列名に直す。結果の `otherForm`（形の名前 `label`・読まなかった列 `skippedColumns`。名簿の形・.xlsx は null）。今日は退職日で休止を決めるため
   - `importBookings(buf, base)`（PRD D408）：予約の CSV → 単発の訪問。`bookingForms` の `BOOKING_FORMS` で形を見分けて `Booking` に写し、〈利用者さん〉と名前で突き合わせ、ID `bk-〈形のID〉-〈予約番号〉` の訪問を足す・直す（形が `Booking.visitId` を持てばその ID。このアプリの形 `visitCsv` は訪問ID の列。繰り返しの回は直さない）
-  - `exportVisitsCsv(data, from, to)`・`visitCsvTemplate()`（PRD D423）：予定の CSV（単発の訪問・列名の行だけ。BOM 付きの UTF-8）
+  - `exportVisitsCsv(data, from, to)`・`visitCsvTemplate(today)`（PRD D423・D498）：予定の CSV（単発の訪問。テンプレートは列名の行と記入例の3行。BOM 付きの UTF-8）
   - `rosterSummary`・`rosterWarning`（総入れ替えで今の人の半分を超えて外すときの注意。無ければ null）
 - 名簿の読み込み：
   - 全体のブックもそのシートだけ読む。必須の列は名前（表示名）だけ。無い列は今の値（新しい人は既定値）
@@ -430,7 +431,7 @@ flowchart LR
 - 依存するもの：ExcelJS（動的 import）、contracts、store（`migrate`）、matching、lib/clientStage・lib/csv（文字コードの見分け・CSV の読み書き）
 - 配置：`src/excel/`
   - 名簿：`importRoster.ts`・`rosterCsv.ts`・形の一覧 `rosterForms.ts`（顧客台帳 `ledgerCsv.ts`・予約システム `reserveCsv.ts`・職員台帳 `staffLedgerCsv.ts`・列名から読む `genericCsv.ts`）
-  - `genericCsv.ts`：名前が空の行は飛ばし、読まなかった列に「〈名前の列〉（空の行 N件）」。住所の先頭の郵便番号は外す。〈スタッフ〉は名簿にしか無い列（移動手段・勤務する曜日・勤務開始・勤務終了・利用中・アイコン・特性）が1つも無ければこの形
+  - `genericCsv.ts`：〈利用者さん〉は読まない列を「列名：値」でメモに残し、居宅介護支援事業所・担当ケアマネ・居宅電話番号を紹介元に写す（ADR-0129）。名前が空の行は飛ばし、読まなかった列に「〈名前の列〉（空の行 N件）」。住所の先頭の郵便番号は外す。〈スタッフ〉は名簿にしか無い列（移動手段・勤務する曜日・勤務開始・勤務終了・利用中・アイコン・特性）が1つも無ければこの形
   - 予約・予定の CSV：`importBookings.ts`（形の一覧 `bookingForms.ts`・予約システム `reserveBookings.ts`・このアプリの予定 `visitCsv.ts`）。形の共通の部品は `csvColumns.ts`、読み取りの部品は `importBook.ts`
 - 完了の条件：
   - [ ] 書き出し → 読み込みで同じ（ID・並びも。テスト）。ID の空の行は追加、消した行は消える

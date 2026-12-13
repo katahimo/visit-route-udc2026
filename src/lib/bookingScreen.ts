@@ -6,6 +6,8 @@ type KeepState = { kept: boolean; why: string | null };
 
 /** 確認に出す名前・行の数（多ければ「ほか N件」） */
 const SHOWN = 5;
+/** 確認の「読まなかった列」に名前を出す列の数（記録のソフトの CSV は200列を超える。残りは「ほか N列」） */
+const SKIPPED_SHOWN = 10;
 
 /** 並びを SHOWN 件まで「・」でつなぐ */
 const listText = (xs: readonly string[]): string =>
@@ -71,7 +73,7 @@ export function bookingConfirmBody(x: {
     ...bookingProblems(r, x.clientTerm),
     ...(x.outsideNote ? [x.outsideNote] : []),
     ...(x.pastNote ? [x.pastNote] : []),
-    otherFormSkippedText(r.otherForm),
+    otherFormSkippedText(r.otherForm, SKIPPED_SHOWN),
     '総入れ替えです。ファイルの最初の日〜最後の日の単発の訪問をファイルに合わせ、ファイルに無い訪問と取り消しの予約の訪問は消します（繰り返しの訪問・範囲の外の日はそのまま）。アプリで取り消した訪問も、ファイルで有効なら戻します。すでに入っている予約の担当は残ります。読み込んだあと、担当なしと要対応を自動で組みます。',
     keepNote(x.keep),
   ].join('\n');

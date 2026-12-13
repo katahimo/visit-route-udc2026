@@ -21,8 +21,8 @@
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
 | e2e の走らせ方・書き方 | [e2e.md](e2e.md) |
-| 事業所向けの取扱説明書（型ごと。名簿・予約の CSV の取り込み・デモ例） | 訪問介護・移動支援 [manual/取扱説明書_訪問介護.md](manual/取扱説明書_訪問介護.md)・訪問看護 [manual/取扱説明書_訪問看護.md](manual/取扱説明書_訪問看護.md)・ベビーシッター [manual/取扱説明書_ベビーシッター.md](manual/取扱説明書_ベビーシッター.md)（Word 版は同じ名前の `.docx`。サンプル CSV は `manual/samples/`） |
-| 操作説明の Web スライド（訪問介護・移動支援。実アプリを iframe で動かす） | `../public/slides/`（公開先 `/slides/`。`?to=名前` で表紙に「〇〇様向け」。アプリは `?space=slides` の別の保存領域。ADR-0112） |
+| 事業所向けの取扱説明書（型ごと。名簿・予約の CSV の取り込み・デモ例） | 訪問介護・移動支援 [manual/取扱説明書_訪問介護.md](manual/取扱説明書_訪問介護.md)・訪問看護 [manual/取扱説明書_訪問看護.md](manual/取扱説明書_訪問看護.md)・ベビーシッター [manual/取扱説明書_ベビーシッター.md](manual/取扱説明書_ベビーシッター.md)（サンプル CSV は `manual/samples/`） |
+| 取扱説明書の Web 版（訪問看護） | md から `scripts/build-manual.mjs` が作る（枠は `manual/web/`。公開先 `/manual/nursing/`。`?to=名前` で表紙に「〇〇様向け」。ADR-0128） |
 
 ## 画面別の設計（design/）
 
@@ -177,6 +177,8 @@
 | [0125](adr/0125-companion-visits-and-copy.md) | 2人体制・研修同行は同じ時刻の訪問をもう1件（省略可の印 `accompany`）で表し、訪問の詳細の欄の［この訪問をコピー］から足す |
 | [0126](adr/0126-home-near-before-end-and-setting-set-link.md) | 帰りの前は自宅に近い人（勤務の終わりの N分前から。条件の行で決める）と、設定のひな形を `#/settings?apply=<ID>` のリンクで確認して適用する |
 | [0127](adr/0127-release-backup-and-setting-set-steps.md) | 更新のときに前のデータを1世代の控えへ自動で残し（データの画面から戻せる）、設定のひな形のリンクを ①控え ②変わる設定 ③適用 の手順の画面にする（更新の知らせは出さない） |
+| [0128](adr/0128-web-manual-from-markdown.md) | 操作説明は取扱説明書の md から作る Web 版にし、スライドは消す |
+| [0129](adr/0129-keep-other-columns-in-memo.md) | 訪問看護の記録のソフトの名簿は、名簿の欄に無い列もメモに残す（〈スタッフ〉にメモを足す） |
 
 ## 文書の保ち方
 

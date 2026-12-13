@@ -3,6 +3,7 @@
 // 新しいソフト（別の会社）の予約の CSV を読むときは、形ごとのファイル（reserveBookings のように列名と写し方を書く）を作り、
 // ここの BOOKING_FORMS に1行足す
 import type { BookingTable } from './booking';
+import { nursingRecordToBookings } from './nursingRecordBookings';
 import { reserveToBookings } from './reserveBookings';
 import { visitCsvToBookings } from './visitCsv';
 
@@ -21,6 +22,8 @@ export const BOOKING_FORMS: readonly BookingForm[] = [
   { id: 'reserve', label: '予約システムの予約', toBookings: reserveToBookings },
   // このアプリの予定の CSV（テンプレート・書き出しと同じ列。ADR-0090）
   { id: 'visit', label: 'このアプリの予定', toBookings: visitCsvToBookings },
+  // 訪問看護の記録のソフトの書き出し（訪問看護の事業所の試用。訪問日・利用者名・訪問開始時刻・訪問終了時刻）
+  { id: 'nursing', label: '訪問看護の記録', toBookings: nursingRecordToBookings },
 ];
 
 /** CSV の表を予約の形として読む（どの形でもなければ null） */

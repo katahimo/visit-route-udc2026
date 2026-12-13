@@ -97,11 +97,20 @@ describe('予定の CSV の形', () => {
 });
 
 describe('書き出しとテンプレート', () => {
-  it('テンプレートは列名の行だけ（BOM 付きの UTF-8）', async () => {
-    const b = visitCsvTemplate();
+  it('テンプレートは列名の行と記入例の3行（BOM 付きの UTF-8。翌日・翌々日）。記入例はそのまま読めて、訪問先が名簿にいないので入らない', async () => {
+    const b = visitCsvTemplate('2026-12-08');
     const bytes = new Uint8Array(await b.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    expect(await blobTable(b)).toEqual([HEAD]);
+    const t = await blobTable(b);
+    expect(t[0]).toEqual(HEAD);
+    expect(t.slice(1).map((r) => [r[1], r[2], r[3], r[4], r[5], r[7]])).toEqual([
+      ['2026-12-09', '9:00', '', '60', '記入例 はなこ', ''],
+      ['2026-12-09', '13:00', '15:00', '90', '記入例 たろう', ''],
+      ['2026-12-10', '10:00', '', '60', '記入例 はなこ', '取り消し'],
+    ]);
+    const read = visitCsvToBookings(t);
+    expect(read?.badRows).toEqual([]);
+    expect(read?.bookings).toHaveLength(3);
   });
 
   it('期間の単発の訪問だけを日付・開始の順に書き出す（繰り返しの回・期間の外は出さない）', async () => {

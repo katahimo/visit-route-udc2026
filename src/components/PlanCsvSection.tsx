@@ -25,7 +25,7 @@ export function PlanCsvSection({ clientTerm, onImported }: { clientTerm: string;
         予約の CSV を読み込む
       </h3>
       <p className="sub">
-        {`予約を CSV でまとめて読み込みます。必ず入れる列は ${COLS_TEXT}（${clientTerm}の名前）。読める形：${FORM_LABELS}。`}
+        {`予約を CSV でまとめて読み込みます。必ず入れる列は ${COLS_TEXT}（${clientTerm}の名前）。テンプレートの記入例の行は消して、1行に1件ずつ書きます。読める形：${FORM_LABELS}。`}
         {`${clientTerm}は名前で突き合わせるので、先に`}
         <Link to="/clients">{clientTerm}一覧</Link>
         {

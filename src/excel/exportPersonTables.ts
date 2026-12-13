@@ -15,6 +15,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_NOTE_COL,
   STAFF_TRANSIT_FALLBACK_COL,
   traitCols,
 } from './layout';
@@ -77,6 +78,7 @@ export function staffTable(data: DemoData, name: string): TableSpec {
     STAFF_LAST_DAY_COL,
     STAFF_EMAIL_COL,
     STAFF_ICON_COL,
+    STAFF_NOTE_COL,
   ];
   const colOf = (h: string) => staffBase.indexOf(h) + 1;
   const sp = personItemCols(staffBase.length, staffItems, clientItems);
@@ -100,6 +102,8 @@ export function staffTable(data: DemoData, name: string): TableSpec {
       s.email,
       // アイコン（ADR-0050）
       s.icon,
+      // メモ（PRD D497）
+      s.note ?? '',
       ...sp.cells(s),
     ]),
     // 文字列の書式：ID・曜日・勤務の開始と終了・最終勤務日・アイコン（数字や日付に化けないように。ADR-0050）。メールアドレスは付けない（前から）

@@ -47,7 +47,6 @@ src/
 e2e/ … @playwright/test の spec（scripts/e2e-*.cjs の段を test.step で回す。ADR-0041）
 scripts/ … e2e のスクリプト（e2e-*.cjs）と共通の部品（lib/）・デモの公共交通の表を作る build-seed-transit.ts（ODPT の京都市営バス。元の zip は .odpt/ に置きコミットしない）
 tools/anonymize/ … 事業所から受け取った予約・顧客情報をデモ用に匿名化する Python（元のファイルと出力はコミットしない）
-public/slides/ … 操作説明の Web スライド（実アプリを iframe で動かす。ADR-0112）
 gas/ … メールの予約送信の Google Apps Script のひな型（Code.gs）と手順（README.md）。やりとりの正は src/contracts/mailSchedule.ts（ADR-0069）
 code-rules.json・code-rules.baseline.json … コードの検査（npm run check:code）の決まりと、今ある違反の基準
 docs/ … README.md（索引）/ prd.md・prd/（テーマ別の要件の表） / design.md / design/（画面の詳細）/ adr/

@@ -51,6 +51,8 @@ export const STAFF_LAST_DAY_COL = '最終勤務日';
 export const STAFF_EMAIL_COL = 'メールアドレス';
 /** 〈スタッフ〉の「アイコン」（PRD D299。ADR-0050）。書き出しは「メールアドレス」の次。古いブックには無いので必須にしない（無ければ未設定） */
 export const STAFF_ICON_COL = 'アイコン';
+/** 〈スタッフ〉の「メモ」（PRD D497）。書き出しは「アイコン」の次。古いブックには無いので必須にしない（無ければ空） */
+export const STAFF_NOTE_COL = 'メモ';
 export const CLIENT_COLS = {
   id: 'ID',
   name: '表示名',

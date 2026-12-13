@@ -18,7 +18,7 @@ import type { SetStaffForm, StaffBadAttrs } from './useStaffEdit';
 /** 入力欄の部品に共通の props */
 type FieldsProps = { form: Staff; setForm: SetStaffForm; bad: StaffBadAttrs };
 
-/** 基本の節の読む形（印・状態・メールアドレス・移動手段） */
+/** 基本の節の読む形（印・状態・メールアドレス・移動手段・メモ） */
 export function StaffBasicView({ s }: { s: Staff }) {
   return (
     <>
@@ -30,12 +30,13 @@ export function StaffBasicView({ s }: { s: Staff }) {
         <DlRow term="状態" value={s.active ? '利用中' : '休止中'} />
         <DlRow term="メールアドレス" value={orDash(s.email)} />
         <StaffTravelRow staff={s} />
+        <DlRow term="メモ" value={orDash(s.note ?? '')} />
       </dl>
     </>
   );
 }
 
-/** 基本の節の入力欄（名前・アイコン・メールアドレス・移動手段・利用中） */
+/** 基本の節の入力欄（名前・アイコン・メールアドレス・移動手段・メモ・利用中） */
 export function StaffBasicFields({
   form,
   setForm,
@@ -124,6 +125,17 @@ export function StaffBasicFields({
             </span>
           </label>
         )}
+        {/* メモ（任意。PRD D497）。職員一覧から読んだ所属・電話・入社年月日なども入る */}
+        <label>
+          メモ（任意）
+          <textarea
+            value={form.note ?? ''}
+            maxLength={500}
+            rows={3}
+            onChange={(e) => setForm({ ...form, note: e.target.value })}
+            data-testid="staff-note"
+          />
+        </label>
       </div>
       <Check checked={form.active} onChange={(c) => setForm({ ...form, active: c })}>
         利用中（外すと休止）

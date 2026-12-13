@@ -4,7 +4,6 @@
 import type { Item } from '../contracts/rules';
 import { normalizeEmail } from '../lib/mailto';
 import {
-  cellOf,
   clip,
   colKey,
   columnMessage,
@@ -12,10 +11,11 @@ import {
   distinctNames,
   hasColumns,
   isBlankRow,
+  leftoverLines,
   type RosterTable,
-  skippedColumns,
+  rosterCellOf,
 } from './csvColumns';
-import { STAFF_COLS, STAFF_EMAIL_COL, STAFF_LAST_DAY_COL, traitCols } from './layout';
+import { STAFF_COLS, STAFF_EMAIL_COL, STAFF_LAST_DAY_COL, STAFF_NOTE_COL, traitCols } from './layout';
 import { withLedgerOptions } from './staffLedgerItems';
 import { NO, parseDateText, YES } from './text';
 
@@ -41,11 +41,14 @@ const SIGNS: readonly string[] = [
   STAFF_LEDGER.email,
 ];
 
+/** 資格の欄の最後の「その他」（訪問看護の記録のソフトの職員一覧） */
+const OTHER_QUALIFICATION = 'その他';
+
 /** 辞めた人の在職状況（これなら休止） */
 const LEFT = '退社済';
 
 /** 〈スタッフ〉の名簿の上限（contracts の staffSchema・placeSchema と同じ） */
-const MAX = { name: 50, address: 200 } as const;
+const MAX = { name: 50, address: 200, note: 500 } as const;
 
 /**
  * 資格の選択肢 → 職員台帳の列（どれかに取得日か「取得日不明」などの値があれば、その資格あり）。
@@ -105,8 +108,8 @@ export const staffLedgerErrorMessage = columnMessage({
   [STAFF_LAST_DAY_COL]: STAFF_LEDGER.leftOn,
 });
 
-/** 職員台帳で、空なら今の値のままにする名簿の列（アプリで入れた住所・メールを消さない） */
-export const STAFF_LEDGER_KEEP_BLANK: readonly string[] = [STAFF_COLS.address, STAFF_EMAIL_COL];
+/** 職員台帳で、空なら今の値のままにする名簿の列（アプリで入れた住所・メール・メモを消さない） */
+export const STAFF_LEDGER_KEEP_BLANK: readonly string[] = [STAFF_COLS.address, STAFF_EMAIL_COL, STAFF_NOTE_COL];
 
 /**
  * 職員台帳の表（1行目が列名）→〈スタッフ〉の名簿の列の表。職員台帳の形でなければ null。
@@ -119,7 +122,8 @@ export const STAFF_LEDGER_KEEP_BLANK: readonly string[] = [STAFF_COLS.address, S
  * - 資格・研修：先に、値のある資格・研修の列で選択肢に無いものを項目「資格」「研修」に足す（withLedgerOptions。足したら items・addedOptions を返す）。
  *   〈スタッフ〉の選択肢から複数の項目の選択肢に合う列（qualificationCols）に値（取得日・取得日不明など）があれば ○、無ければ ×。
  *   台帳に列の無い選択肢は空（読み込むと持たない）
- * - カナ・入社年月日・電話・雇用形態・所属・ほかの資格などは読まず、skipped に名前を挙げる（データに残さない）
+ * - カナ・入社年月日・郵便番号・電話・雇用形態・所属・選択肢に入らない資格など、ほかの列は「列名：値」の行にしてメモに残す（PRD D497。
+ *   形の違うメールアドレスもメモに残す。500字を超えたら切り、件数を skipped に「メモ（500字で切った N件）」）
  */
 export function staffLedgerToRoster(
   table: readonly (readonly string[])[],
@@ -133,16 +137,30 @@ export function staffLedgerToRoster(
   const ext = withLedgerOptions(header, body, items);
   const quals = qualificationCols(header, ext.items);
   const names = distinctNames(
-    body.map((r) => ({ name: cellOf(at, r)(STAFF_LEDGER.name), id: cellOf(at, r)(STAFF_LEDGER.no) })),
+    body.map((r) => ({ name: rosterCellOf(at, r)(STAFF_LEDGER.name), id: rosterCellOf(at, r)(STAFF_LEDGER.no) })),
     MAX.name,
   );
-  const fixed = [STAFF_COLS.name, STAFF_EMAIL_COL, STAFF_COLS.address, STAFF_COLS.active, STAFF_LAST_DAY_COL];
+  // 社員番号（同じ名前の人を分ける）と資格の「その他」（中身の文が資格の名前）は、読んでもメモに残す
+  const read = [
+    ...Object.values(STAFF_LEDGER).filter((h) => h !== STAFF_LEDGER.no),
+    ...quals.flatMap((q) => q.sources).filter((h) => h !== OTHER_QUALIFICATION),
+    ...ext.empty,
+  ];
+  const fixed = [
+    STAFF_COLS.name,
+    STAFF_EMAIL_COL,
+    STAFF_COLS.address,
+    STAFF_COLS.active,
+    STAFF_LAST_DAY_COL,
+    STAFF_NOTE_COL,
+  ];
   const out: string[][] = [[...fixed, ...quals.map((q) => q.header)]];
   const blank = () => out.push([...fixed, ...quals].map(() => ''));
   let badEmails = 0;
   let unnamed = 0;
+  let clipped = 0;
   body.forEach((r, i) => {
-    const v = cellOf(at, r);
+    const v = rosterCellOf(at, r);
     if (v(STAFF_LEDGER.name) === '') {
       if (!isBlankRow(r)) unnamed++;
       blank();
@@ -150,6 +168,13 @@ export function staffLedgerToRoster(
     }
     const email = normalizeEmail(v(STAFF_LEDGER.email));
     if (email === null) badEmails++;
+    const note = [
+      leftoverLines(header, r, read),
+      email === null ? `${STAFF_LEDGER.email}：${v(STAFF_LEDGER.email)}` : '',
+    ]
+      .filter((x) => x !== '')
+      .join('\n');
+    if (clip(note, MAX.note) !== note) clipped++;
     const address = [STAFF_LEDGER.prefecture, STAFF_LEDGER.city, STAFF_LEDGER.town, STAFF_LEDGER.building]
       .map(v)
       .join('');
@@ -162,12 +187,14 @@ export function staffLedgerToRoster(
       clip(address, MAX.address),
       gone ? NO : YES,
       lastDay,
+      clip(note, MAX.note),
       ...quals.map((q) => (q.sources.length === 0 ? '' : q.sources.some((h) => v(h) !== '') ? YES : NO)),
     ]);
   });
-  const read = [...Object.values(STAFF_LEDGER), ...quals.flatMap((q) => q.sources), ...ext.empty];
-  const skipped = skippedColumns(header, body, read);
-  if (badEmails > 0) skipped.push(`${STAFF_LEDGER.email}（形の違う値 ${badEmails}件）`);
+  // ほかの列の値はメモに残すので、読まなかった列は無い（知らせだけ）
+  const skipped: string[] = [];
+  if (badEmails > 0) skipped.push(`${STAFF_LEDGER.email}（形の違う値 ${badEmails}件はメモに残した）`);
+  if (clipped > 0) skipped.push(`メモ（500字で切った ${clipped}件）`);
   if (unnamed > 0) skipped.push(`${STAFF_LEDGER.name}（空の行 ${unnamed}件）`);
   return { rows: out, skipped, ...(ext.added.length > 0 ? { items: ext.items, addedOptions: ext.added } : {}) };
 }

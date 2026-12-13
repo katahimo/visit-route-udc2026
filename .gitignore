@@ -16,3 +16,6 @@ tools/anonymize/out/
 
 # 公共交通オープンデータセンターから取った時刻表（基本ライセンスで再配布できない。scripts/build-seed-transit.ts）
 /.odpt/
+
+# 取扱説明書の Web 版は docs/manual/*.md から作る生成物（ADR-0128）
+public/manual/

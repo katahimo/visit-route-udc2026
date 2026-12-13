@@ -29,6 +29,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_NOTE_COL,
   STAFF_TRANSIT_FALLBACK_COL,
 } from './layout';
 import { readPlace2, sameAddress, withoutPlace2Pin } from './place2Cols';
@@ -193,7 +194,14 @@ export function openRoster(
   if (!sheet.require([nameCol])) return errors.toError();
   const fixed =
     kind === 'staff'
-      ? [...Object.values(STAFF_COLS), STAFF_TRANSIT_FALLBACK_COL, STAFF_LAST_DAY_COL, STAFF_EMAIL_COL, STAFF_ICON_COL]
+      ? [
+          ...Object.values(STAFF_COLS),
+          STAFF_TRANSIT_FALLBACK_COL,
+          STAFF_LAST_DAY_COL,
+          STAFF_EMAIL_COL,
+          STAFF_ICON_COL,
+          STAFF_NOTE_COL,
+        ]
       : [
           ...Object.values(CLIENT_COLS),
           CLIENT_TENTATIVE_COL,
@@ -339,8 +347,10 @@ export function readStaffRows(ctx: RosterCtx, rows: Row[], match: (r: Row) => Ma
       () => readTransitFallback(r, STAFF_TRANSIT_FALLBACK_COL) ?? undefined,
       cur?.transitFallback,
     );
+    // メモ（PRD D497）：列が無ければ今の値のまま
+    const note = pick(ctx, r, STAFF_NOTE_COL, () => r.optional(STAFF_NOTE_COL, 500), cur?.note ?? '');
     const p = mergePerson(r, ctx.cols, cur);
-    const { transitFallback: _was, ...rest } = cur ?? {};
+    const { transitFallback: _was, note: _oldNote, ...rest } = cur ?? {};
     const person: Staff = {
       ...rest,
       id: m.id,
@@ -356,6 +366,7 @@ export function readStaffRows(ctx: RosterCtx, rows: Row[], match: (r: Row) => Ma
       lastDay,
       email,
       icon,
+      ...(note ? { note } : {}),
     };
     out.push({ row: r, person, cur, hoursDefaulted });
   }

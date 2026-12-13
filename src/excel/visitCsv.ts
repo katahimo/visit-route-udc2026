@@ -3,7 +3,7 @@
 // 書き出した訪問ID の列があれば、読み直すとその訪問を直す（往復できる）。担当の列は書き出すだけで、読むときは使わない
 
 import type { DemoData } from '../contracts/data';
-import { hhmmToMinutes } from '../domain/time';
+import { addDays, hhmmToMinutes } from '../domain/time';
 import { nameKey } from '../lib/common';
 import { CSV_BOM, CSV_MIME, toCsv, unguardCell } from '../lib/csv';
 import { oneOffVisitsIn } from '../lib/planCsv';
@@ -127,5 +127,18 @@ export function exportVisitsCsv(data: DemoData, from: string, to: string): Blob 
   );
 }
 
-/** 予定の CSV のテンプレート（列名の行だけ） */
-export const visitCsvTemplate = (): Blob => csvBlob([]);
+/** テンプレートの記入例の訪問先（名簿にいない名前なので、そのまま読んでも入らない。入らなかった行として確認に出る） */
+const VISIT_CSV_EXAMPLE_CLIENTS = ['記入例 はなこ', '記入例 たろう'] as const;
+
+/**
+ * 予定の CSV のテンプレート：列名の行と、記入例の3行（today の翌日・翌々日。時刻を決めた訪問・開始に幅のある訪問・取り消し）。
+ * 何をどの形で書くかを列名だけでなく例で見せる。記入例の行は消して書き足す（残しても訪問先が名簿にいないので入らない）
+ */
+export function visitCsvTemplate(today: string): Blob {
+  const [hanako, taro] = VISIT_CSV_EXAMPLE_CLIENTS;
+  return csvBlob([
+    ['', addDays(today, 1), '9:00', '', 60, hanako, '記入例：時刻を決めた訪問（この行は消してください）', '', ''],
+    ['', addDays(today, 1), '13:00', '15:00', 90, taro, '記入例：13:00〜15:00 のどこかで始める訪問', '', ''],
+    ['', addDays(today, 2), '10:00', '', 60, hanako, '記入例：取り消した予約', CANCELLED_TEXT, ''],
+  ]);
+}

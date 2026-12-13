@@ -18,6 +18,7 @@ import {
   STAFF_EMAIL_COL,
   STAFF_ICON_COL,
   STAFF_LAST_DAY_COL,
+  STAFF_NOTE_COL,
   STAFF_TRANSIT_FALLBACK_COL,
 } from './layout';
 import { readPlace2 } from './place2Cols';
@@ -59,6 +60,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
     STAFF_LAST_DAY_COL,
     STAFF_EMAIL_COL,
     STAFF_ICON_COL,
+    STAFF_NOTE_COL,
   ]);
   const ids = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -90,6 +92,8 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
     const email = readEmail(r, STAFF_EMAIL_COL);
     // アイコン（ADR-0050）：列が無い古いブック・空は ''。前後の空白は落とし、2文字を超えれば止める
     const icon = readStaffIcon(r, STAFF_ICON_COL);
+    // メモ（PRD D497）：列が無い古いブック・空は無し
+    const note = r.optional(STAFF_NOTE_COL, 500);
     const p = readPerson(r, cols);
     if (
       email !== null &&
@@ -118,6 +122,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
         lastDay,
         email,
         icon,
+        ...(note ? { note } : {}),
       });
     }
   }
