@@ -178,8 +178,8 @@ async function firstRun(b) {
     f,
   );
   check(
-    d.clients.length === 20 && d.patterns.some((p) => p.usualStaffId),
-    'デモ・定期：今の初期データ（20人・繰り返しの担当あり）',
+    d.clients.length === 25 && d.patterns.some((p) => p.usualStaffId),
+    'デモ・定期：今の初期データ（25人・繰り返しの担当あり）',
     { clients: d.clients.length },
   );
   check(
@@ -236,7 +236,7 @@ async function firstRun(b) {
   check(
     (await a.page.getByTestId('first-run').count()) === 0 &&
       Object.values(ad.org.features).length === 0 &&
-      ad.clients.length === 20,
+      ad.clients.length === 25,
     '印「all」があれば2問を出さず、今の初期データ＋すべて入（features は {}）で始める',
     ad.org.features,
   );
@@ -493,7 +493,7 @@ async function firstRunRestart(b) {
   await page.goto(`${BASE}#/data`);
   await page.getByTestId('restart-first-run-button').waitFor({ timeout: 30000 });
   const before = await stored2(page);
-  check(before.clients.length === 20, '前提：今の初期データ（20人）');
+  check(before.clients.length === 25, '前提：今の初期データ（25人）');
   // 取り消すとそのまま
   await page.getByTestId('restart-first-run-button').click();
   const body = await page.getByTestId('confirm-body').innerText();
@@ -505,14 +505,14 @@ async function firstRunRestart(b) {
   await page.getByTestId('confirm-cancel').click();
   await settle(page, 300);
   check(
-    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 25,
     '取り消すと2問へ戻らず、データはそのまま',
   );
   // 2問へ戻る：答えるまではデータはそのまま・読み直すと元の画面
   await page.getByTestId('restart-first-run-button').click();
   await page.getByTestId('confirm-ok').click();
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
-  check((await stored2(page)).clients.length === 20, '2問へ戻っても、答えるまではデータを作り直さない');
+  check((await stored2(page)).clients.length === 25, '2問へ戻っても、答えるまではデータを作り直さない');
   // 抜ける道：やり直しのときだけ従のボタン「閉じる」（主ボタンは「はじめる」の1つのまま）。今のデータのまま戻る
   check(
     (await page.getByTestId('first-run-cancel').innerText()).trim() === '閉じる' &&
@@ -522,7 +522,7 @@ async function firstRunRestart(b) {
   await page.getByTestId('first-run-cancel').click();
   await page.getByTestId('restart-first-run-button').waitFor({ timeout: 30000 });
   check(
-    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 25,
     '「閉じる」で、今のデータのまま設定の画面へ戻る',
   );
   await page.getByTestId('restart-first-run-button').click();
@@ -557,7 +557,7 @@ async function firstRunRestart(b) {
     saved.suggestedFilename(),
   );
   check(
-    (await page.getByTestId('first-run-submit').isEnabled()) && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run-submit').isEnabled()) && (await stored2(page)).clients.length === 25,
     '控えを書き出すと「はじめる」を押せる（データはまだそのまま）',
   );
   await page.getByTestId('first-run-submit').click();

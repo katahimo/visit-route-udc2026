@@ -246,8 +246,9 @@ async function seedPlans(page) {
       version: d0.version,
       snapshots: Object.keys(d0.snapshots).filter((x) => x >= TODAY).length,
       past: Object.keys(d0.snapshots).filter((x) => x < TODAY).length,
-      // 保存した回は、繰り返しの担当がその日に担当できない回の担当なしだけ（PRD D322）
-      assigned: d0.visits.filter((v) => v.staffId !== null || v.start !== null || v.pinned).length,
+      // 今日からの保存した回は、繰り返しの担当がその日に担当できない回の担当なしだけ（PRD D322）。
+      // 過去の日は、いつもの担当の無い回に担当を入れて保存してある（月の予定の過去の日に担当なしを並べない）
+      assigned: d0.visits.filter((v) => v.date >= TODAY && (v.staffId !== null || v.start !== null || v.pinned)).length,
       usual: d0.patterns.filter((x) => x.usualStaffId).length,
       patterns: d0.patterns.length,
       old: ['aiPlans', 'manualPlans', 'aiRuns'].filter((x) => x in d0),
@@ -259,7 +260,7 @@ async function seedPlans(page) {
         info.old.length === 0 &&
         info.assigned === 0 &&
         info.usual >= info.patterns * 0.5,
-      '初期データ：担当の入った保存した訪問は無く（AI で組まない）、今日からは繰り返しの担当のまま（計算した回。担当できない回だけ担当なし）。過去の日は伝えた状態・今日からは伝えていない',
+      '初期データ：今日からの保存した訪問に担当は無く（AI で組まない）、今日からは繰り返しの担当のまま（計算した回。担当できない回だけ担当なし）。過去の日は伝えた状態・今日からは伝えていない',
       info,
     );
     await p.screenshot({ path: path.join(OUT_DIR, 'month-first-run-1440.png'), fullPage: true });

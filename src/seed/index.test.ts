@@ -27,9 +27,9 @@ describe('createDemoData', () => {
     expect(() => demoDataSchema.parse(createDemoData('2027-03-01'))).not.toThrow();
   });
 
-  it('20人全員によみ（ひらがな）が入っている（PRD D61）', () => {
+  it('25人全員によみ（ひらがな）が入っている（PRD D61）', () => {
     const d = createDemoData(TODAY);
-    expect(d.clients).toHaveLength(20);
+    expect(d.clients).toHaveLength(25);
     for (const c of d.clients) expect(c.kana).toMatch(/^[\u3041-\u309f ー]+$/);
   });
 

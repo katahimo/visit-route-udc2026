@@ -99,7 +99,7 @@ describe('createFirstRunData（答え → データ）', () => {
   it('デモ・定期：今の初期データ（入り切りだけ基本のひな形）', () => {
     const d = createFirstRunData({ start: 'demo', use: 'basic' }, TODAY);
     expect(d).toEqual(createInitialData(TODAY, firstRunSetup('basic').features));
-    expect(d.clients).toHaveLength(20);
+    expect(d.clients).toHaveLength(25);
   });
 
   it('自分のデータ：人・訪問・繰り返しの無い空のデータ（訪問の種類は入っている）', () => {

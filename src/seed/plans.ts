@@ -3,6 +3,7 @@
 // AI で組んだ日のあるデータ（テスト用）は plans.testkit.ts の withSeedPlans
 import type { DemoData } from '../contracts/data';
 import type { Features } from '../contracts/features';
+import type { Problem } from '../contracts/problem';
 import { addDays } from '../domain/time';
 import { compile } from '../matching/compile';
 import { scheduleRoute } from '../matching/timing';
@@ -44,11 +45,12 @@ function withUnfitUnassigned(data: DemoData, today: string, days: number): DemoD
   return put.length > 0 ? { ...data, visits: putVisits(data.visits, put) } : data;
 }
 
+type Open = { visit: DemoData['visits'][number]; j: number };
+
 /**
  * 繰り返しの開始日（前の月の1日）から昨日までで、担当の無い回（いつもの担当が決まらない繰り返し）に担当を入れて保存する
- * （過去の日は自動の組みの対象外で、そのままだと月の予定に「担当なし」が並ぶ）。担当できる人の少ない回（同じなら開始の早い回）から、担当できて（compile の可否）
- * その日の回り方が時刻の規則（scheduleRoute の strict）を満たす人のうち、その日の回の少ない人（同じなら名簿の順）。
- * 入る人がいなければ担当なしのまま。開始は書かない（時刻は計算で決まる）
+ * （過去の日は自動の組みの対象外で、そのままだと月の予定に「担当なし」が並ぶ）。日ごとに、担当できる人の少ない回からの順と
+ * 開始の早い回からの順の2通りで入れ（fillDay）、多く入った方を採る。入る人がいなければ担当なしのまま。開始は書かない（時刻は計算で決まる）
  */
 function withPastAssigned(data: DemoData, today: string): DemoData {
   const put: DemoData['visits'] = [];
@@ -56,7 +58,7 @@ function withPastAssigned(data: DemoData, today: string): DemoData {
     const problem = compile(data, date);
     const visitIndex = new Map(problem.visits.map((v, j) => [v.id, j]));
     const routes = problem.staff.map(() => [] as number[]);
-    const open: { visit: DemoData['visits'][number]; j: number }[] = [];
+    const open: Open[] = [];
     for (const v of visitsOn(data, date)) {
       const j = visitIndex.get(v.id);
       if (v.cancelled || j === undefined) continue;
@@ -64,21 +66,38 @@ function withPastAssigned(data: DemoData, today: string): DemoData {
       if (k >= 0) routes[k]!.push(j);
       else if (v.staffId === null) open.push({ visit: v, j });
     }
-    const byStart = (a: number, b: number) => problem.visits[a]!.earliest - problem.visits[b]!.earliest;
-    const choices = (j: number) => problem.allowed[j]?.filter(Boolean).length ?? 0;
-    open.sort((a, b) => choices(a.j) - choices(b.j) || byStart(a.j, b.j));
-    for (const { visit, j } of open) {
-      const order = problem.staff.map((_, k) => k).sort((a, b) => routes[a]!.length - routes[b]!.length || a - b);
-      const k = order.find(
-        (k) =>
-          problem.allowed[j]?.[k] && scheduleRoute(problem, k, [...routes[k]!, j].sort(byStart), 'strict') !== null,
-      );
-      if (k === undefined) continue;
-      routes[k]!.push(j);
-      put.push({ ...visit, staffId: problem.staff[k]!.id, start: null, pinned: false });
-    }
+    if (open.length === 0) continue;
+    const byStart = (a: Open, b: Open) => problem.visits[a.j]!.earliest - problem.visits[b.j]!.earliest;
+    const choices = (o: Open) => problem.allowed[o.j]?.filter(Boolean).length ?? 0;
+    const tight = fillDay(
+      problem,
+      routes,
+      [...open].sort((a, b) => choices(a) - choices(b) || byStart(a, b)),
+    );
+    const early = fillDay(problem, routes, [...open].sort(byStart));
+    put.push(...(early.length > tight.length ? early : tight));
   }
   return put.length > 0 ? { ...data, visits: putVisits(data.visits, put) } : data;
+}
+
+/**
+ * open の順に、担当できて（compile の可否）その日の回り方が時刻の規則（scheduleRoute の strict）を満たす人のうち、
+ * その日の回の少ない人（同じなら名簿の順）に入れた回。routes（人ごとのその日の回）は書き換えない
+ */
+function fillDay(problem: Problem, base: readonly number[][], open: readonly Open[]): DemoData['visits'] {
+  const routes = base.map((r) => [...r]);
+  const earliest = (a: number, b: number) => problem.visits[a]!.earliest - problem.visits[b]!.earliest;
+  const out: DemoData['visits'] = [];
+  for (const { visit, j } of open) {
+    const order = problem.staff.map((_, k) => k).sort((a, b) => routes[a]!.length - routes[b]!.length || a - b);
+    const k = order.find(
+      (k) => problem.allowed[j]?.[k] && scheduleRoute(problem, k, [...routes[k]!, j].sort(earliest), 'strict') !== null,
+    );
+    if (k === undefined) continue;
+    routes[k]!.push(j);
+    out.push({ ...visit, staffId: problem.staff[k]!.id, start: null, pinned: false });
+  }
+  return out;
 }
 
 /**

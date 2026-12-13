@@ -17,7 +17,9 @@ export function visitsOf(date: string, clientIds: Set<string>): Visit[] {
   const n = dayNumber(date);
   return CLIENT_SEEDS.map((c, i) => ({ c, i }))
     .filter(({ c }) => clientIds.has(c.id))
-    .filter(({ c, i }) => (isWeekend(date) ? c.weekend : (i + n) % 7 !== 0))
+    .filter(({ c, i }) =>
+      c.weekdays ? c.weekdays.includes(weekday(date)) : isWeekend(date) ? c.weekend : (i + n) % 7 !== 0,
+    )
     .map(({ c }) => {
       const [kind, e, l, mins] = c.slot;
       const d = kind === 'window' ? (n % 3) * 30 : 0;

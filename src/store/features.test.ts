@@ -130,7 +130,7 @@ describe('初めて開いたとき（PRD D276・D379。ADR-0073）', () => {
     const r = loadWithStatus();
     expect(r.firstRun).toBe(false);
     expect(r.data.org.features).toEqual({});
-    expect(r.data.clients).toHaveLength(20);
+    expect(r.data.clients).toHaveLength(25);
     expect(mem.has(STORAGE_KEY)).toBe(true);
     expect(startsWithAll(() => ({ getItem: () => 'basic' }))).toBe(false);
     expect(

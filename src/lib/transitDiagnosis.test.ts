@@ -136,3 +136,16 @@ describe('diagnoseTransit', () => {
     expect(text).toContain('豊岡市');
   });
 });
+
+describe('デモの京都市営バスの表（PRD D453）', () => {
+  it('周辺部の訪問先で地区の差が出る：岩倉・醍醐はバスではほぼ行けず、ほかは行きやすい', () => {
+    const d = diagnoseTransit(createDemoData('2026-12-16'))!;
+    const level = (id: string) => d.places.find((p) => p.id === id)?.level;
+    expect(level('c24')).toBe('none');
+    expect(level('c25')).toBe('none');
+    expect(level('c1')).toBe('good');
+    expect(level('c22')).toBe('good');
+    const none = d.areas.filter((a) => a.none > 0).map((a) => a.area);
+    expect(none.sort()).toEqual(['京都市伏見区', '京都市左京区'].sort());
+  });
+});
