@@ -4,7 +4,11 @@
 // 実在の個人の情報は使わない。
 import type { TransitFallback, TravelMode } from '../contracts/codes';
 import type { Condition, Item, Rule, Traits } from '../contracts/rules';
+import type { ClientSeed } from './clientSeed';
+import { OUTSKIRT_SEEDS } from './outskirts';
 import { QUALIFICATION_OPTIONS } from './qualifications';
+
+export type { ClientSeed };
 
 /** 項目の ID（staff 側と client 側） */
 export const ITEM_ID = {
@@ -246,30 +250,6 @@ export const STAFF_SEEDS: StaffSeed[] = [
     preferences: [],
   },
 ];
-
-export type ClientSeed = {
-  id: string;
-  name: string;
-  /** よみ（ひらがな。PRD D61） */
-  kana: string;
-  address: string;
-  lat: number;
-  lng: number;
-  /**
-   * 平日の約束：[時間の約束, 開始(最早), 開始(最遅), 分]。
-   * デモでは全員が希望の時刻ちょうど（PoC本体の seed の「幅」の訪問は、幅の始まりの時刻ちょうどに変えた。2026-10-13 利用者の決定）
-   */
-  slot: ['fixed' | 'window', string, string, number];
-  note?: string;
-  /** 土日も訪問する */
-  weekend?: boolean;
-  /** 対象・ペットあり・喫煙環境 */
-  target: '高齢' | '子ども' | '障害';
-  pet?: boolean;
-  smoking?: boolean;
-  requirements?: Condition[];
-  preferences?: Condition[];
-};
 
 const needChildcare: Condition = { itemId: 'qualification', op: 'hasAny', value: ['保育士'] };
 const exp = (n: number): Condition => ({ itemId: 'experience', op: 'gte', value: n });
@@ -518,7 +498,13 @@ export const CLIENT_SEEDS: ClientSeed[] = [
     pet: true,
     smoking: true,
   },
+  ...OUTSKIRT_SEEDS,
 ];
+
+/** 周辺部の訪問先の ID（初期データの担当を最後に決める） */
+export const OUTSKIRT_CLIENT_IDS: ReadonlySet<string> = new Set(
+  CLIENT_SEEDS.filter((c) => c.outskirts).map((c) => c.id),
+);
 
 /** 相性の初期値（clientId → staffId → 2=◎ 1=○ -1=△ -2=×）。× は PoC本体の NG（c2→s2、c12→s7） */
 export const INITIAL_COMPAT: Record<string, Record<string, 2 | 1 | -1 | -2>> = {

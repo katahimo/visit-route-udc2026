@@ -6,6 +6,7 @@ import type { Pattern } from '../contracts/documents';
 import type { Problem } from '../contracts/problem';
 import { addDays, hhmmToMinutes, weekday } from '../domain/time';
 import { compile, scheduleRoute } from '../matching';
+import { OUTSKIRT_CLIENT_IDS } from './people';
 
 /** 同じ人の同じ曜日の繰り返しどうしの間（分）。移動のほかに見込む手作業らしいゆとり */
 const USUAL_GAP_MINUTES = 30;
@@ -69,7 +70,7 @@ function canHold(days: Map<number, WeekdayProblem>, sid: string, p: Pattern, hel
 
 /**
  * 繰り返しの担当（いつもの担当。版2：〈利用者さん〉は担当を持たない。ADR-0053）：内部で作った手作業らしい割当（owners）で
- * 多く担当した人の順に、持てる人（canHold）。入る人がいなければ担当なし（AI で組む）。開始の早い繰り返しから決める。
+ * 多く担当した人の順に、持てる人（canHold）。入る人がいなければ担当なし（AI で組む）。開始の早い繰り返しから決める（周辺部の訪問先は最後）。
  * 担当の決まっている繰り返し（リハビリ）はそのまま。data.patterns の担当は見ない（data は担当を決める前のデータ）
  */
 export function withUsualStaff(
@@ -83,7 +84,12 @@ export function withUsualStaff(
   for (const p of data.patterns) if (p.usualStaffId !== null) hold(p.usualStaffId, p);
   const order = data.patterns
     .filter((p) => p.usualStaffId === null)
-    .sort((a, b) => a.earliestStart.localeCompare(b.earliestStart) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        Number(OUTSKIRT_CLIENT_IDS.has(a.clientId)) - Number(OUTSKIRT_CLIENT_IDS.has(b.clientId)) ||
+        a.earliestStart.localeCompare(b.earliestStart) ||
+        a.id.localeCompare(b.id),
+    );
   const chosen = new Map<string, string | null>();
   for (const p of order) {
     const count = new Map<string, number>();

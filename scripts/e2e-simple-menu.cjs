@@ -1451,7 +1451,7 @@ async function addRecurring(page, w) {
  * 確認のあと訪問が1件増え、引き出しが閉じる
  */
 async function addCsv(page) {
-  await fresh(page, '/week', NAV_READY, { start: 'demo', use: 'oneOff' });
+  await fresh(page, '/week', NAV_READY, { start: 'demo', use: 'sitter' });
   const d0 = await data(page);
   const box = await openAdd(page, 'oneOff', 'CSV');
   const csv = box.getByTestId('plan-csv');
@@ -1584,7 +1584,7 @@ async function addMonthly(page) {
 
 /** 単発：週で押す → 〈利用者さん〉・日付・時刻・所要 → 入れる → 訪問が1件増え、予定に出る */
 async function addOneOff(page, w) {
-  await fresh(page, '/week', NAV_READY, { start: 'demo', use: 'oneOff' });
+  await fresh(page, '/week', NAV_READY, { start: 'demo', use: 'sitter' });
   const d0 = await data(page);
   check(d0.org.features.patterns === false, '前提：単発の答えは繰り返しを使わない');
   await addToolbar(page, '/week', 'week', w, '予約を追加');

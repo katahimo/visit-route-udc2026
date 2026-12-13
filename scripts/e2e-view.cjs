@@ -276,6 +276,17 @@ async function clients(page, dlg) {
   );
 }
 
+/**
+ * 担当の節で「担当できる人を限る」を入れて、確かに変更を作る。いつもの担当（繰り返しの担当）があれば入れただけでその人が選ばれるが、
+ * 無いと（初期データは今日からの1週間で持てる人がいないと担当なしにする。年末年始など）誰も選ばれず変更にならないので、1人選ぶ
+ */
+async function limitStaffing(page) {
+  await sec(page, 'staffing').getByLabel('担当できる人を限る').check();
+  const chips = page.getByTestId('client-allowed');
+  if ((await chips.locator('button[aria-pressed="true"]').count()) === 0)
+    await chips.locator('button[aria-pressed="false"]').first().click();
+}
+
 /** 〈利用者さん〉：特性を戻す／担当を限るを入れて外すだけなら確認なし */
 async function clientsMore(page, dlg) {
   await open(page, '/clients/c1?tab=basic', '[data-testid="person-sec"]');
@@ -308,7 +319,7 @@ async function clientsMore(page, dlg) {
   // 別の節を直すと、変更が無ければそのまま替わる・あれば確かめる
   await editSec(page, 'staffing');
   // いつもの担当は繰り返しの担当（ADR-0053）なので、担当できる人を限るで変更を作る
-  await sec(page, 'staffing').getByLabel('担当できる人を限る').check();
+  await limitStaffing(page);
   dlg.answer = false;
   dlg.messages.length = 0;
   await sec(page, 'conds').getByTestId('sec-edit').click();
@@ -352,7 +363,7 @@ async function reviewFixes(page, dlg) {
   // 吹き出しのリンクで「捨てて移る」→ 移る（確認で吹き出しが閉じても）
   await goTab(page, 'staffing');
   await editSec(page, 'staffing');
-  await sec(page, 'staffing').getByLabel('担当できる人を限る').check();
+  await limitStaffing(page);
   const name = page.locator('[data-section="compat"] [data-testid="person-btn"]').first();
   if ((await name.count()) === 0) check(false, '相性の節に名前がある（確かめの前提）');
   else {

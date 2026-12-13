@@ -2,7 +2,7 @@
 // 送るのは都道府県の番号とフィードの ID だけで、地点の緯度・経度は送らない（計算は端末の中）
 import { useEffect, useRef, useState } from 'react';
 import { roadPointsOf } from '../lib/roadTable';
-import { fetchTransitTable, PREF_HYOGO, TRANSIT_FAIL_TEXT, type TransitProgress } from '../lib/transitTable';
+import { fetchTransitTable, PREF_KYOTO, TRANSIT_FAIL_TEXT, type TransitProgress } from '../lib/transitTable';
 import { useDemoData } from '../store';
 
 export function useTransitTable() {
@@ -10,7 +10,7 @@ export function useTransitTable() {
   /** 作っている途中の進み（null＝作っていない） */
   const [progress, setProgress] = useState<TransitProgress | null>(null);
   /** 時刻表を探す都道府県（画面の状態。保存しない） */
-  const [pref, setPref] = useState(PREF_HYOGO);
+  const [pref, setPref] = useState(PREF_KYOTO);
   const ctrl = useRef<AbortController | null>(null);
   // 画面を離れたら止める
   useEffect(() => () => ctrl.current?.abort(), []);

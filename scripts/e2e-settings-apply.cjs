@@ -399,7 +399,7 @@ async function noDataLink() {
     await page.getByTestId('first-run').waitFor({ timeout: 30000 });
     check((await page.getByTestId('setting-steps').count()) === 0, 'データの無い人：先に最初の2問');
     await page.getByTestId('first-run-start-own').check();
-    await page.getByTestId('first-run-use-basic').check();
+    await page.getByTestId('first-run-use-care').check();
     await page.getByTestId('first-run-submit').click();
     await page.getByTestId('setting-steps').waitFor({ timeout: 30000 });
     check(

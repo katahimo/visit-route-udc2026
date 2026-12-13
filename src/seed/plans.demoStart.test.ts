@@ -53,8 +53,9 @@ describe('デモで始めたとき（PRD D322・D409）', () => {
     const base = createDemoData(today);
     expect(data.patterns).toEqual(base.patterns);
     expect(data.patterns.find((p) => p.id === 'c16')?.usualStaffId).toBe('s1');
-    expect(data.visits.map((v) => v.id).sort()).toEqual(['2026-11-02_c16', '2026-11-12_c16']);
-    for (const v of data.visits) {
+    const fromToday = data.visits.filter((v) => v.date >= today);
+    expect(fromToday.map((v) => v.id).sort()).toEqual(['2026-11-02_c16', '2026-11-12_c16']);
+    for (const v of fromToday) {
       expect(v).toMatchObject({ staffId: null, start: null, pinned: false, cancelled: false });
       expect(v.pattern).toEqual({ id: 'c16', date: v.date, edited: false });
     }

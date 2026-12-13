@@ -68,7 +68,11 @@ export function seedPatterns(from: string): Pattern[] {
       clientId: c.id,
       // 対象が子どもの利用者さんは種類なし（担当できる人を変えない）
       typeId: c.target === '子ども' ? null : VISIT_TYPE_ID.care,
-      weekdays: [...(c.weekend ? [0] : []), ...WEEKDAYS.filter((d) => d !== rest), ...(c.weekend ? [6] : [])],
+      weekdays: c.weekdays ?? [
+        ...(c.weekend ? [0] : []),
+        ...WEEKDAYS.filter((d) => d !== rest),
+        ...(c.weekend ? [6] : []),
+      ],
       windowKind,
       earliestStart,
       latestStart,

@@ -22,8 +22,8 @@ import { jstDate } from '../domain/time';
 import { buildTransitTable, feedNearPoints, type GtfsFeedData, readGtfsZip, representativeDate } from '../transit';
 
 const GTFS_API = 'https://api.gtfs-data.jp/v2';
-/** 兵庫県の都道府県番号（アーバンデータチャレンジ2026 の対象） */
-export const PREF_HYOGO = 28;
+/** 京都府の都道府県番号（デモの舞台の京都市。ADR-0118） */
+export const PREF_KYOTO = 26;
 /** 同時に取る時刻表の数 */
 const PARALLEL = 4;
 /** 1回の問い合わせの時間切れ（ミリ秒） */
@@ -40,7 +40,7 @@ export type TransitFetchFn = (
   init: { signal: AbortSignal },
 ) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
 export type TransitOptions = {
-  /** 都道府県の番号（既定 兵庫 28） */
+  /** 都道府県の番号（既定 京都 26） */
   pref?: number;
   fetch?: TransitFetchFn;
   signal?: AbortSignal;
@@ -210,7 +210,7 @@ export async function fetchTransitTable(points: readonly LatLng[], opts: Transit
   const now = opts.now ?? Date.now();
   try {
     opts.onProgress?.({ phase: 'list', done: 0, total: 1 });
-    const list = readFeedList(await request(transitFeedListUrl(opts.pref ?? PREF_HYOGO), opts, (r) => r.json()));
+    const list = readFeedList(await request(transitFeedListUrl(opts.pref ?? PREF_KYOTO), opts, (r) => r.json()));
     if (!list) return { ok: false, reason: 'badResponse' };
     const { kept, skipped } = await loadNearFeeds(list, points, opts);
     if (opts.signal?.aborted) return { ok: false, reason: 'aborted' };

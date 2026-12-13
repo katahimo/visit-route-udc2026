@@ -4,7 +4,7 @@
 // localStorage を触るのは store の中だけ（AGENTS.md）。読めなければ印なし（2問を出す）
 // デモを作った直後に要対応を組む印（PRD D409。要対応の帯の［要対応を組む］と同じ依頼）もここに置く（sessionStorage。読み直しをまたいで、組み終える前に消さない）
 
-import type { FirstRunBooking, FirstRunStart } from '../lib/firstRun';
+import { FIRST_RUN_USES, type FirstRunStart, type FirstRunUse } from '../lib/firstRun';
 import { compareRelease } from '../lib/releaseNotes';
 import { appLocalStorage, appSessionStorage } from './storageSpace';
 
@@ -24,29 +24,27 @@ export function startsWithAll(getStorage: () => KeyStore | null = () => appLocal
   }
 }
 
-/** 最後の問2の答え（単発／定期）の印のキー（DemoData とは別。初期状態に戻すが「デモ×その答え」で作り直すための印。個人の情報は持たない） */
+/** 最後の問2の答え（業種）の印のキー（DemoData とは別。初期状態に戻すが「デモ×その答え」で作り直すための印。個人の情報は持たない） */
 export const LAST_BOOKING_KEY = 'vrdemo:booking:last';
 
 type BookingStore = Pick<Storage, 'getItem' | 'setItem'>;
-const BOOKINGS = ['oneOff', 'regular'] as const;
+/** 前の版の印（単発／定期）→ 業種（ADR-0130 の前は問2が使い方だった。定期は訪問介護のデモと同じデータ） */
+const OLD_USES: Readonly<Record<string, FirstRunUse>> = { oneOff: 'sitter', regular: 'care' };
 
 /** 最後の問2の答えを残す（書けなくても続ける） */
-export function rememberBooking(
-  booking: FirstRunBooking,
-  getStorage: () => BookingStore | null = () => appLocalStorage(),
-): void {
+export function rememberUse(use: FirstRunUse, getStorage: () => BookingStore | null = () => appLocalStorage()): void {
   try {
-    getStorage()?.setItem(LAST_BOOKING_KEY, booking);
+    getStorage()?.setItem(LAST_BOOKING_KEY, use);
   } catch {
-    // 書けなくても続ける（印が無ければ定期）
+    // 書けなくても続ける（印が無ければ定期の初期データ）
   }
 }
 
-/** 最後の問2の答え。印が無い・読めない・知らない値なら null（呼ぶ側は定期として扱う） */
-export function lastBooking(getStorage: () => KeyStore | null = () => appLocalStorage()): FirstRunBooking | null {
+/** 最後の問2の答え。印が無い・読めない・知らない値なら null（呼ぶ側は定期の初期データとして扱う） */
+export function lastUse(getStorage: () => KeyStore | null = () => appLocalStorage()): FirstRunUse | null {
   try {
-    const v = getStorage()?.getItem(LAST_BOOKING_KEY);
-    return BOOKINGS.find((b) => b === v) ?? null;
+    const v = getStorage()?.getItem(LAST_BOOKING_KEY) ?? '';
+    return FIRST_RUN_USES.find((u) => u === v) ?? OLD_USES[v] ?? null;
   } catch {
     return null;
   }

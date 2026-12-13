@@ -13,8 +13,9 @@ const days = Array.from({ length: SEED_PLAN_DAYS }, (_, i) => addDays(TODAY, i))
 
 describe('createInitialData（PRD D322。ADR-0064）', () => {
   it('今日からの日は AI で組まない（繰り返しの担当のまま。保存した回はその日に担当できない回の担当なしだけ）', () => {
-    expect(data.visits.length).toBeGreaterThan(0);
-    expect(data.visits.every((v) => v.date >= TODAY && v.staffId === null && v.start === null && !v.pinned)).toBe(true);
+    const fromToday = data.visits.filter((v) => v.date >= TODAY);
+    expect(fromToday.length).toBeGreaterThan(0);
+    expect(fromToday.every((v) => v.staffId === null && v.start === null && !v.pinned)).toBe(true);
     for (const d of days) {
       const placed = visitsOn(data, d).filter((v) => !v.cancelled);
       expect(placed.some((v) => v.staffId !== null)).toBe(true);
@@ -27,7 +28,9 @@ describe('createInitialData（PRD D322。ADR-0064）', () => {
     expect(SEED_PLAN_DAYS).toBe(7);
     // 8日目からは初期データの担当なしの回（その日に担当できない回）だけ
     const later = planned.visits.filter((v) => v.date > days.at(-1)!);
-    expect([...new Set(planned.visits.map((v) => v.date))].filter((d) => d <= days.at(-1)!).sort()).toEqual(days);
+    expect(
+      [...new Set(planned.visits.map((v) => v.date))].filter((d) => d >= TODAY && d <= days.at(-1)!).sort(),
+    ).toEqual(days);
     expect(later).toEqual(data.visits.filter((v) => v.date > days.at(-1)!));
     for (const d of days) {
       const placed = visitsOn(planned, d).filter((v) => !v.cancelled);
@@ -36,6 +39,17 @@ describe('createInitialData（PRD D322。ADR-0064）', () => {
       expect(placed.every((v) => !v.pinned)).toBe(true);
     }
     expect(visitsOn(planned, addDays(TODAY, 7)).every((v) => v.start === null)).toBe(true);
+  });
+
+  it('過去の日（前の月の1日から昨日）は担当なしを残さず、担当のある回として保存し伝えた状態にする（月の予定に担当なしを並べない）', () => {
+    const past = data.visits.filter((v) => v.date < TODAY);
+    expect(past.length).toBeGreaterThan(0);
+    expect(past.every((v) => v.staffId !== null && v.start === null && !v.pinned)).toBe(true);
+    for (let d = seedPatternStart(TODAY); d < TODAY; d = addDays(d, 1)) {
+      const placed = visitsOn(data, d).filter((v) => !v.cancelled);
+      expect(placed.filter((v) => v.staffId === null).map((v) => v.id)).toEqual([]);
+      if (placed.length > 0) expect(data.snapshots[d]?.visits.length).toBe(placed.length);
+    }
   });
 
   it('同じ日付なら同じデータ（種と反復回数で決まる）', () => {

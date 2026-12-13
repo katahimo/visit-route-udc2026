@@ -23,6 +23,7 @@ import {
   INITIAL_COMPAT,
   INITIAL_ITEMS,
   INITIAL_RULES,
+  OUTSKIRT_CLIENT_IDS,
   REFERRER_SEEDS,
   STAFF_EMAIL_SEEDS,
   STAFF_SEEDS,
@@ -151,7 +152,12 @@ function generateDays(
     const dayVisits = expanded
       .filter((v) => v.date === date)
       .map((v) => ({ ...v, staffId: null }))
-      .sort((a, b) => a.earliestStart.localeCompare(b.earliestStart) || a.id.localeCompare(b.id));
+      .sort(
+        (a, b) =>
+          Number(OUTSKIRT_CLIENT_IDS.has(a.clientId)) - Number(OUTSKIRT_CLIENT_IDS.has(b.clientId)) ||
+          a.earliestStart.localeCompare(b.earliestStart) ||
+          a.id.localeCompare(b.id),
+      );
     const day = generateDay(date, dayVisits, data.staff, data.clients, data.compat);
     for (const v of day.visits) if (v.staffId) owners.set(v.id, { clientId: v.clientId, staffId: v.staffId });
     availability.push(

@@ -823,13 +823,17 @@ async function monthMove(page, { confirms }) {
   const byDay = new Map();
   for (const v of d0.visits)
     if (v.date > TODAY && !v.cancelled) byDay.set(v.date, [...(byDay.get(v.date) ?? []), v.id]);
-  const day = [...byDay.keys()].sort().find((x) => byDay.get(x).length >= 2);
+  // 月末が今日だと同じ月に移す先がないので、その日だけは隣の月の日（今日より後）へ移す
+  const toOf = (x) =>
+    [addDays(x, 2), addDays(x, 1), addDays(x, -1)].find((y) => y > TODAY && y.slice(0, 7) === x.slice(0, 7));
+  const days = [...byDay.keys()].sort().filter((x) => byDay.get(x).length >= 2);
+  const day = days.find((x) => toOf(x)) ?? days[0];
   if (!day) {
     check(false, '月の移す：今日より後に保存した訪問が2件以上ある日');
     return;
   }
   const ym = day.slice(0, 7);
-  const to = [addDays(day, 2), addDays(day, 1), addDays(day, -1)].find((x) => x > TODAY && x.slice(0, 7) === ym);
+  const to = toOf(day) ?? [addDays(day, 1), addDays(day, 2)].find((x) => x > TODAY);
   const openList = async () => {
     await page.goto(`${BASE}#/month?ym=${ym}&layout=calendar`);
     await page.reload();

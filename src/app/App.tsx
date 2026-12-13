@@ -39,7 +39,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { ComparePage, CompatPage, MonthPage, PageLoading, PlanPage, PreloadWhenShown, VacancyPage } from './lazyPages';
 import { NavDrawer } from './NavDrawer';
 import { AppHeader, BottomTabs } from './shellBars';
-import { Brand, NavGroups } from './shellNav';
+import { Brand, ManualLink, NavGroups } from './shellNav';
 import { useHeaderHeight, useShellNav, useShellOverlays } from './useAdminShell';
 
 /** seed は基準日から14日分 */
@@ -185,6 +185,7 @@ function AdminShell() {
       <aside ref={sideNavRef} className="side-nav">
         <Brand orgName={data.org.name} />
         <NavGroups groups={groups} pathname={pathname} />
+        <ManualLink industry={data.org.industry} />
       </aside>
       <div className="app-body">
         <AppHeader
@@ -263,6 +264,7 @@ function AdminShell() {
               setMenuOpen(false);
             }}
           />
+          <ManualLink industry={data.org.industry} />
         </NavDrawer>
       )}
     </div>

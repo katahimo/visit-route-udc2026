@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { demoDataSchema } from '../contracts/data';
 import { createInitialData } from '../seed/plans';
-import { applyTemplate, isOn, matchTemplate } from './features';
+import { isOn, matchTemplate } from './features';
 import {
   bookingOfUse,
   createFirstRunData,
+  FIRST_RUN_DEFAULT_USE,
   FIRST_RUN_ENTRY,
   FIRST_RUN_START_CHOICES,
   FIRST_RUN_USE_CHOICES,
+  FIRST_RUN_USES,
   type FirstRunAnswer,
   firstRunBackAction,
   firstRunGuard,
@@ -19,91 +21,97 @@ import {
 import { START_GUIDE_PATH } from './startGuide';
 
 const TODAY = '2026-10-30';
-const answers: FirstRunAnswer[] = [
-  { start: 'demo', use: 'oneOff' },
-  { start: 'demo', use: 'basic' },
-  { start: 'demo', use: 'laborContract' },
-  { start: 'demo', use: 'monthlyField' },
-  { start: 'own', use: 'oneOff' },
-  { start: 'own', use: 'basic' },
-  { start: 'own', use: 'laborContract' },
-  { start: 'own', use: 'monthlyField' },
-];
+const answers: FirstRunAnswer[] = FIRST_RUN_USES.flatMap((use) => [
+  { start: 'demo' as const, use },
+  { start: 'own' as const, use },
+]);
 
-describe('firstRunSetup（PRD D379：呼び名・ひな形・最初の画面）', () => {
-  it('単発の予約＝お客様／シッター・ひな形「単発の予約」・週の予定', () => {
-    const s = firstRunSetup('oneOff');
+describe('firstRunSetup（PRD D379：業種 → 呼び名・ひな形・最初の画面。ADR-0130）', () => {
+  it('ベビーシッター＝お客様／シッター・ひな形「単発の予約」・週の予定', () => {
+    const s = firstRunSetup('sitter');
     expect(s.terms).toEqual({ client: 'お客様', staff: 'シッター' });
-    expect(s.features).toEqual(applyTemplate('oneOff'));
     expect(matchTemplate(s.features)).toBe('oneOff');
     expect(isOn(s.features, 'patterns')).toBe(false);
     expect(s.firstPath).toBe('/week');
+    expect(bookingOfUse('sitter')).toBe('oneOff');
   });
 
-  it('定期の訪問（基本）＝利用者さん／スタッフ・ひな形「基本」・月の予定', () => {
-    const s = firstRunSetup('basic');
-    expect(s.terms).toEqual({ client: '利用者さん', staff: 'スタッフ' });
-    expect(s.features).toEqual(applyTemplate('basic'));
+  it('家事代行＝お客様／スタッフ・ひな形「基本」・月の予定', () => {
+    const s = firstRunSetup('housekeeping');
+    expect(s.terms).toEqual({ client: 'お客様', staff: 'スタッフ' });
     expect(matchTemplate(s.features)).toBe('basic');
-    expect(isOn(s.features, 'patterns')).toBe(true);
     expect(s.firstPath).toBe('/month');
   });
 
-  it('定期＋勤務・契約・定期＋月の予定・現場共有：定期の呼び名・月の予定で、ひな形はその名前のもの', () => {
-    for (const u of ['laborContract', 'monthlyField'] as const) {
+  it('訪問介護＝定期＋勤務・契約、訪問看護＝定期＋月の予定・現場共有。どちらも利用者さん／スタッフ・月の予定', () => {
+    for (const [u, t] of [
+      ['care', 'laborContract'],
+      ['nursing', 'monthlyField'],
+    ] as const) {
       const s = firstRunSetup(u);
       expect(s.terms).toEqual({ client: '利用者さん', staff: 'スタッフ' });
-      expect(matchTemplate(s.features)).toBe(u);
+      expect(matchTemplate(s.features)).toBe(t);
+      expect(s.industry).toBe(u);
       expect(s.firstPath).toBe('/month');
       expect(bookingOfUse(u)).toBe('regular');
     }
   });
 
-  it('どの使い方もエキスパート機能は切', () => {
+  it('どの業種もエキスパート機能は切', () => {
     for (const c of FIRST_RUN_USE_CHOICES) expect(isOn(firstRunSetup(c.value).features, 'expert')).toBe(false);
   });
 
-  it('問1は2つ、問2はひな形の並びの4つ（すべての機能を除く）で、名前はひな形の名前', () => {
+  it('問1は2つ、問2は業種の4つ（初期の選択は訪問介護）', () => {
     expect(FIRST_RUN_START_CHOICES.map((c) => c.value)).toEqual(['demo', 'own']);
-    expect(FIRST_RUN_USE_CHOICES.map((c) => c.value)).toEqual(['oneOff', 'basic', 'laborContract', 'monthlyField']);
-    expect(FIRST_RUN_USE_CHOICES.map((c) => c.label)).toEqual([
-      '単発の予約',
-      '定期の訪問（基本）',
-      '定期＋勤務・契約',
-      '定期＋月の予定・現場共有',
-    ]);
-    expect(FIRST_RUN_USE_CHOICES.find((c) => c.value === 'laborContract')?.description).toMatch(/^例：訪問介護/);
-    expect(FIRST_RUN_USE_CHOICES.find((c) => c.value === 'monthlyField')?.description).toMatch(/^例：訪問看護/);
+    expect(FIRST_RUN_USE_CHOICES.map((c) => c.label)).toEqual(['ベビーシッター', '家事代行', '訪問介護', '訪問看護']);
+    expect(FIRST_RUN_DEFAULT_USE).toBe('care');
   });
 });
 
 describe('createFirstRunData（答え → データ）', () => {
-  it('どの答えでも契約を通り、呼び名・入り切りが答えどおり', () => {
+  it('どの答えでも契約を通り、業種・入り切りが答えどおり。自分のデータの呼び名は答えどおり', () => {
     for (const a of answers) {
       const d = createFirstRunData(a, TODAY);
       expect(() => demoDataSchema.parse(d)).not.toThrow();
       const s = firstRunSetup(a.use);
-      expect(d.org.terms).toEqual(s.terms);
+      expect(d.org.industry).toBe(a.use);
+      if (a.start === 'own') expect(d.org.terms).toEqual(s.terms);
       expect(d.org.features).toEqual(s.features);
       expect(d.baseDate).toBe(TODAY);
     }
   });
 
   it('デモ・単発：架空の単発の予約（今日から2週間分。繰り返しなし）', () => {
-    const d = createFirstRunData({ start: 'demo', use: 'oneOff' }, TODAY);
+    const d = createFirstRunData({ start: 'demo', use: 'sitter' }, TODAY);
     expect(d.patterns).toEqual([]);
     expect(d.visits.length).toBeGreaterThan(14);
     expect(d.visits.every((v) => v.date >= TODAY && v.pattern === null)).toBe(true);
   });
 
-  it('デモ・定期：今の初期データ（入り切りだけ基本のひな形）', () => {
-    const d = createFirstRunData({ start: 'demo', use: 'basic' }, TODAY);
-    expect(d).toEqual(createInitialData(TODAY, firstRunSetup('basic').features));
-    expect(d.clients).toHaveLength(20);
+  it('デモ・訪問介護：今の初期データ（入り切りは定期＋勤務・契約のひな形）', () => {
+    const d = createFirstRunData({ start: 'demo', use: 'care' }, TODAY);
+    expect(d).toEqual(createInitialData(TODAY, firstRunSetup('care').features));
+    expect(d.clients).toHaveLength(25);
+  });
+
+  it('デモ・家事代行：初期データと同じ人・繰り返しで、事業所名・お客様の呼び名・種類（掃除・買い物／料理。資格は要らない）を替える', () => {
+    const d = createFirstRunData({ start: 'demo', use: 'housekeeping' }, TODAY);
+    const base = createInitialData(TODAY, firstRunSetup('housekeeping').features);
+    expect(d.patterns).toEqual(base.patterns);
+    expect(d.org.name).toMatch(/家事/);
+    expect(d.org.terms).toEqual({ client: 'お客様', staff: 'スタッフ' });
+    expect(d.visitTypes.map((t) => t.name)).toEqual(['掃除・買い物', '料理（作り置き）']);
+    expect(d.visitTypes.every((t) => t.requirements.length === 0)).toBe(true);
+  });
+
+  it('デモ・訪問看護：初期データの種類の「介護」を「看護・介護」と呼ぶ', () => {
+    const d = createFirstRunData({ start: 'demo', use: 'nursing' }, TODAY);
+    expect(d.org.name).toMatch(/看護/);
+    expect(d.visitTypes.map((t) => t.name)).toEqual(['看護・介護', 'リハビリ']);
   });
 
   it('自分のデータ：人・訪問・繰り返しの無い空のデータ（訪問の種類は入っている）', () => {
-    for (const use of ['oneOff', 'basic', 'laborContract', 'monthlyField'] as const) {
+    for (const use of FIRST_RUN_USES) {
       const d = createFirstRunData({ start: 'own', use }, TODAY);
       expect([d.clients, d.staff, d.visits, d.patterns, d.snapshots].map((x) => Object.keys(x).length)).toEqual([
         0, 0, 0, 0, 0,
@@ -119,10 +127,10 @@ describe('createFirstRunData（答え → データ）', () => {
 
 describe('firstRunLanding（最初に開く画面）', () => {
   it('デモ＝単発は週・定期は月。自分のデータ＝登録の案内', () => {
-    expect(firstRunLanding({ start: 'demo', use: 'oneOff' })).toBe('/week');
-    expect(firstRunLanding({ start: 'demo', use: 'basic' })).toBe('/month');
-    expect(firstRunLanding({ start: 'own', use: 'oneOff' })).toBe(START_GUIDE_PATH);
-    expect(firstRunLanding({ start: 'own', use: 'basic' })).toBe(START_GUIDE_PATH);
+    expect(firstRunLanding({ start: 'demo', use: 'sitter' })).toBe('/week');
+    expect(firstRunLanding({ start: 'demo', use: 'care' })).toBe('/month');
+    expect(firstRunLanding({ start: 'own', use: 'sitter' })).toBe(START_GUIDE_PATH);
+    expect(firstRunLanding({ start: 'own', use: 'care' })).toBe(START_GUIDE_PATH);
   });
 });
 

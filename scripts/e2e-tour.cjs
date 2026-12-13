@@ -1,6 +1,6 @@
 // 最初の2問とデモの更新の知らせ（PRD D379〜D381・D437。ADR-0073・ADR-0102）を本物のブラウザで確かめる：
 // 最初の2問（初めて開く＝保存データも印「all」も無いと、1画面に2問と主ボタン「はじめる」だけ。答えるまでデータを書かない・
-// 読み直してもまた2問・Tab は選んだ方だけ・矢印で選び直す）・デモ×定期（今の初期データ・利用者さん／スタッフ・「基本」・最初は月。
+// 読み直してもまた2問・Tab は選んだ方だけ・矢印で選び直す）・デモ×訪問介護（今の初期データ・利用者さん／スタッフ・「定期＋勤務・契約」・最初は月。
 // 作った直後に今日〜翌月末の要対応（担当なし・間に合わない・重なり・休みの人）を1回自動で組み、知らせ「N件の担当を組みました」と［元に戻す］。組む印（sessionStorage）は読み直しをまたいで起動で読む。PRD D409）・
 // デモ×単発（架空の単発の予約が今日から2週間分・お客様／シッター・「単発のみ」・最初は週）・
 // 自分のデータ（空のデータ＋3段の登録の案内：上に「1/3」・①②は名簿の欄をはじめから出す・下の段に「最初の設定をやり直す」・③は予定へ・
@@ -106,13 +106,11 @@ async function firstRun(b) {
   check(
     text.includes('デモで試す') &&
       text.includes('自分のデータで始める') &&
-      text.includes('単発の予約') &&
-      text.includes('例：ベビーシッター') &&
-      text.includes('定期の訪問（基本）') &&
-      text.includes('定期＋勤務・契約') &&
-      text.includes('定期＋月の予定・現場共有') &&
+      text.includes('2. どの事業ですか') &&
+      ['ベビーシッター', '家事代行', '訪問介護', '訪問看護'].every((x) => text.includes(x)) &&
+      text.includes('ひな形：定期＋勤務・契約') &&
       (await page.locator('[data-testid^="first-run-use-"]').count()) === 4,
-    '2問：問1（デモで試す／自分のデータで始める）・問2（使い方の4つ。ひな形の名前と例）の選択肢',
+    '2問：問1（デモで試す／自分のデータで始める）・問2（業種の4つ。当てるひな形の名前つき。ADR-0130）の選択肢',
     text,
   );
   check((await page.getByTestId('first-run-cancel').count()) === 0, '初めて開いたときの2問に「閉じる」は出ない');
@@ -120,8 +118,8 @@ async function firstRun(b) {
   check(primary.length === 1 && primary[0].trim() === 'はじめる', '主ボタンは「はじめる」の1つだけ', primary);
   check(
     (await page.getByTestId('first-run-start-demo').isChecked()) &&
-      (await page.getByTestId('first-run-use-basic').isChecked()),
-    '初めに選んである：デモで試す・定期の訪問（基本）',
+      (await page.getByTestId('first-run-use-care').isChecked()),
+    '初めに選んである：デモで試す・訪問介護',
   );
   // ラジオは標準の radio group：Tab は選んだ方だけ、矢印で選び直す
   const stops = [];
@@ -132,8 +130,8 @@ async function firstRun(b) {
   check(
     stops.includes('first-run-start-demo') &&
       !stops.includes('first-run-start-own') &&
-      stops.includes('first-run-use-basic') &&
-      !stops.includes('first-run-use-oneOff'),
+      stops.includes('first-run-use-care') &&
+      !stops.includes('first-run-use-sitter'),
     '2問：Tab は選んでいる方だけに止まる',
     stops,
   );
@@ -145,14 +143,21 @@ async function firstRun(b) {
   await page.reload();
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
   check((await stored2(page)) === null, '読み直しても、答えるまではデータを書かず、また2問');
-  // デモ・定期：今の初期データ。呼び名は利用者さん／スタッフ・ひな形は基本・最初は月の予定
+  // デモ・訪問介護：今の初期データ。呼び名は利用者さん／スタッフ・ひな形は定期＋勤務・契約・最初は月の予定
   await page.getByTestId('first-run-start-demo').check();
-  await page.getByTestId('first-run-use-basic').check();
+  await page.getByTestId('first-run-use-care').check();
   await page.getByTestId('first-run-submit').click();
   await answered(page);
   await page.locator('.app-main h1').first().waitFor({ timeout: 30000 });
   await until(async () => (await stored2(page)) !== null, 10000);
   check(/#\/month/.test(hashOf(page)), 'デモ・定期：最初に開く画面は月の予定', hashOf(page));
+  // メニューの下に業種の取扱説明書（Web 版）へのリンク（別のタブ。ADR-0130）
+  const manual = page.locator('.side-nav [data-testid="nav-manual"]');
+  check(
+    (await manual.getAttribute('href')) === './manual/care/' && (await manual.getAttribute('target')) === '_blank',
+    'デモ・訪問介護：メニューの「取扱説明書」は訪問介護の説明書を別のタブで開く',
+    await manual.getAttribute('href'),
+  );
   // 作った直後に要対応を1回自動で組む（要対応の帯の［要対応を組む］と同じ知らせ・［元に戻す］。PRD D409）
   const arranged = await waitStartArranged(page);
   check(/^\d+件の担当を組みました/.test(arranged), 'デモ・定期：作った直後に担当なしを組み、知らせが出る', arranged);
@@ -168,18 +173,18 @@ async function firstRun(b) {
     d.org.terms,
   );
   check(
-    f.patterns === true && f.expert === false && f.rules === false && f.compare === false && f.workload === false,
-    'デモ・定期：ひな形は「基本」（エキスパート機能は切）',
+    f.patterns === true && f.expert === false && f.rules === false && f.compare === false && f.workload === true,
+    'デモ・訪問介護：ひな形は「定期＋勤務・契約」（勤務の見込みが入・エキスパート機能は切）',
     f,
   );
   check(
     f.patternMonthly === true && f.visitNotes === true,
-    'デモ・定期：「基本」は毎月の第N・決まりごとの機能が入（ADR-0086）',
+    'デモ・訪問介護：毎月の第N・決まりごとの機能が入（基本に足すひな形。ADR-0086）',
     f,
   );
   check(
-    d.clients.length === 20 && d.patterns.some((p) => p.usualStaffId),
-    'デモ・定期：今の初期データ（20人・繰り返しの担当あり）',
+    d.clients.length === 25 && d.patterns.some((p) => p.usualStaffId),
+    'デモ・定期：今の初期データ（25人・繰り返しの担当あり）',
     { clients: d.clients.length },
   );
   check(
@@ -236,14 +241,14 @@ async function firstRun(b) {
   check(
     (await a.page.getByTestId('first-run').count()) === 0 &&
       Object.values(ad.org.features).length === 0 &&
-      ad.clients.length === 20,
+      ad.clients.length === 25,
     '印「all」があれば2問を出さず、今の初期データ＋すべて入（features は {}）で始める',
     ad.org.features,
   );
-  // 保存した回は初期データの「その日に担当できない回」の担当なしだけ（PRD D322）
+  // 今日からの保存した回は初期データの「その日に担当できない回」の担当なしだけ（PRD D322）。過去の日は担当を入れて保存してある
   check(
-    ad.visits.every((v) => v.staffId === null && v.start === null),
-    '印「all」：組まない（担当の入った回が保存されない）',
+    ad.visits.filter((v) => v.date >= TODAY).every((v) => v.staffId === null && v.start === null),
+    '印「all」：組まない（今日からの担当の入った回が保存されない）',
     ad.visits.length,
   );
   await a.ctx.close();
@@ -255,7 +260,7 @@ async function firstRunOneOff(b) {
   await page.goto(`${BASE}#/`);
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
   await page.getByTestId('first-run-start-demo').check();
-  await page.getByTestId('first-run-use-oneOff').check();
+  await page.getByTestId('first-run-use-sitter').check();
   await page.getByTestId('first-run-submit').click();
   await answered(page);
   await page.locator('.app-main h1').first().waitFor({ timeout: 30000 });
@@ -294,16 +299,21 @@ async function firstRunOneOff(b) {
     ['/staff', 'シッターの一覧'],
   ])
     await screenOk(page, hash, `デモ・単発の${label}`);
+  check(
+    (await page.locator('.side-nav [data-testid="nav-manual"]').getAttribute('href')) === './manual/sitter/',
+    'デモ・単発：メニューの「取扱説明書」はベビーシッターの説明書',
+  );
   const heading = await page.locator('.app-main h1').first().innerText();
   check(heading.includes('シッター'), '単発：〈スタッフ〉の一覧の見出しは呼び名に従う（シッター）', heading);
   await ctx.close();
 }
 
-// 問2で労務・契約／月次予定・現場共有を選ぶと、そのひな形で始まる（管理者設定の見出しの横が「いま：〈ひな形の名前〉」）
+// 問2の業種で、そのひな形で始まる（管理者設定の見出しの横が「いま：〈ひな形の名前〉」。ADR-0130）
 async function firstRunUses(b) {
   for (const [use, name, key] of [
-    ['laborContract', '定期＋勤務・契約', 'workload'],
-    ['monthlyField', '定期＋月の予定・現場共有', 'monthPrint'],
+    ['housekeeping', '定期の訪問（基本）', 'visitNotes'],
+    ['care', '定期＋勤務・契約', 'workload'],
+    ['nursing', '定期＋月の予定・現場共有', 'monthPrint'],
   ]) {
     const { ctx, page } = await askingPage(b);
     await page.goto(`${BASE}#/`);
@@ -315,7 +325,7 @@ async function firstRunUses(b) {
     await page.getByTestId('start-guide').waitFor({ timeout: 30000 });
     await until(async () => (await stored2(page)) !== null, 10000);
     const f = (await stored2(page)).org.features;
-    check(f.patterns === true && f[key] === true && f.expert === false, `問2で「${name}」：そのひな形の機能が入る`, f);
+    check(f.patterns === true && f[key] === true && f.expert === false, `問2で${use}：「${name}」の機能が入る`, f);
     await page.goto('about:blank');
     await page.goto(`${BASE}#/settings`);
     await page.getByTestId('feature-template-current').waitFor({ timeout: 30000 });
@@ -333,7 +343,7 @@ async function firstRunOwn(b) {
   await page.goto(`${BASE}#/`);
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
   await page.getByTestId('first-run-start-own').check();
-  await page.getByTestId('first-run-use-basic').check();
+  await page.getByTestId('first-run-use-care').check();
   await page.getByTestId('first-run-submit').click();
   await answered(page);
   await page.getByTestId('start-guide').waitFor({ timeout: 30000 });
@@ -464,7 +474,7 @@ async function firstRunOwn(b) {
   await o.page.goto(`${BASE}#/`);
   await o.page.getByTestId('first-run').waitFor({ timeout: 30000 });
   await o.page.getByTestId('first-run-start-own').check();
-  await o.page.getByTestId('first-run-use-oneOff').check();
+  await o.page.getByTestId('first-run-use-sitter').check();
   await o.page.getByTestId('first-run-submit').click();
   await o.page.getByTestId('start-guide').waitFor({ timeout: 30000 });
   check(
@@ -493,7 +503,7 @@ async function firstRunRestart(b) {
   await page.goto(`${BASE}#/data`);
   await page.getByTestId('restart-first-run-button').waitFor({ timeout: 30000 });
   const before = await stored2(page);
-  check(before.clients.length === 20, '前提：今の初期データ（20人）');
+  check(before.clients.length === 25, '前提：今の初期データ（25人）');
   // 取り消すとそのまま
   await page.getByTestId('restart-first-run-button').click();
   const body = await page.getByTestId('confirm-body').innerText();
@@ -505,14 +515,14 @@ async function firstRunRestart(b) {
   await page.getByTestId('confirm-cancel').click();
   await settle(page, 300);
   check(
-    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 25,
     '取り消すと2問へ戻らず、データはそのまま',
   );
   // 2問へ戻る：答えるまではデータはそのまま・読み直すと元の画面
   await page.getByTestId('restart-first-run-button').click();
   await page.getByTestId('confirm-ok').click();
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
-  check((await stored2(page)).clients.length === 20, '2問へ戻っても、答えるまではデータを作り直さない');
+  check((await stored2(page)).clients.length === 25, '2問へ戻っても、答えるまではデータを作り直さない');
   // 抜ける道：やり直しのときだけ従のボタン「閉じる」（主ボタンは「はじめる」の1つのまま）。今のデータのまま戻る
   check(
     (await page.getByTestId('first-run-cancel').innerText()).trim() === '閉じる' &&
@@ -522,7 +532,7 @@ async function firstRunRestart(b) {
   await page.getByTestId('first-run-cancel').click();
   await page.getByTestId('restart-first-run-button').waitFor({ timeout: 30000 });
   check(
-    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run').count()) === 0 && (await stored2(page)).clients.length === 25,
     '「閉じる」で、今のデータのまま設定の画面へ戻る',
   );
   await page.getByTestId('restart-first-run-button').click();
@@ -541,7 +551,7 @@ async function firstRunRestart(b) {
   await page.getByTestId('confirm-ok').click();
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
   await page.getByTestId('first-run-start-own').check();
-  await page.getByTestId('first-run-use-oneOff').check();
+  await page.getByTestId('first-run-use-sitter').check();
   // 作り直す前の控え（PRD D448）：書き出すまで「はじめる」は押せない
   check(
     (await visible(page.getByTestId('first-run-backup'))) && (await page.getByTestId('first-run-submit').isDisabled()),
@@ -557,7 +567,7 @@ async function firstRunRestart(b) {
     saved.suggestedFilename(),
   );
   check(
-    (await page.getByTestId('first-run-submit').isEnabled()) && (await stored2(page)).clients.length === 20,
+    (await page.getByTestId('first-run-submit').isEnabled()) && (await stored2(page)).clients.length === 25,
     '控えを書き出すと「はじめる」を押せる（データはまだそのまま）',
   );
   await page.getByTestId('first-run-submit').click();

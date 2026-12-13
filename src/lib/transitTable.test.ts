@@ -22,7 +22,7 @@ const entry = (orgId: string, feedId: string, over: Record<string, unknown> = {}
   organization_name: `${orgId} 市`,
   feed_id: feedId,
   feed_name: `${feedId} バス`,
-  feed_pref_id: 28,
+  feed_pref_id: 26,
   feed_license: 'CC BY 4.0',
   feed_license_url: 'https://creativecommons.org/licenses/by/4.0/deed.ja',
   feed_is_discontinued: false,
@@ -61,7 +61,7 @@ function fake(calls: string[], over: Record<string, () => ReturnType<TransitFetc
     calls.push(url);
     const special = over[url];
     if (special) return special();
-    if (url === transitFeedListUrl(28))
+    if (url === transitFeedListUrl(26))
       return res({
         code: 200,
         message: 'ok',
@@ -139,7 +139,7 @@ describe('fetchTransitTable', () => {
 
   it('一覧の形が違えば badResponse、つながらなければ network', async () => {
     const bad = fake([], {
-      [transitFeedListUrl(28)]: async () => ({
+      [transitFeedListUrl(26)]: async () => ({
         ok: true,
         json: async () => ({}),
         arrayBuffer: async () => new ArrayBuffer(0),

@@ -26,6 +26,11 @@ function nextYm(ym) {
 }
 const NEXT_YM = nextYm(YM);
 const monthNo = (ym) => Number(ym.slice(5, 7));
+/** 今日を含む今月の残りの日数 */
+const daysLeftInMonth = (date) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
+};
 
 /** 帯が数え終わる（data-ym が付く）まで待つ。帯は「詳しく ▾」の中（PRD D393）なので、閉じていれば開いて見えるまで待つ */
 async function bandReady(page, timeout = 30000) {
@@ -54,7 +59,7 @@ async function editData(page, fn, arg) {
   await page.locator('h1').waitFor();
 }
 /**
- * 今日より後の担当を外す（繰り返しの担当と保存した回の担当。担当なしの日ができて、次の一手が「担当を AI で組む」になる形を作る。
+ * 今日以降の担当を外す（繰り返しの担当と保存した回の担当。担当なしの日ができて、次の一手が「担当を AI で組む」になる形を作る。
  * 月末に近い日は初期データの繰り返しの担当（PRD D322。ADR-0064）で今月が埋まることがあるため）
  */
 async function dropLaterPlan(page) {
@@ -63,8 +68,10 @@ async function dropLaterPlan(page) {
     ({ key, today }) => {
       const d = JSON.parse(localStorage.getItem(key));
       for (const p of d.patterns) p.usualStaffId = null;
-      // 初期データで組んだ日（保存した回）も、今日より後は担当なしにする
-      d.visits = d.visits.map((v) => (v.date > today ? { ...v, staffId: null, pinned: false } : v));
+      // 初期データで組んだ日（保存した回）も、今日以降は担当なしにする（batchTargets は今日を含む）
+      d.visits = d.visits.map((v) => (v.date >= today ? { ...v, staffId: null, pinned: false } : v));
+      // 初期データは今日を「伝えた」日にしている。伝えた日は担当を AI で組む日（batchTargets）に入らないので、今日以降は伝えていない日に戻す
+      d.snapshots = Object.fromEntries(Object.entries(d.snapshots ?? {}).filter(([date]) => date < today));
       localStorage.setItem(key, JSON.stringify(d));
     },
     { key: STORAGE_KEY, today: TODAY },
@@ -221,8 +228,10 @@ async function nextMonth(page) {
 
 // ---- 担当を組むで組み始めると画面を移っても続く（PRD D256・D257。ADR-0042）：上の帯に進み具合と［止める］、戻ると進み具合、知らせから担当を組むへ ----
 async function keepRunning(page) {
+  // 月末（今月の残りが数日）は組み終わるのが速く、途中の進み具合を確かめられないので来月で組む
+  const RUN_YM = daysLeftInMonth(TODAY) < 7 ? NEXT_YM : YM;
   await clearPlans(page);
-  await open(page, `/arrange?ym=${YM}`, '[data-testid="arrange-start"]');
+  await open(page, `/arrange?ym=${RUN_YM}`, '[data-testid="arrange-start"]');
   await settle(page, 500);
   await page.getByTestId('arrange-start').click();
   await page.getByTestId('arrange-progress').waitFor({ timeout: 10000 });
@@ -242,7 +251,7 @@ async function keepRunning(page) {
   await bandText.waitFor({ timeout: 10000 });
   const t0 = await bandText.innerText();
   check(
-    new RegExp(`^${monthNo(YM)}月の担当を組んでいます \\d+/\\d+日$`).test(t0),
+    new RegExp(`^${monthNo(RUN_YM)}月の担当を組んでいます \\d+/\\d+日$`).test(t0),
     'ほかの画面へ移っても組み続け、上の帯に「◯月の担当を組んでいます N/M日」',
     t0,
   );
@@ -255,16 +264,20 @@ async function keepRunning(page) {
     .then(() => true)
     .catch(() => false);
   check(progressed, 'データの画面にいる間も組み続ける（上の帯の日数が進む）');
-  check((await assignedIn(page, YM)) === 0, '組んでいる間は訪問に書かない（提案にためる）');
+  check((await assignedIn(page, RUN_YM)) === 0, '組んでいる間は訪問に書かない（提案にためる）');
   // 帯の文から担当を組むへ戻ると、画面の中に進み具合
   await bandText.click();
   await page.waitForURL(/#\/arrange/);
   await page.getByTestId('arrange-progress').waitFor({ timeout: 10000 });
-  check(hashOf(page) === `#/arrange?ym=${YM}`, '帯の文で担当を組む（その月）へ戻ると進み具合が見える', hashOf(page));
+  check(
+    hashOf(page) === `#/arrange?ym=${RUN_YM}`,
+    '帯の文で担当を組む（その月）へ戻ると進み具合が見える',
+    hashOf(page),
+  );
   // 月の予定でも画面の中に進み具合（上の帯は出さない）
   await page.evaluate((ym) => {
     location.hash = `#/month?ym=${ym}`;
-  }, YM);
+  }, RUN_YM);
   await page.getByTestId('month-progress').waitFor({ timeout: 10000 });
   check((await page.getByTestId('batch-band').count()) === 0, '月の予定でも上の帯に出さない（画面の中に進み具合）');
   // ほかの画面（予定でない画面）の帯の［止める］で止め、知らせの［担当を組むを開く］で担当を組むへ
@@ -278,7 +291,11 @@ async function keepRunning(page) {
   check((await page.getByTestId('batch-band').count()) === 0, '止めたら上の帯は消える');
   await page.getByTestId('batch-done-open').click();
   await page.waitForURL(/#\/arrange/);
-  check(hashOf(page) === `#/arrange?ym=${YM}`, '知らせの［担当を組むを開く］で担当を組む（その月）へ', hashOf(page));
+  check(
+    hashOf(page) === `#/arrange?ym=${RUN_YM}`,
+    '知らせの［担当を組むを開く］で担当を組む（その月）へ',
+    hashOf(page),
+  );
   check((await page.getByTestId('arrange-progress').count()) === 0, '止めたあとは進み具合を出さない');
   const stoppedBand = await page
     .locator('[data-testid="proposal-band"][data-kind="range"]')
@@ -290,7 +307,7 @@ async function keepRunning(page) {
     '止めたあと：そこまでの日の提案の帯が出る（反映するまで変わらない）',
     await toast.innerText().catch(() => ''),
   );
-  check((await assignedIn(page, YM)) === 0, '止めても反映するまで訪問は変わらない');
+  check((await assignedIn(page, RUN_YM)) === 0, '止めても反映するまで訪問は変わらない');
   // 担当を組むの画面にいる間に終わったら、知らせに［担当を組むを開く］を出さない（行き先が今の画面。PRD D268）
   await page.getByTestId('arrange-mode-all').check();
   // 反映していない提案を捨ててよいかの確認は、独自のダイアログで「捨てて組み始める」（answerConfirms が答える）

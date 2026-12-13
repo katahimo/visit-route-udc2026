@@ -1,5 +1,5 @@
 /** 業種。呼び方の初期値に使う */
-export const INDUSTRIES = ['sitter', 'care', 'nursing', 'other'] as const;
+export const INDUSTRIES = ['sitter', 'housekeeping', 'care', 'nursing', 'other'] as const;
 export type Industry = (typeof INDUSTRIES)[number];
 
 /** 移動手段（PoC本体と同じ名前） */

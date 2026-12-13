@@ -2608,3 +2608,9 @@ html[data-drawer-toast="side"] body:has(.drawer-wrap) .toast {
     display: none !important;
   }
 }
+
+/* メニューの下の取扱説明書のリンク（ADR-0130。別のタブで開く） */
+.nav-manual {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
