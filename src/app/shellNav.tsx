@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bus,
   CalendarClock,
   CalendarDays,
@@ -25,6 +26,8 @@ import {
 } from 'lucide-react';
 import { Fragment, type MouseEvent, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
+import type { Industry } from '../contracts/codes';
+import { MANUAL_LINK_LABEL, manualHref } from '../lib/manual';
 import { isActiveNav, type MenuItem, NAV_OPEN_DEFAULT, type NavIcon, type NavSection } from '../lib/nav';
 import { navOpenMemory } from '../store';
 
@@ -168,5 +171,21 @@ export function NavGroups({
         </div>
       ))}
     </nav>
+  );
+}
+
+/** 業種の取扱説明書（Web 版。ADR-0128・ADR-0130）を別のタブで開くリンク。メニューの項目の下に置く */
+export function ManualLink({ industry }: { industry: Industry }) {
+  return (
+    <a
+      className="nav-link nav-manual"
+      href={manualHref(industry)}
+      target="_blank"
+      rel="noopener"
+      data-testid="nav-manual"
+    >
+      <BookOpen size={18} strokeWidth={2.1} aria-hidden="true" />
+      <span>{MANUAL_LINK_LABEL}</span>
+    </a>
   );
 }

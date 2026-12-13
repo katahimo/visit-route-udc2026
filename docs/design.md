@@ -183,7 +183,7 @@ flowchart LR
   - `vrdemo:data:v1`：`DemoData`（1つの JSON）。`vrdemo:data:broken`：読めなかった元の文字
   - `vrdemo:data:prev`・`vrdemo:data:prev:info`：1世代の控え（置き換える前の `DemoData`）と `{ at, reason }`（時刻 ms・操作の名前）
   - `vrdemo:data:release-prev`・`vrdemo:data:release-prev:info`：更新前の控え（まだ見ていない更新があって開いたときに読んだ元の文字のまま）と `{ at, release }`（時刻 ms・更新の id）。1世代の控えとは別で、互いに上書きしない（ADR-0127。`store/releaseBackup.ts`・`releaseRestore.ts`）
-  - DemoData の外（ブラウザごとの記録。版・書き出し・読み込み・初期状態に戻すの対象外。`src/contracts/` に足さない）：`vrdemo:features:start`（`all` なら最初の2問を出さない）・`vrdemo:booking:last`（最後の問2の答え `oneOff`／`regular`）・`vrdemo:backup:last`（`{ date: 'YYYY-MM-DD', kind: 'json' | 'excel' }`）・`vrdemo:backup:reminded`（'YYYY-MM-DD'）
+  - DemoData の外（ブラウザごとの記録。版・書き出し・読み込み・初期状態に戻すの対象外。`src/contracts/` に足さない）：`vrdemo:features:start`（`all` なら最初の2問を出さない）・`vrdemo:booking:last`（最後の問2の答えの業種 `sitter`／`housekeeping`／`care`／`nursing`。前の版の `oneOff`／`regular` は ベビーシッター／訪問介護 として読む。ADR-0130）・`vrdemo:backup:last`（`{ date: 'YYYY-MM-DD', kind: 'json' | 'excel' }`）・`vrdemo:backup:reminded`（'YYYY-MM-DD'）
 - 提供するAPI（`persist.ts`）：
   - `load()`・`loadWithStatus()`：保存データが無ければ、印 `all` なら `createInitialData(今日, {})`（すべて入）を書いて始め、無ければ最初の2問（`firstRun: true`。答えるまで書かず、読み直してもまた2問。仮のデータは空のデータ）。読めなければ元の文字を `vrdemo:data:broken` に退避して初期データで `broken: true`（退避が容量超過なら控えを捨ててもう1回。退避できたら初期データを書き、読み直すたびに作り直さない。できなければ元の文字を残して `brokenKept: false`）。前の版なら初期データで `outdated: true`（画面が「データの形が変わったので初期データで始めます」）
   - `brokenText()`：退避した元の文字（無ければ開いたときに覚えた文字、それも無ければ本体のキーの文字）
@@ -630,7 +630,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | スマホ・確認 | 下のタブ・要対応の帯・来月の確認の1行・`useConfirm` | 0024〜0026・0045・0073・0074・0080・0081 |
 | スマホの予定・キーボード | 日ごとのリストと下から出る欄、広い画面は矢印キー | 0055 |
 | 訪問の札の共通の部品 | 見た目・選ぶ・キー・落とし先を共通に。札は3段 | 0056・0057 |
-| 機能の入り切り | 機能ごとに `org.features`、ひな形は一度書き込む。最初の2問の問2でひな形 | 0028・0045・0073・0086・0091・0092 |
+| 機能の入り切り | 機能ごとに `org.features`、ひな形は一度書き込む。最初の2問の問2（業種）でひな形 | 0028・0045・0073・0086・0091・0092・0130 |
 | 決まった予定（expert 切） | 確定の段階を出さず、自動で伝えた記録（§4 冒頭） | 0073・0089 |
 | 初期データ・まとめて確定 | 過去の日を伝えた状態に。問題の無い日だけまとめて確定 | 0031 |
 | 読み込みの分け方 | 重い画面5つと地図を `React.lazy` で分ける | 0039 |

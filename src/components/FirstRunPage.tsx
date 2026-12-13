@@ -6,6 +6,7 @@ import {
   FIRST_RUN_BACKUP_BUTTON,
   FIRST_RUN_BACKUP_LEAD,
   FIRST_RUN_CANCEL,
+  FIRST_RUN_DEFAULT_USE,
   FIRST_RUN_ENTRY,
   FIRST_RUN_NOTE,
   FIRST_RUN_Q1,
@@ -91,7 +92,7 @@ function FirstRunPage() {
     keep,
     backedUp: backup !== null && 'name' in backup,
   });
-  const [kind, setKind] = useState<FirstRunUse>('basic');
+  const [kind, setKind] = useState<FirstRunUse>(FIRST_RUN_DEFAULT_USE);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const warnId = useId();

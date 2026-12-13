@@ -11,8 +11,13 @@ const srcDir = join(root, 'docs/manual');
 const webDir = join(srcDir, 'web');
 const outRoot = join(root, 'public/manual');
 
-/** Web 版にする説明書。slug は公開先のパス（/manual/<slug>/） */
-const MANUALS = [{ slug: 'nursing', file: '取扱説明書_訪問看護.md' }];
+/** Web 版にする説明書。slug は公開先のパス（/manual/<slug>/）。アプリのメニューのリンク（src/lib/manual.ts）と同じ slug */
+const MANUALS = [
+  { slug: 'sitter', file: '取扱説明書_ベビーシッター.md' },
+  { slug: 'housekeeping', file: '取扱説明書_家事代行.md' },
+  { slug: 'care', file: '取扱説明書_訪問介護.md' },
+  { slug: 'nursing', file: '取扱説明書_訪問看護.md' },
+];
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -97,24 +102,25 @@ function render(md) {
 }
 
 /**
- * 1章の最初の表（ご要望と方法）の行に id（need-N）を付け、行から飛んだ先の見出しの下に「表へ戻る」を置く。
+ * 1章の表（やりたいことと方法。場面ごとに分かれていてもすべて）の行に id（need-N）を付け、行から飛んだ先の見出しの下に「表へ戻る」を置く。
  * 同じ見出しを何行かが指すときは、最初の行へ戻す
  */
 function linkNeeds(html) {
   const chapter = /<h1 id="s1">[\s\S]*?(?=<h1 |$)/.exec(html);
-  const table = chapter && /<tbody>[\s\S]*?<\/tbody>/.exec(chapter[0]);
-  if (!table) throw new Error('1章にご要望の表がありません');
+  if (!chapter || !/<tbody>/.test(chapter[0])) throw new Error('1章に「やりたいこと」の表がありません');
+  // 1章の表（場面ごとに分かれていてもすべて）の行に通し番号の id を付け、行が指す節へ戻り先を覚える（同じ節は最初の行へ戻す）
   const backOf = new Map();
   let n = 0;
-  const rows = table[0].replace(/<tr>([\s\S]*?)<\/tr>/g, (_row, cells) => {
-    const rowId = `need-${++n}`;
-    for (const [, target] of cells.matchAll(/href="#(s[^"]+)"/g)) if (!backOf.has(target)) backOf.set(target, rowId);
-    return `<tr id="${rowId}">${cells}</tr>`;
-  });
-  const start = chapter.index + table.index;
-  const linked = html.slice(0, start) + rows + html.slice(start + table[0].length);
+  const rows = chapter[0].replace(/<tbody>[\s\S]*?<\/tbody>/g, (table) =>
+    table.replace(/<tr>([\s\S]*?)<\/tr>/g, (_row, cells) => {
+      const rowId = `need-${++n}`;
+      for (const [, target] of cells.matchAll(/href="#(s[^"]+)"/g)) if (!backOf.has(target)) backOf.set(target, rowId);
+      return `<tr id="${rowId}">${cells}</tr>`;
+    }),
+  );
+  const linked = html.slice(0, chapter.index) + rows + html.slice(chapter.index + chapter[0].length);
   return linked.replace(/(<h([12]) id="(s[^"]+)">[\s\S]*?<\/h\2>\n)/g, (head, _all, _d, id) =>
-    backOf.has(id) ? `${head}<p class="back"><a href="#${backOf.get(id)}">↩ ご要望の表に戻る</a></p>\n` : head,
+    backOf.has(id) ? `${head}<p class="back"><a href="#${backOf.get(id)}">↩ やりたいことの表に戻る</a></p>\n` : head,
   );
 }
 

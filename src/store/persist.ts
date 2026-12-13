@@ -3,20 +3,13 @@ import { z } from 'zod';
 import { DATA_VERSION, type DemoData, demoDataSchema, type ImportError, STORAGE_KEY } from '../contracts/data';
 import { type Features, featuresSchema } from '../contracts/features';
 import { jstDate } from '../domain/time';
-import { bookingOfUse, createFirstRunData, type FirstRunAnswer, firstRunSetup, firstRunUseOf } from '../lib/firstRun';
+import { createFirstRunData, type FirstRunAnswer, firstRunSetup } from '../lib/firstRun';
 import { LATEST_RELEASE, notesSince, type ReleaseNote } from '../lib/releaseNotes';
 import { createInitialData } from '../seed/plans';
 import { isQuota, KEEP_FAILED, KEEP_FULL, KEEP_NO_STORAGE } from './quota';
 import { dropReleasePrevious, keepBeforeRelease, type ReleaseBackup } from './releaseBackup';
 import { repair } from './repair';
-import {
-  lastBooking,
-  markArrangeAfterStart,
-  rememberBooking,
-  rememberRelease,
-  seenRelease,
-  startsWithAll,
-} from './start';
+import { lastUse, markArrangeAfterStart, rememberRelease, rememberUse, seenRelease, startsWithAll } from './start';
 import { appLocalStorage } from './storageSpace';
 
 /** 壊れた JSON の退避先 */
@@ -242,7 +235,7 @@ export function loadWithStatus(): {
       };
     }
     // 最初の2問に答えるまでは書かない（読み直すとまた2問）。それまでの仮のデータは空（画面は2問の画面だけを出す）
-    const d = createFirstRunData({ start: 'own', use: 'basic' }, todayDate);
+    const d = createFirstRunData({ start: 'own', use: 'care' }, todayDate);
     current = d;
     return {
       data: d,
@@ -541,12 +534,12 @@ export function readPrevious(): DemoData | ImportError | null {
 export function reset(features?: Features): DemoData {
   // 組む印は読み直しをまたぐ（例外の画面から戻して読み直しても組む。PRD D409）
   markArrangeAfterStart({ kind: 'reset' });
-  const booking = startsWithAll() ? null : lastBooking();
+  const use = startsWithAll() ? null : lastUse();
   // 印「all」か、最後の問2の答えの印が無いときは今までどおり（定期の初期データ。入り切りは今のまま、無ければすべて入）
-  if (booking === null) return commitNew(createInitialData(today(), features ?? current?.org.features ?? {}));
+  if (use === null) return commitNew(createInitialData(today(), features ?? current?.org.features ?? {}));
   // 印があれば「デモ×その答え」で作り直す（呼び名・ひな形が答えと合う）。入り切りは今のまま、無ければ答えのひな形
-  const f = features ?? current?.org.features ?? firstRunSetup(firstRunUseOf(booking)).features;
-  return commitNew(createFirstRunData({ start: 'demo', use: firstRunUseOf(booking) }, today(), f));
+  const f = features ?? current?.org.features ?? firstRunSetup(use).features;
+  return commitNew(createFirstRunData({ start: 'demo', use }, today(), f));
 }
 
 /** 待っている保存を捨て、新しいデータを書いて画面が使うデータにする */
@@ -564,7 +557,7 @@ function commitNew(d: DemoData): DemoData {
  * 呼び名・ひな形・データは答えで決まる（lib/firstRun）。機能の入り切りも答えのひな形で決め直す
  */
 export function startWithAnswer(answer: FirstRunAnswer): DemoData {
-  rememberBooking(bookingOfUse(answer.use));
+  rememberUse(answer.use);
   rememberRelease(LATEST_RELEASE);
   markArrangeAfterStart({ kind: 'answer', start: answer.start });
   return commitNew(createFirstRunData(answer, today()));

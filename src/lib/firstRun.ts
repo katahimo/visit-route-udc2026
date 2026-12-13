@@ -1,24 +1,25 @@
-// 最初の2問（PRD D379〜D381。ADR-0073・ADR-0092）の純粋な部分：画面の文、答え → 決まるもの（呼び名・ひな形・機能の入り切り・最初に開く画面）、
+// 最初の2問（PRD D379〜D381。ADR-0073・ADR-0092・ADR-0130）の純粋な部分：画面の文、答え → 決まるもの（呼び名・ひな形・機能の入り切り・最初に開く画面）、
 // 答え → 作るデータ。画面は components/FirstRunPage、保存は store（localStorage を触るのは store だけ）。
 // 初めて開いたとき（保存データが無い）と、データの画面の「最初の設定をやり直す」で同じ2問を出す。データは書き換えない（新しいデータを返す）
 
 import type { Industry } from '../contracts/codes';
 import type { DemoData } from '../contracts/data';
-import type { Terms } from '../contracts/documents';
+import type { Terms, VisitType } from '../contracts/documents';
 import type { Features } from '../contracts/features';
 import { DEFAULT_TERMS } from '../domain/terms';
 import { createBlankData, ONE_OFF_VISIT_TYPES, REGULAR_VISIT_TYPES } from '../seed/blank';
+import { asHousekeepingDemo, asNursingDemo, HOUSEKEEPING_VISIT_TYPES } from '../seed/industryDemo';
 import { createOneOffDemoData } from '../seed/oneOff';
 import { createInitialData } from '../seed/plans';
-import { applyTemplate, type TemplateId, templateDef } from './features';
+import { applyTemplate, type TemplateId } from './features';
 import { START_GUIDE_PATH } from './startGuide';
 
 /** 問1：デモで試す／自分のデータで始める */
 export type FirstRunStart = 'demo' | 'own';
-/** 予約のかたち（単発の予約が中心／定期の訪問が中心）。問2の答えから決まる。初期状態に戻すときの印（store/start）にも使う */
+/** 予約のかたち（単発の予約が中心／定期の訪問が中心）。問2の答えから決まる */
 export type FirstRunBooking = 'oneOff' | 'regular';
-/** 問2：使い方（ひな形のうち、すべての機能を除く4つ。PRD D379。ADR-0092） */
-export type FirstRunUse = Exclude<TemplateId, 'all'>;
+/** 問2：業種（ベビーシッター／家事代行／訪問介護／訪問看護。PRD D379。ADR-0130） */
+export type FirstRunUse = 'sitter' | 'housekeeping' | 'care' | 'nursing';
 /** 2問の答え */
 export type FirstRunAnswer = { start: FirstRunStart; use: FirstRunUse };
 
@@ -33,7 +34,7 @@ export const FIRST_RUN_CANCEL = '閉じる';
 export const FIRST_RUN_NOTE =
   'あとから「データ」の画面の「最初の設定をやり直す」で選び直せます。機能は「管理者設定」で変えられます。';
 export const FIRST_RUN_Q1 = '1. どちらで始めますか';
-export const FIRST_RUN_Q2 = '2. 使い方の近いものはどれですか';
+export const FIRST_RUN_Q2 = '2. どの事業ですか';
 
 export const FIRST_RUN_START_CHOICES: readonly FirstRunChoice<FirstRunStart>[] = [
   { value: 'demo', label: 'デモで試す', description: '架空のデータが入った状態で、操作を試します' },
@@ -44,31 +45,53 @@ export const FIRST_RUN_START_CHOICES: readonly FirstRunChoice<FirstRunStart>[] =
   },
 ];
 
-/** 問2の選択肢の並び（ひな形の並びと同じ。ADR-0092） */
-const FIRST_RUN_USES: readonly FirstRunUse[] = ['oneOff', 'basic', 'laborContract', 'monthlyField'];
+/** 問2の初期の選択（応募のデモの筋書き：公共交通で回る訪問介護。ADR-0130） */
+export const FIRST_RUN_DEFAULT_USE: FirstRunUse = 'care';
 
-/** 問2の選択肢：名前はひな形の名前、説明は近い業種の例と、選ぶと入る機能の要点（呼び名は決まる前なので使わない） */
-const USE_POINTS: Record<FirstRunUse, string> = {
-  oneOff: '日ごとの単発の予約に担当を組む',
-  basic: '毎週・毎月の決まった訪問に担当を組み、休み・欠勤・空き状況に対応',
-  laborContract: '定期の訪問に、勤務の見込み（拘束・稼働）・交通費・契約の段階と紹介元を足す',
-  monthlyField: '定期の訪問に、希望休のまとめ入力・月の予定の印刷・空き枠の案内文・担当を限るを足す',
+/** 業種1つの決まり：名前・説明・当てるひな形・呼び名（自分のデータで始めるとき）・予約のかたち */
+type UseDef = { label: string; description: string; template: Exclude<TemplateId, 'all'>; terms: Terms };
+
+/** 業種 → 決まり（並びは画面の並び。ひな形の中身は ADR-0091。呼び名はデモでは各デモのもの） */
+const USE_DEFS: Record<FirstRunUse, UseDef> = {
+  sitter: {
+    label: 'ベビーシッター',
+    description: '日ごとの単発の予約に担当を組む（ひな形：単発の予約）',
+    template: 'oneOff',
+    terms: DEFAULT_TERMS.sitter,
+  },
+  housekeeping: {
+    label: '家事代行',
+    description: '毎週・隔週の決まった訪問に担当を組む。休み・欠勤・空き状況に対応（ひな形：定期の訪問（基本））',
+    template: 'basic',
+    terms: DEFAULT_TERMS.housekeeping,
+  },
+  care: {
+    label: '訪問介護',
+    description:
+      '定期の訪問に担当を組み、勤務の見込み（拘束・稼働）・交通費・契約の段階と紹介元も扱う（ひな形：定期＋勤務・契約）',
+    template: 'laborContract',
+    terms: DEFAULT_TERMS.nursing,
+  },
+  nursing: {
+    label: '訪問看護',
+    description:
+      '定期の訪問に担当を組み、希望休のまとめ入力・月の予定の印刷・空き枠の案内文・担当を限るも使う（ひな形：定期＋月の予定・現場共有）',
+    template: 'monthlyField',
+    terms: DEFAULT_TERMS.nursing,
+  },
 };
 
-export const FIRST_RUN_USE_CHOICES: readonly FirstRunChoice<FirstRunUse>[] = FIRST_RUN_USES.map((value) => {
-  const t = templateDef(value);
-  return {
-    value,
-    label: t.label,
-    description: t.example ? `例：${t.example}。${USE_POINTS[value]}` : USE_POINTS[value],
-  };
-});
+/** 問2の選択肢の並び */
+export const FIRST_RUN_USES: readonly FirstRunUse[] = ['sitter', 'housekeeping', 'care', 'nursing'];
 
-/** 使い方 → 予約のかたち（単発の予約だけ単発。ほかは定期） */
-export const bookingOfUse = (use: FirstRunUse): FirstRunBooking => (use === 'oneOff' ? 'oneOff' : 'regular');
+export const FIRST_RUN_USE_CHOICES: readonly FirstRunChoice<FirstRunUse>[] = FIRST_RUN_USES.map((value) => ({
+  value,
+  label: USE_DEFS[value].label,
+  description: USE_DEFS[value].description,
+}));
 
-/** 予約のかたち → 使い方（初期状態に戻すときの既定。単発＝単発の予約、定期＝基本） */
-export const firstRunUseOf = (booking: FirstRunBooking): FirstRunUse => (booking === 'oneOff' ? 'oneOff' : 'basic');
+/** 業種 → 予約のかたち（ベビーシッターだけ単発。ほかは定期） */
+export const bookingOfUse = (use: FirstRunUse): FirstRunBooking => (use === 'sitter' ? 'oneOff' : 'regular');
 
 /** 答えから決まるもの */
 export type FirstRunSetup = {
@@ -83,43 +106,50 @@ export type FirstRunSetup = {
 
 /** 答え（の問2）から、呼び名・ひな形・最初の画面を決める */
 export function firstRunSetup(use: FirstRunUse): FirstRunSetup {
-  const booking = bookingOfUse(use);
-  switch (booking) {
-    case 'oneOff':
-      return {
-        terms: { ...DEFAULT_TERMS.sitter },
-        industry: 'sitter',
-        features: applyTemplate(use),
-        firstPath: '/week',
-      };
-    case 'regular':
-      return {
-        terms: { client: DEFAULT_TERMS.nursing.client, staff: DEFAULT_TERMS.nursing.staff },
-        industry: 'care',
-        features: applyTemplate(use),
-        firstPath: '/month',
-      };
+  const def = USE_DEFS[use];
+  return {
+    terms: { ...def.terms },
+    industry: use,
+    features: applyTemplate(def.template),
+    firstPath: bookingOfUse(use) === 'oneOff' ? '/week' : '/month',
+  };
+}
+
+/**
+ * 答えから作るデータ（today は基準日。Date.now は使わない。features を渡すとひな形の代わりにその入り切りで作る）：
+ * デモ＝ベビーシッターは架空の単発の予約（今日から2週間分）、訪問介護は今の初期データ、家事代行・訪問看護は初期データの名前と種類を替えたもの。
+ * 自分のデータ＝空のデータ（訪問の種類と呼び名だけ）
+ */
+export function createFirstRunData(answer: FirstRunAnswer, today: string, features?: Features): DemoData {
+  const s = firstRunSetup(answer.use);
+  const f = features ?? s.features;
+  if (answer.start === 'own') {
+    const types = OWN_VISIT_TYPES[answer.use];
+    return createBlankData(today, { industry: s.industry, terms: s.terms, features: f }, types);
+  }
+  switch (answer.use) {
+    case 'sitter':
+      return createOneOffDemoData(today, f);
+    case 'housekeeping':
+      return asHousekeepingDemo(createInitialData(today, f));
+    case 'care':
+      return createInitialData(today, f);
+    case 'nursing':
+      return asNursingDemo(createInitialData(today, f));
     default: {
-      const _: never = booking;
+      const _: never = answer.use;
       return _;
     }
   }
 }
 
-/**
- * 答えから作るデータ（today は基準日。Date.now は使わない。features を渡すとひな形の代わりにその入り切りで作る）：
- * デモ＝単発は架空の単発の予約（今日から2週間分）、定期は今の初期データ。自分のデータ＝空のデータ（訪問の種類と呼び名だけ）
- */
-export function createFirstRunData(answer: FirstRunAnswer, today: string, features?: Features): DemoData {
-  const s = firstRunSetup(answer.use);
-  const f = features ?? s.features;
-  const oneOff = bookingOfUse(answer.use) === 'oneOff';
-  if (answer.start === 'own') {
-    const types = oneOff ? ONE_OFF_VISIT_TYPES : REGULAR_VISIT_TYPES;
-    return createBlankData(today, { industry: s.industry, terms: s.terms, features: f }, types);
-  }
-  return oneOff ? createOneOffDemoData(today, f) : createInitialData(today, f);
-}
+/** 自分のデータで始めるときの訪問の種類（業種ごと） */
+const OWN_VISIT_TYPES: Record<FirstRunUse, readonly VisitType[]> = {
+  sitter: ONE_OFF_VISIT_TYPES,
+  housekeeping: HOUSEKEEPING_VISIT_TYPES,
+  care: REGULAR_VISIT_TYPES,
+  nursing: REGULAR_VISIT_TYPES,
+};
 
 /** 2問に答えたあとに最初に開く画面：デモ＝予定の画面（単発＝週、定期＝月）、自分のデータ＝登録の案内 */
 export function firstRunLanding(answer: FirstRunAnswer): string {

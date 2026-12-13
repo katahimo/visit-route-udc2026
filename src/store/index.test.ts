@@ -236,19 +236,30 @@ describe('初期状態に戻す（最後の問2の答え。PRD D216）', () => {
   });
 
   it('単発で始めたあとは、単発のデモデータ（呼び名・ひな形）で作り直す。入り切りは今のまま', () => {
-    startWithAnswer({ start: 'own', use: 'oneOff' });
-    expect(mem.get(LAST_BOOKING_KEY)).toBe('oneOff');
+    startWithAnswer({ start: 'own', use: 'sitter' });
+    expect(mem.get(LAST_BOOKING_KEY)).toBe('sitter');
     const d = reset();
     expect(d.org.terms?.client).toBe('お客様');
     expect(d.org.features).toEqual(currentData()?.org.features);
     expect((JSON.parse(mem.get(STORAGE_KEY) ?? '{}') as DemoData).org.terms?.client).toBe('お客様');
   });
 
+  it('家事代行・訪問看護で始めたあとは、その業種のデモで作り直す。前の版の印（単発／定期）も読む', () => {
+    startWithAnswer({ start: 'demo', use: 'housekeeping' });
+    expect(reset().org.industry).toBe('housekeeping');
+    startWithAnswer({ start: 'demo', use: 'nursing' });
+    expect(reset().org.industry).toBe('nursing');
+    mem.set(LAST_BOOKING_KEY, 'oneOff');
+    expect(reset().org.terms?.client).toBe('お客様');
+    mem.set(LAST_BOOKING_KEY, 'regular');
+    expect(reset().org.industry).toBe('care');
+  });
+
   it('定期で始めたあとは定期。印「all」のときは今までどおり', () => {
-    startWithAnswer({ start: 'demo', use: 'oneOff' });
-    startWithAnswer({ start: 'demo', use: 'basic' });
+    startWithAnswer({ start: 'demo', use: 'sitter' });
+    startWithAnswer({ start: 'demo', use: 'care' });
     expect(reset().org.terms?.client).toBe('利用者さん');
-    startWithAnswer({ start: 'demo', use: 'oneOff' });
+    startWithAnswer({ start: 'demo', use: 'sitter' });
     mem.set(FEATURES_START_KEY, FEATURES_START_ALL);
     expect(reset().org.terms?.client).toBe('利用者さん');
   });
@@ -279,9 +290,9 @@ describe('デモを作った直後に組む印（PRD D409）', () => {
 
   it('「デモで試す」は書き、「自分のデータで始める」・印「all」は書かない', () => {
     const ss = mockSession();
-    startWithAnswer({ start: 'demo', use: 'basic' });
+    startWithAnswer({ start: 'demo', use: 'care' });
     expect(ss.get(ARRANGE_PENDING_KEY)).toBe('1');
-    startWithAnswer({ start: 'own', use: 'basic' });
+    startWithAnswer({ start: 'own', use: 'care' });
     expect(ss.has(ARRANGE_PENDING_KEY)).toBe(false);
     mem.set(FEATURES_START_KEY, FEATURES_START_ALL);
     reset();
@@ -536,7 +547,7 @@ describe('デモの更新の知らせ（PRD D437。ADR-0102）', () => {
     keepAfterRelease();
     expect(mem.get(SEEN_RELEASE_KEY)).toBe(LATEST_RELEASE);
     mem.delete(SEEN_RELEASE_KEY);
-    startWithAnswer({ start: 'demo', use: 'basic' });
+    startWithAnswer({ start: 'demo', use: 'care' });
     expect(mem.get(SEEN_RELEASE_KEY)).toBe(LATEST_RELEASE);
     mem.delete(SEEN_RELEASE_KEY);
     mem.set(FEATURES_START_KEY, FEATURES_START_ALL);

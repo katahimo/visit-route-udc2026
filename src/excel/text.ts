@@ -23,6 +23,7 @@ import {
 /** 業種の表示名（Excel の「事業所」シートだけで使う） */
 export const INDUSTRY_LABELS: Record<Industry, string> = {
   sitter: 'ベビーシッター',
+  housekeeping: '家事代行',
   care: '介護',
   nursing: '訪問看護',
   other: 'その他',

@@ -419,7 +419,7 @@ figcaption {
   }
 }
 
-/* 1章のご要望の表と、飛んだ先からの戻り */
+/* 1章のやりたいことの表と、飛んだ先からの戻り */
 tr:target td {
   background: var(--primary-soft);
 }
