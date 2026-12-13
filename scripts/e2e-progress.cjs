@@ -54,7 +54,7 @@ async function editData(page, fn, arg) {
   await page.locator('h1').waitFor();
 }
 /**
- * 今日より後の担当を外す（繰り返しの担当と保存した回の担当。担当なしの日ができて、次の一手が「担当を AI で組む」になる形を作る。
+ * 今日以降の担当を外す（繰り返しの担当と保存した回の担当。担当なしの日ができて、次の一手が「担当を AI で組む」になる形を作る。
  * 月末に近い日は初期データの繰り返しの担当（PRD D322。ADR-0064）で今月が埋まることがあるため）
  */
 async function dropLaterPlan(page) {
@@ -63,8 +63,10 @@ async function dropLaterPlan(page) {
     ({ key, today }) => {
       const d = JSON.parse(localStorage.getItem(key));
       for (const p of d.patterns) p.usualStaffId = null;
-      // 初期データで組んだ日（保存した回）も、今日より後は担当なしにする
-      d.visits = d.visits.map((v) => (v.date > today ? { ...v, staffId: null, pinned: false } : v));
+      // 初期データで組んだ日（保存した回）も、今日以降は担当なしにする（batchTargets は今日を含む）
+      d.visits = d.visits.map((v) => (v.date >= today ? { ...v, staffId: null, pinned: false } : v));
+      // 初期データは今日を「伝えた」日にしている。伝えた日は担当を AI で組む日（batchTargets）に入らないので、今日以降は伝えていない日に戻す
+      d.snapshots = Object.fromEntries(Object.entries(d.snapshots ?? {}).filter(([date]) => date < today));
       localStorage.setItem(key, JSON.stringify(d));
     },
     { key: STORAGE_KEY, today: TODAY },
