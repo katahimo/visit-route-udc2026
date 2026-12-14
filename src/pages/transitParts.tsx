@@ -19,7 +19,7 @@ import {
 } from '../lib/transitDiagnosis';
 
 /** 段の色（文字の印 ◎△× を必ず添える。色だけで分けない） */
-const REACH_COLOR: Record<ReachLevel, string> = {
+export const REACH_COLOR: Record<ReachLevel, string> = {
   good: '#37734f',
   part: '#8a5a00',
   none: '#b8393a',

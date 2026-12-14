@@ -117,13 +117,21 @@ function transitLeg(
   maps: { road: RoadModel | null; transit: TransitModel },
   line: LineTravel,
 ): Leg {
-  const { transit } = maps;
-  if (transit.unreachable(a, b)) return fallbackLeg(a, b, p, maps.road, line);
-  const leg = estimateLeg(a, b, 'TRANSIT', line);
+  const minutes = busMinutes(a, b, maps.transit, line);
+  if (minutes === null) return fallbackLeg(a, b, p, maps.road, line);
+  return { minutes, meters: estimateLeg(a, b, 'TRANSIT', line).meters };
+}
+
+/**
+ * バスの区間の移動（分）。表で「バスで行けない」組は null。表に組があればその所要、表に残さなかった遠い組は直線距離からの見積もりと
+ * 残した一番遠い組の所要の大きいほう（移動の行列の公共交通の区間と同じ計り方）。車が要る訪問の札で、車（carMinutes）と比べるのに使う（ADR-0131）
+ */
+export function busMinutes(a: LatLng, b: LatLng, transit: TransitModel, line: LineTravel): number | null {
+  if (transit.unreachable(a, b)) return null;
   const seconds = transit.lookup(a, b);
-  if (seconds !== null) return { minutes: seconds / 60, meters: leg.meters };
+  if (seconds !== null) return seconds / 60;
   const far = transit.farthest(a);
-  return { minutes: Math.max(leg.seconds, far ?? 0) / 60, meters: leg.meters };
+  return Math.max(estimateLeg(a, b, 'TRANSIT', line).seconds, far ?? 0) / 60;
 }
 
 /** 表（取っていなければ null）と直線距離からの見積もりの係数 */

@@ -2,7 +2,7 @@
 // メニューの「移動の診断」から開く。京都市のデモデータは京都市営バスの表を持つ（ADR-0118）が、バスで行けない組が無いので、
 // デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉はバスで行けない）に入れ替える。
 // 数字の札4つ（バスで行き来できない組の割合・バスが車（駐車込み）より速い組・時刻表の所要 ÷ 直線距離の見積もり・バスではほぼ行けない訪問先）・
-// 地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
+// 車が要る訪問（PRD D499。今の担当表の区間の ◎△× の割合と地区ごとの内訳）・地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
 // ［要約をコピー］の文に〈利用者さん〉の名前が入らない。［CSV を書き出す］で地区ごとの CSV（名前を含まない）を保存する。
 // 表を消すと、管理者設定へのボタンだけの空の画面になる。390px で横にはみ出さない。
 // 駐車許可の申請の下ごしらえ（PRD D456）：表を消しても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
@@ -115,16 +115,25 @@ async function view(page) {
     tiles,
   );
   check(/\d+ \/ \d+/.test(tiles), '札：バスではほぼ行けない訪問先の数', tiles);
-  // 全員車との比べ（PRD D499）：今の担当と順のまま、移動時間の合計と差。デモは公共交通・自転車の人がいるので差がある
-  const move = await page.getByTestId('drive-compare-move').innerText();
+  // 車が要る訪問（PRD D499）：今の担当表の区間を ◎△× に分けた数と割合・地区ごとの内訳・注記。全員車の合計は出さない
+  const need = page.getByTestId('car-need');
+  const levels = [];
+  for (const l of ['bus', 'slow', 'none']) levels.push(await page.getByTestId(`car-need-${l}`).innerText());
   check(
-    /移動時間の合計/.test(move) && /[\d.]+時間/.test(move) && /[+−][\d.]+時間/.test(move),
-    '全員車との比べ：移動時間と差',
-    move,
+    levels.every((t) => /\d+%/.test(t) && /\d+ 区間/.test(t)) && /◎/.test(levels[0]) && /×/.test(levels[2]),
+    '車が要る訪問：◎△× の割合と区間の数',
+    levels.join(' / '),
   );
-  const fold = page.getByTestId('drive-compare-staff');
-  await fold.locator('summary').click();
-  check((await fold.locator('tbody tr').count()) > 0, '全員車との比べ：〈スタッフ〉ごとの内訳を開ける');
+  check(
+    (await need.locator('[data-testid="car-need-areas"] tbody tr').count()) > 0,
+    '車が要る訪問：地区ごとの内訳に行がある',
+  );
+  const needText = await need.innerText();
+  check(
+    /駐車許可を申請する・車で回る候補/.test(needText) && /比べの基準として使うだけ/.test(needText),
+    '車が要る訪問：説明と、車は比べの基準だけの注記',
+  );
+  check(!/全員車/.test(needText), '車が要る訪問：全員車の合計の見せ方をしない');
   check(
     (await page.getByTestId('transit-bands').count()) === 0,
     '時間帯ごとの所要の無い表では時間帯ごとのバスを出さない',
@@ -213,7 +222,7 @@ async function empty(page) {
   await dropTable(page);
   await page.getByTestId('transit-empty').waitFor({ timeout: 30000 });
   check((await page.getByTestId('transit-tiles').count()) === 0, '表が無ければ数字を出さない');
-  check((await page.getByTestId('drive-compare').count()) === 1, '表が無くても全員車との比べは出す');
+  check((await page.getByTestId('car-need').count()) === 0, '表が無ければ車が要る訪問の札も出さない');
   await page.getByTestId('transit-empty').getByRole('link', { name: '管理者設定を開く' }).click();
   await page.getByTestId('transit-settings').waitFor({ timeout: 30000 });
   check(/#\/settings/.test(page.url()), '空の画面から管理者設定の時刻表のカードへ', page.url());

@@ -79,7 +79,5 @@ export const emptyStat = (staffId: string): WorkStat => ({
   meters: 0,
   fareYen: 0,
   over: false,
-  late: 0,
-  blocked: 0,
   parts: [],
 });

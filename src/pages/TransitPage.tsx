@@ -10,7 +10,7 @@ import { saveBlob } from '../lib/download';
 import { transitBands } from '../lib/transitBands';
 import { areaReachCsv, diagnoseTransit, diagnosisSummary } from '../lib/transitDiagnosis';
 import { useDemoData } from '../store';
-import { DriveCompareCard } from './driveCompareCard';
+import { CarNeedCard } from './carNeedCard';
 import { ParkingPermitCard } from './parkingPermitCard';
 import { AreaTable, BandTable, PlaceTable, TransitMap, TransitSource, TransitTiles } from './transitParts';
 import './transit.css';
@@ -49,7 +49,6 @@ export default function TransitPage() {
             </Link>
           </div>
         </section>
-        <DriveCompareCard />
         <ParkingPermitCard />
       </div>
     );
@@ -71,7 +70,7 @@ export default function TransitPage() {
     <div className="stack" data-testid="transit-page">
       {header}
       <TransitTiles d={d} clientTerm={terms.client} />
-      <DriveCompareCard />
+      <CarNeedCard />
       <TransitMap places={d.places} staffTerm={terms.staff} />
       {bands && <BandTable b={bands} />}
       <AreaTable

@@ -4,7 +4,7 @@
 // 純粋関数（データは書き換えない）
 import type { DemoData } from '../contracts/data';
 import type { Problem } from '../contracts/problem';
-import { blockedLegs, type CompileInput, scheduleRoute } from '../matching';
+import { type CompileInput, scheduleRoute } from '../matching';
 import { own } from './common';
 import { mdText } from './dateText';
 import { dayProblemOf, dayRoutes } from './dayPlan';
@@ -38,10 +38,6 @@ export type WorkStat = {
   fareYen: number;
   /** 拘束が上限を超える */
   over: boolean;
-  /** 時間の約束・勤務の時間帯に間に合わない訪問の数（lenient の時刻の違反。手段を比べるのに使う） */
-  late: number;
-  /** バスで行けない（つながない）区間の数（自宅との行き帰りを含む。ADR-0116） */
-  blocked: number;
   /** 拘束の内訳（時間軸の上の訪問・移動・待ち。lib/staffBar の spanParts。PRD D77） */
   parts: RoutePart[];
 };
@@ -100,8 +96,6 @@ export function workStats(problem: Problem, routes: Record<string, readonly stri
       meters: t.meters,
       fareYen: fareOf(t.meters, opts.fareYenPerKm),
       over: isOverSpan(span, opts.spanLimitHours),
-      late: new Set(t.violations.map((x) => x.visitId)).size,
-      blocked: blockedLegs(problem, s, seq).length,
       parts: spanParts(t.stops),
     });
   });
