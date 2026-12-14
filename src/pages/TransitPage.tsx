@@ -9,6 +9,7 @@ import { CSV_BOM, CSV_MIME } from '../lib/csv';
 import { saveBlob } from '../lib/download';
 import { areaReachCsv, diagnoseTransit, diagnosisSummary } from '../lib/transitDiagnosis';
 import { useDemoData } from '../store';
+import { DriveCompareCard } from './driveCompareCard';
 import { ParkingPermitCard } from './parkingPermitCard';
 import { AreaTable, PlaceTable, TransitMap, TransitSource, TransitTiles } from './transitParts';
 import './transit.css';
@@ -46,6 +47,7 @@ export default function TransitPage() {
             </Link>
           </div>
         </section>
+        <DriveCompareCard />
         <ParkingPermitCard />
       </div>
     );
@@ -67,6 +69,7 @@ export default function TransitPage() {
     <div className="stack" data-testid="transit-page">
       {header}
       <TransitTiles d={d} clientTerm={terms.client} />
+      <DriveCompareCard />
       <TransitMap places={d.places} staffTerm={terms.staff} />
       <AreaTable
         areas={d.areas}

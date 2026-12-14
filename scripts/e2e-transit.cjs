@@ -115,6 +115,16 @@ async function view(page) {
     tiles,
   );
   check(/\d+ \/ \d+/.test(tiles), '札：バスではほぼ行けない訪問先の数', tiles);
+  // 全員車との比べ（PRD D499）：今の担当と順のまま、移動時間の合計と差。デモは公共交通・自転車の人がいるので差がある
+  const move = await page.getByTestId('drive-compare-move').innerText();
+  check(
+    /移動時間の合計/.test(move) && /[\d.]+時間/.test(move) && /[+−][\d.]+時間/.test(move),
+    '全員車との比べ：移動時間と差',
+    move,
+  );
+  const fold = page.getByTestId('drive-compare-staff');
+  await fold.locator('summary').click();
+  check((await fold.locator('tbody tr').count()) > 0, '全員車との比べ：〈スタッフ〉ごとの内訳を開ける');
   const legend = await page.locator('.transit-legend').innerText();
   check(/バスで行きやすい/.test(legend) && /バスではほぼ行けない/.test(legend), '凡例：段の名前を文字で出す', legend);
   const areaRows = await page.locator('[data-testid="transit-areas"] tbody tr').count();
@@ -176,6 +186,7 @@ async function empty(page) {
   await dropTable(page);
   await page.getByTestId('transit-empty').waitFor({ timeout: 30000 });
   check((await page.getByTestId('transit-tiles').count()) === 0, '表が無ければ数字を出さない');
+  check((await page.getByTestId('drive-compare').count()) === 1, '表が無くても全員車との比べは出す');
   await page.getByTestId('transit-empty').getByRole('link', { name: '管理者設定を開く' }).click();
   await page.getByTestId('transit-settings').waitFor({ timeout: 30000 });
   check(/#\/settings/.test(page.url()), '空の画面から管理者設定の時刻表のカードへ', page.url());
