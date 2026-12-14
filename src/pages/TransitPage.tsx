@@ -7,11 +7,12 @@ import { jstDate } from '../domain/time';
 import { copyText } from '../lib/clipboard';
 import { CSV_BOM, CSV_MIME } from '../lib/csv';
 import { saveBlob } from '../lib/download';
+import { transitBands } from '../lib/transitBands';
 import { areaReachCsv, diagnoseTransit, diagnosisSummary } from '../lib/transitDiagnosis';
 import { useDemoData } from '../store';
 import { DriveCompareCard } from './driveCompareCard';
 import { ParkingPermitCard } from './parkingPermitCard';
-import { AreaTable, PlaceTable, TransitMap, TransitSource, TransitTiles } from './transitParts';
+import { AreaTable, BandTable, PlaceTable, TransitMap, TransitSource, TransitTiles } from './transitParts';
 import './transit.css';
 
 /**
@@ -25,6 +26,7 @@ export default function TransitPage() {
   const terms = data.org.terms;
   const table = data.transit;
   const d = useMemo(() => diagnoseTransit(data), [data]);
+  const bands = useMemo(() => transitBands(data), [data]);
 
   const header = (
     <PageHeader
@@ -71,6 +73,7 @@ export default function TransitPage() {
       <TransitTiles d={d} clientTerm={terms.client} />
       <DriveCompareCard />
       <TransitMap places={d.places} staffTerm={terms.staff} />
+      {bands && <BandTable b={bands} />}
       <AreaTable
         areas={d.areas}
         actions={

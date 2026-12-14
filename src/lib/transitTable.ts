@@ -19,7 +19,14 @@ import {
   type TransitTable,
 } from '../contracts/documents';
 import { jstDate } from '../domain/time';
-import { buildTransitTable, feedNearPoints, type GtfsFeedData, readGtfsZip, representativeDate } from '../transit';
+import {
+  buildTransitTable,
+  feedNearPoints,
+  type GtfsFeedData,
+  readGtfsZip,
+  representativeDate,
+  TRANSIT_BANDS_DEFAULT,
+} from '../transit';
 
 const GTFS_API = 'https://api.gtfs-data.jp/v2';
 /** 京都府の都道府県番号（デモの舞台の京都市。ADR-0118） */
@@ -229,6 +236,8 @@ export async function fetchTransitTable(points: readonly LatLng[], opts: Transit
       ...(opts.from !== undefined ? { from: opts.from } : {}),
       ...(opts.to !== undefined ? { to: opts.to } : {}),
       ...(opts.detourFactor !== undefined ? { detourFactor: opts.detourFactor } : {}),
+      // 時間帯ごとの所要（朝・日中・夕。ADR-0132）：移動の診断で時間帯の差を見るだけ
+      bands: TRANSIT_BANDS_DEFAULT,
     });
     opts.onProgress?.({ phase: 'compute', done: 1, total: 1 });
     return { ok: true, table, skipped };

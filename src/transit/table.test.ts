@@ -281,6 +281,36 @@ describe('buildTransitTable・feedNearPoints', () => {
     expect(marked(3)).toEqual([2]);
   });
 
+  it('時間帯ごとの所要（ADR-0132）：行き先は本体の near と共通。便の無い時間帯はバスで行けない（秒は 0 と印）。渡さなければ作らない', () => {
+    const meta = { orgId: 'o', feedId: 'f', orgName: '市', feedName: 'バス', license: 'CC BY 4.0' };
+    // A → B は 9〜11時台だけ便がある（夕方は無い）
+    const feed = gtfsFeed(STOPS, ab([7, 8, 9, 10, 11]));
+    const plain = buildTransitTable([A, B], [{ data: feed, meta }], { date: WED, at: 1, from: '07:00', to: '11:00' });
+    expect(plain.bands).toBeUndefined();
+    const t = buildTransitTable([A, B], [{ data: feed, meta }], {
+      date: WED,
+      at: 1,
+      from: '07:00',
+      to: '11:00',
+      bands: [
+        { from: '07:00', to: '10:00' },
+        { from: '16:00', to: '19:00' },
+      ],
+    });
+    // 本体は渡さないときと同じ
+    expect({ ...t, bands: undefined }).toEqual({ ...plain, bands: undefined });
+    expect(t.near[0]).toEqual([1]);
+    const [morning, evening] = t.bands!;
+    expect(morning).toMatchObject({ from: '07:00', to: '10:00' });
+    expect(morning!.seconds[0]).toHaveLength(1);
+    expect(morning!.seconds[0]![0]).toBeGreaterThan(20 * 60);
+    expect(hasMark(decodeMarks(morning!.unreachable[0]!), 1)).toBe(false);
+    expect(evening!.seconds[0]).toEqual([0]);
+    expect(hasMark(decodeMarks(evening!.unreachable[0]!), 1)).toBe(true);
+    // B → A は便が無いので、どの時間帯も行けない
+    expect(hasMark(decodeMarks(morning!.unreachable[1]!), 0)).toBe(true);
+  });
+
   it('地点から 1km 以内に停留所のあるフィードだけ使う', () => {
     const f = gtfsFeed(STOPS, []);
     expect(feedNearPoints(f, [north(A, -900)])).toBe(true);

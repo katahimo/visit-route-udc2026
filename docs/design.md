@@ -381,6 +381,7 @@ flowchart LR
 - 結果の置き場所：画面が store の `update` で `DemoData.transit` に書く
 - 中身：`zip`（標準の `DecompressionStream('deflate-raw')` で開く）→ `csv`・`gtfs`（stops・trips・stop_times・calendar・calendar_dates・feed_info。乗り降りできるのは pickup_type・drop_off_type が 0・空の停車だけ）→ `calendar`（代表日：作った日から4週の平日で走る便のあるフィードが多い日）→ `network`（地点→停留所の徒歩 1000m・乗換の徒歩 300m まで）→ `profile`（Connection Scan の profile 版。目的地ごとに1回）→ `table`（`buildTransitTable`。09:00〜17:00 に10分おきに出たときの所要の平均。直接歩くほうが早ければ歩き。経路が無く歩いて20分を超える出発は「行けない」、半分を超えて行けない組は `unreachable`）・`marks`（バスで行けない組の bit 列の base64）・`grid`（地点の格子索引）
 - 提供するAPI：`buildTransitTable`・`feedNearPoints`・`pairSeconds`・`transitSeconds`・`nearestTransit`（`transit/index.ts`）
+- 時間帯ごとの所要（ADR-0132）：`buildTransitTable` に `bands`（既定 `TRANSIT_BANDS_DEFAULT`＝朝 07:00〜10:00・日中 10:00〜16:00・夕 16:00〜19:00）を渡すと `TransitTable.bands` も作る（行き先は本体の `near` と共通）。移動の診断（`lib/transitBands`）で見るだけで、移動の行列は本体の平均のまま
 - 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
 - 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
 - 配置：`src/transit/`。デモの初期データには京都市営バスの表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。前の豊岡市の表は地点が合わないので外した
@@ -617,7 +618,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | 担当を限る・希望休・印刷 | compile が可否で外す、欠勤のメモで見分ける、印刷専用の経路 | 0014 |
 | 退職・拘束・段階 | 最終勤務日＋一括振り直し、上限は注意だけ、段階が正 | 0015 |
 | 車の移動時間 | 押したときに OSRM の道路の所要の表を取り、地点ごとに近い50件を残す | 0101 |
-| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（日中の平均1つ） | 0115 |
+| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（担当表の計算は日中の平均1つ。朝・日中・夕の時間帯ごとは移動の診断で見るだけ） | 0115・0132 |
 | バスで行けない組 | 表に bit 列で印し、〈スタッフ〉ごとの代わりの手段で計る。移動の行列は手段の組ごと | 0116 |
 | 全員車との比べ | 今の担当と順のまま手段だけ車にし、稼働の見込みと同じ計り方で月の合計を並べる（組み直さない） | 0131 |
 | 位置の無い人・遠方 | 位置が無くても組む（移動は30分とみる）。遠方は手で決めた片道の分数 | 0093・0096 |
@@ -643,7 +644,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 ## 8. 未決事項
 | 項目 | いつ・何をもとに決めるか |
 |---|---|
-| 公共交通の時間帯ごとの表（朝・日中・夕）・最終便の判定（ADR-0115） | 事業所で日中の平均では合わない組が出たら |
+| 時間帯ごとの所要を担当表の計算に入れるか・最終便の判定（ADR-0115・0132） | 事業所で日中の平均では合わない組が出たら（時間帯ごとの所要は移動の診断で見られる） |
 | 幹線（全但バス・神姫バス・JR）の取り込み（ADR-0115） | GTFSデータリポジトリに幹線の GTFS が公開されたら |
 | 「バスで行けない」の閾値（20分・出発の半分）を事業所ごとに変えるか（ADR-0116） | 事業所から求められたら |
 | 時間の約束を緩める条件を足すか | 「少し遅れてもよい」訪問の話が出たら |

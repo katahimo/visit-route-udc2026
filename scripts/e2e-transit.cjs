@@ -125,6 +125,10 @@ async function view(page) {
   const fold = page.getByTestId('drive-compare-staff');
   await fold.locator('summary').click();
   check((await fold.locator('tbody tr').count()) > 0, '全員車との比べ：〈スタッフ〉ごとの内訳を開ける');
+  check(
+    (await page.getByTestId('transit-bands').count()) === 0,
+    '時間帯ごとの所要の無い表では時間帯ごとのバスを出さない',
+  );
   const legend = await page.locator('.transit-legend').innerText();
   check(/バスで行きやすい/.test(legend) && /バスではほぼ行けない/.test(legend), '凡例：段の名前を文字で出す', legend);
   const areaRows = await page.locator('[data-testid="transit-areas"] tbody tr').count();
@@ -152,6 +156,29 @@ async function view(page) {
     notice,
   );
   await page.screenshot({ path: path.join(OUT_DIR, 'transit-1280.png'), fullPage: true });
+}
+
+// ---- 時間帯ごとのバス（PRD D500）：デモの表（京都市営バス）は朝・日中・夕の所要を持つ ----
+async function bands(page) {
+  await open(page, '/transit');
+  const card = page.getByTestId('transit-bands');
+  await card.waitFor({ timeout: 30000 });
+  const main = await card.getByTestId('transit-band-main').innerText();
+  check(
+    /担当表の計算/.test(main) && /09:00〜17:00/.test(main) && /\d+%/.test(main),
+    '時間帯ごと：担当表の計算の行',
+    main,
+  );
+  const rows = await card.getByTestId('transit-band').allInnerTexts();
+  check(
+    rows.length === 3 &&
+      /朝/.test(rows[0]) &&
+      /日中/.test(rows[1]) &&
+      /夕/.test(rows[2]) &&
+      rows.every((r) => /約[\d.]+倍/.test(r)),
+    '時間帯ごと：朝・日中・夕の行と比',
+    rows,
+  );
 }
 
 // ---- 要約のコピー・CSV：名前を含めない ----
@@ -257,7 +284,7 @@ async function narrow(page) {
 
 const steps = pagePerStep({
   open: (browser) => openContext(browser, { viewport: { width: 1280, height: 900 } }),
-  steps: [view, share, empty, permit, narrow],
+  steps: [view, bands, share, empty, permit, narrow],
   label: (name) => `${name}：途中で止まった`,
 });
 

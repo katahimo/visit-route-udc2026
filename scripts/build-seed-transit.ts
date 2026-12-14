@@ -5,7 +5,7 @@
 //   1. 開発者サイトのアクセストークンを環境変数で渡して取る：ODPT_TOKEN=... npx vite-node scripts/build-seed-transit.ts
 //   2. データカタログサイトから落とした zip を渡す：npx vite-node scripts/build-seed-transit.ts .odpt/Kyoto_City_Bus_GTFS.zip
 // トークンはリポジトリ・ログに出さない。取った zip は .odpt/ に置き、コミットしない（.gitignore）。
-// 同梱するのは地点どうしの所要の平均だけで、時刻表は復元できない（基本ライセンス第8条4(1)）。
+// 同梱するのは地点どうしの所要の平均（日中と、朝・日中・夕の時間帯ごと）だけで、時刻表は復元できない（基本ライセンス第8条4(1)）。
 // 京都市営バスの版が変わったら（データカタログサイトの有効期間）、RESOURCE_DATE を直して作り直す（第4条2(4)）。
 // 計算は端末の中だけ（地点は外に送らない）。プロキシの内側では NODE_USE_ENV_PROXY=1
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,13 @@ import { jstDate } from '../src/domain/time';
 import { roadPointsOf } from '../src/lib/roadTable';
 import { transitUnreachableCount } from '../src/lib/transitView';
 import { createDemoData } from '../src/seed';
-import { buildTransitTable, feedNearPoints, readGtfsZip, representativeDate } from '../src/transit';
+import {
+  buildTransitTable,
+  feedNearPoints,
+  readGtfsZip,
+  representativeDate,
+  TRANSIT_BANDS_DEFAULT,
+} from '../src/transit';
 
 const OUT = 'src/seed/transitKyoto.json';
 /** データカタログサイトの資源の日付（京都市営バス-20261201。有効期間 2026-12-01〜2027-03-31） */
@@ -58,6 +64,8 @@ async function main() {
       date,
       at: now,
       detourFactor: data.org.lineTravel.detourFactor,
+      // 時間帯ごとの所要（朝・日中・夕。ADR-0132）：移動の診断で時間帯の差を見るだけ（担当表の計算は本体の平均）
+      bands: TRANSIT_BANDS_DEFAULT,
     }),
   );
   writeFileSync(OUT, `${JSON.stringify(table)}\n`);
