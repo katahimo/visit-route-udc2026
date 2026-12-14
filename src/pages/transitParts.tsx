@@ -1,5 +1,5 @@
-// 移動の診断（PRD D453。ADR-0117）の部品：数字の札・地図・地区ごとの表・地点ごとの表・出典
-import { MapPinned, Table2, Users } from 'lucide-react';
+// 移動の診断（PRD D453。ADR-0117）の部品：数字の札・地図・時間帯ごとの表（PRD D500。ADR-0132）・地区ごとの表・地点ごとの表・出典
+import { Clock, MapPinned, Table2, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { RouteMap } from '../components/RouteMap';
 import { TransitAttribution, TransitFeedList } from '../components/TransitAttribution';
@@ -7,6 +7,7 @@ import { SectionTitle } from '../components/ui';
 import type { TransitTable } from '../contracts/documents';
 import { TRAVEL_MODE_LABELS } from '../lib/common';
 import type { MapPoint } from '../lib/routeView';
+import { BAND_GAP_MIN, type TransitBands } from '../lib/transitBands';
 import {
   type AreaReach,
   percentText,
@@ -18,7 +19,7 @@ import {
 } from '../lib/transitDiagnosis';
 
 /** 段の色（文字の印 ◎△× を必ず添える。色だけで分けない） */
-const REACH_COLOR: Record<ReachLevel, string> = {
+export const REACH_COLOR: Record<ReachLevel, string> = {
   good: '#37734f',
   part: '#8a5a00',
   none: '#b8393a',
@@ -94,6 +95,87 @@ export function TransitMap({ places, staffTerm }: { places: readonly ReachPlace[
           {staffTerm}の自宅（色は同じ段）
         </li>
       </ul>
+    </section>
+  );
+}
+
+/** 時間帯ごとの表（PRD D500。ADR-0132）：行き来できない組の割合と、時刻表 ÷ 直線の中央値。下に時間帯の差が大きい地点 */
+export function BandTable({ b }: { b: TransitBands }) {
+  const bands = b.rows.filter((r) => !r.main);
+  return (
+    <section className="card stack" data-testid="transit-bands">
+      <SectionTitle icon={Clock} aside={<span className="sub">担当表の計算は平均のまま</span>}>
+        時間帯ごとのバス
+      </SectionTitle>
+      <div className="table-scroll">
+        <table className="transit-table">
+          <thead>
+            <tr>
+              <th scope="col">時間帯</th>
+              <th scope="col">出発</th>
+              <th scope="col" className="num">
+                バスで行き来できない組
+              </th>
+              <th scope="col" className="num">
+                時刻表の所要 ÷ 直線距離の見積もり
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((r) => (
+              <tr key={`${r.from}-${r.to}-${r.main}`} data-testid={r.main ? 'transit-band-main' : 'transit-band'}>
+                <th scope="row">{r.label}</th>
+                <td>
+                  {r.from}〜{r.to}
+                </td>
+                <td className="num">
+                  {percentText(r.pairs > 0 ? r.blockedPairs / r.pairs : null)}（{r.blockedPairs} / {r.pairs} 組）
+                </td>
+                <td className="num">{r.ratioMedian === null ? '—' : `約${r.ratioMedian}倍`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {b.gaps.length === 0 ? (
+        <p className="sub" data-testid="transit-band-gaps-none">
+          時間帯で、行き来できる地点の割合が {Math.round(BAND_GAP_MIN * 100)} ポイント以上違う地点はありません。
+        </p>
+      ) : (
+        <div className="table-scroll" data-testid="transit-band-gaps">
+          <table className="transit-table">
+            <thead>
+              <tr>
+                <th scope="col">時間帯で差の大きい地点</th>
+                <th scope="col">地区</th>
+                {bands.map((r) => (
+                  <th key={r.from} scope="col" className="num">
+                    {r.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {b.gaps.map((g) => (
+                <tr key={`${g.kind}-${g.id}`}>
+                  <td>
+                    <Link to={g.kind === 'client' ? `/clients/${g.id}` : `/staff/${g.id}`}>{g.name}</Link>
+                  </td>
+                  <td>{g.area}</td>
+                  {g.rates.map((r, k) => (
+                    <td key={bands[k]?.from ?? k} className="num">
+                      {percentText(r)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="sub">
+        どの時間帯も10分おきに出たときの所要の平均です。担当表の移動時間は「担当表の計算」の時間帯の平均で計ります。
+      </p>
     </section>
   );
 }

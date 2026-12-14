@@ -2,5 +2,12 @@
 export { representativeDate, servicesOn } from './calendar';
 export { GtfsError, type GtfsFeedData, parseGtfs, readGtfsZip } from './gtfs';
 export { TRANSIT_ACCESS_MAX_M, TRANSIT_TRANSFER_MAX_M } from './network';
-export { buildTransitTable, feedNearPoints, TRANSIT_STEP_MIN, type TransitWindow, transitSeconds } from './table';
+export {
+  buildTransitTable,
+  feedNearPoints,
+  TRANSIT_BANDS_DEFAULT,
+  TRANSIT_STEP_MIN,
+  type TransitWindow,
+  transitSeconds,
+} from './table';
 export { readZip, ZipError } from './zip';

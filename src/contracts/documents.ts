@@ -182,6 +182,19 @@ export const transitFeedSchema = z.object({
 });
 export type TransitFeed = z.infer<typeof transitFeedSchema>;
 
+export const TRANSIT_BANDS_MAX = 6;
+/**
+ * 表の時間帯ごとの所要 bands（ADR-0132。無い古い表は差を出さない。移動の診断で見るだけで、移動の行列は本体の平均のまま）。
+ * from〜to の10分おきの出発の平均。行き先は本体の near と共通で seconds[i][k] は points[i] → points[near[i][k]]（行けない組は 0）
+ */
+export const transitBandSchema = z.object({
+  from: hhmmSchema,
+  to: hhmmSchema,
+  seconds: z.array(z.array(z.number().min(0)).max(TRANSIT_NEAR_K)).max(TRANSIT_POINTS_MAX),
+  unreachable: z.array(z.string().max(84)).max(TRANSIT_POINTS_MAX),
+});
+export type TransitBand = z.infer<typeof transitBandSchema>;
+
 /**
  * 公共交通の所要の表：GTFS（GTFSデータリポジトリの時刻表）から押したときに作った、地点どうしの所要（秒）。
  * 代表日 date の from〜to の10分おきの出発ごとに「着く時刻 − 出発時刻」（待ち・歩きを含む）を出し、その平均を所要とする
@@ -210,6 +223,7 @@ export const transitTableSchema = z.object({
    * 行けない組が大半の地方でも少ない都市でも大きさが地点の数で決まる（500 地点で1行 84 文字）ため。無い古い表は今までどおり
    */
   unreachable: z.array(z.string().max(84)).max(TRANSIT_POINTS_MAX).optional(),
+  bands: z.array(transitBandSchema).max(TRANSIT_BANDS_MAX).optional(),
 });
 export type TransitTable = z.infer<typeof transitTableSchema>;
 

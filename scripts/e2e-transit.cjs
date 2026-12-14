@@ -2,7 +2,7 @@
 // メニューの「移動の診断」から開く。京都市のデモデータは京都市営バスの表を持つ（ADR-0118）が、バスで行けない組が無いので、
 // デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉はバスで行けない）に入れ替える。
 // 数字の札4つ（バスで行き来できない組の割合・バスが車（駐車込み）より速い組・時刻表の所要 ÷ 直線距離の見積もり・バスではほぼ行けない訪問先）・
-// 地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
+// 車が要る訪問（PRD D499。今の担当表の区間の ◎△× の割合と地区ごとの内訳）・地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
 // ［要約をコピー］の文に〈利用者さん〉の名前が入らない。［CSV を書き出す］で地区ごとの CSV（名前を含まない）を保存する。
 // 表を消すと、管理者設定へのボタンだけの空の画面になる。390px で横にはみ出さない。
 // 駐車許可の申請の下ごしらえ（PRD D456）：表を消しても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
@@ -115,6 +115,29 @@ async function view(page) {
     tiles,
   );
   check(/\d+ \/ \d+/.test(tiles), '札：バスではほぼ行けない訪問先の数', tiles);
+  // 車が要る訪問（PRD D499）：今の担当表の区間を ◎△× に分けた数と割合・地区ごとの内訳・注記。全員車の合計は出さない
+  const need = page.getByTestId('car-need');
+  const levels = [];
+  for (const l of ['bus', 'slow', 'none']) levels.push(await page.getByTestId(`car-need-${l}`).innerText());
+  check(
+    levels.every((t) => /\d+%/.test(t) && /\d+ 区間/.test(t)) && /◎/.test(levels[0]) && /×/.test(levels[2]),
+    '車が要る訪問：◎△× の割合と区間の数',
+    levels.join(' / '),
+  );
+  check(
+    (await need.locator('[data-testid="car-need-areas"] tbody tr').count()) > 0,
+    '車が要る訪問：地区ごとの内訳に行がある',
+  );
+  const needText = await need.innerText();
+  check(
+    /駐車許可を申請する・車で回る候補/.test(needText) && /比べの基準として使うだけ/.test(needText),
+    '車が要る訪問：説明と、車は比べの基準だけの注記',
+  );
+  check(!/全員車/.test(needText), '車が要る訪問：全員車の合計の見せ方をしない');
+  check(
+    (await page.getByTestId('transit-bands').count()) === 0,
+    '時間帯ごとの所要の無い表では時間帯ごとのバスを出さない',
+  );
   const legend = await page.locator('.transit-legend').innerText();
   check(/バスで行きやすい/.test(legend) && /バスではほぼ行けない/.test(legend), '凡例：段の名前を文字で出す', legend);
   const areaRows = await page.locator('[data-testid="transit-areas"] tbody tr').count();
@@ -142,6 +165,29 @@ async function view(page) {
     notice,
   );
   await page.screenshot({ path: path.join(OUT_DIR, 'transit-1280.png'), fullPage: true });
+}
+
+// ---- 時間帯ごとのバス（PRD D500）：デモの表（京都市営バス）は朝・日中・夕の所要を持つ ----
+async function bands(page) {
+  await open(page, '/transit');
+  const card = page.getByTestId('transit-bands');
+  await card.waitFor({ timeout: 30000 });
+  const main = await card.getByTestId('transit-band-main').innerText();
+  check(
+    /担当表の計算/.test(main) && /09:00〜17:00/.test(main) && /\d+%/.test(main),
+    '時間帯ごと：担当表の計算の行',
+    main,
+  );
+  const rows = await card.getByTestId('transit-band').allInnerTexts();
+  check(
+    rows.length === 3 &&
+      /朝/.test(rows[0]) &&
+      /日中/.test(rows[1]) &&
+      /夕/.test(rows[2]) &&
+      rows.every((r) => /約[\d.]+倍/.test(r)),
+    '時間帯ごと：朝・日中・夕の行と比',
+    rows,
+  );
 }
 
 // ---- 要約のコピー・CSV：名前を含めない ----
@@ -176,6 +222,7 @@ async function empty(page) {
   await dropTable(page);
   await page.getByTestId('transit-empty').waitFor({ timeout: 30000 });
   check((await page.getByTestId('transit-tiles').count()) === 0, '表が無ければ数字を出さない');
+  check((await page.getByTestId('car-need').count()) === 0, '表が無ければ車が要る訪問の札も出さない');
   await page.getByTestId('transit-empty').getByRole('link', { name: '管理者設定を開く' }).click();
   await page.getByTestId('transit-settings').waitFor({ timeout: 30000 });
   check(/#\/settings/.test(page.url()), '空の画面から管理者設定の時刻表のカードへ', page.url());
@@ -246,7 +293,7 @@ async function narrow(page) {
 
 const steps = pagePerStep({
   open: (browser) => openContext(browser, { viewport: { width: 1280, height: 900 } }),
-  steps: [view, share, empty, permit, narrow],
+  steps: [view, bands, share, empty, permit, narrow],
   label: (name) => `${name}：途中で止まった`,
 });
 

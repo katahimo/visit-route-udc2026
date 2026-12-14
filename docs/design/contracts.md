@@ -38,7 +38,7 @@ DemoData = { version: 2, baseDate /* seed の基準日 */, seed /* 乱数の種 
   snapshots /* date → DaySnapshot＝伝えた内容（確定） */, reassigns /* date → ReassignInfo（反映した振り直しの日だけ） */,
   presets /* 1〜6 */, scorePresetId?,
   roads? /* 道路の所要の表 { at, points: LatLng[]（500まで）, near: number[][]（地点ごとに近い順 50 件の行き先）, seconds, meters: number[][] }。ADR-0101 */,
-  transit? /* 公共交通の所要の表 { at, date, from, to, feeds, points, near, seconds, unreachable?: string[]（バスで行けない行き先の bit の列の base64。無い古い表は印なし。ADR-0116） }。feeds の各件に任意の source（'gtfsData'｜'odpt'。無ければ gtfsData。ADR-0118）。ADR-0115 */ }
+  transit? /* 公共交通の所要の表 { at, date, from, to, feeds, points, near, seconds, unreachable?: string[]（バスで行けない行き先の bit の列の base64。無い古い表は印なし。ADR-0116）, bands?: { from, to, seconds, unreachable }[]（時間帯ごとの所要。near は本体と共通・行けない組は 0 と印。移動の診断だけで使い、移動の行列は本体のまま。無い古い表は時間帯の差を出さない。6つまで。ADR-0132） }。feeds の各件に任意の source（'gtfsData'｜'odpt'。無ければ gtfsData。ADR-0118）。ADR-0115 */ }
 DaySnapshot = { date, at /* 確定した時刻 ms */, visits: ToldVisit[] /* ≤500。取り消し・休みは入れない */ }
 ToldVisit = { id, clientId, staffId /* null＝担当なし */, start /* HH:mm。null 可 */ }
 ReassignInfo = { method: 'insert' | 'anneal', stayWeight? /* 案B 0〜5 */, insertRoutes? /* 案A の結果 */,

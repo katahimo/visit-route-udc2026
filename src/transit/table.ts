@@ -6,6 +6,7 @@ import {
   TRANSIT_NEAR_K,
   TRANSIT_TO_DEFAULT,
   TRANSIT_WALK_MAX_MIN,
+  type TransitBand,
   type TransitFeed,
   type TransitTable,
 } from '../contracts/documents';
@@ -16,6 +17,13 @@ import type { GtfsFeedData } from './gtfs';
 import { encodeMarks } from './marks';
 import { buildNetwork, TRANSIT_ACCESS_MAX_M, type TransitNetwork, walkSeconds } from './network';
 import { profilesTo } from './profile';
+
+/** 時間帯ごとの所要を作る時間帯の既定（朝・日中・夕。ADR-0132）。担当表の計算には使わず、移動の診断で時間帯の差を見るだけ */
+export const TRANSIT_BANDS_DEFAULT: readonly { from: string; to: string }[] = [
+  { from: '07:00', to: '10:00' },
+  { from: '10:00', to: '16:00' },
+  { from: '16:00', to: '19:00' },
+];
 
 /** 代表の時間帯の出発の間（分） */
 export const TRANSIT_STEP_MIN = 10;
@@ -140,13 +148,36 @@ export function feedNearPoints(feed: Pick<GtfsFeedData, 'stops'>, points: readon
 }
 
 /**
+ * 時間帯ごとの所要の1つ（ADR-0132）：その時間帯の全組の所要 all から、表の本体の near と同じ行き先の秒（バスで行けない組は 0）と、
+ * バスで行けない行き先の印を作る
+ */
+export function bandOf(
+  band: { from: string; to: string },
+  near: readonly number[][],
+  all: readonly number[][],
+): TransitBand {
+  return {
+    from: band.from,
+    to: band.to,
+    seconds: near.map((ks, i) => ks.map((j) => (Number.isFinite(all[i]![j]!) ? Math.round(all[i]![j]!) : 0))),
+    unreachable: all.map((row, i) =>
+      encodeMarks(
+        row.map((_, j) => j).filter((j) => j !== i && row[j] === Number.POSITIVE_INFINITY),
+        row.length,
+      ),
+    ),
+  };
+}
+
+/**
  * 公共交通の所要の表を作る：transitSeconds の全組から、地点ごとに近い順に TRANSIT_NEAR_K 件を残し、バスで行けない組に印を付ける。
- * feeds は使ったフィード（data）とその出典（meta）。at は作った時刻（ms）
+ * feeds は使ったフィード（data）とその出典（meta）。at は作った時刻（ms）。bands を渡すと、時間帯ごとの所要（ADR-0132）も作る
+ * （行き先は本体の near と共通）
  */
 export function buildTransitTable(
   points: readonly LatLng[],
   feeds: readonly { data: GtfsFeedData; meta: TransitFeed }[],
-  w: TransitWindow & { at: number },
+  w: TransitWindow & { at: number; bands?: readonly { from: string; to: string }[] },
 ): TransitTable {
   const from = w.from ?? TRANSIT_FROM_DEFAULT;
   const to = w.to ?? TRANSIT_TO_DEFAULT;
@@ -173,5 +204,9 @@ export function buildTransitTable(
     table.seconds.push(kept.seconds);
     unreachable.push(kept.unreachable);
   });
+  if (w.bands && w.bands.length > 0) {
+    const data = feeds.map((f) => f.data);
+    table.bands = w.bands.map((b) => bandOf(b, table.near, transitSeconds(points, data, { ...w, ...b })));
+  }
   return table;
 }

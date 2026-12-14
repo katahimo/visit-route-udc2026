@@ -85,7 +85,7 @@ export type TransitDiagnosis = {
 };
 
 /** 比を計る組の最短の直線距離（m）。近すぎる組は歩きと変わらず、比が大きく揺れる */
-const RATIO_MIN_METERS = 1000;
+export const RATIO_MIN_METERS = 1000;
 
 /** 行き来できる地点の割合から段を決める */
 export function reachLevelOf(reach: number, total: number): ReachLevel {
@@ -118,8 +118,8 @@ export function areaName(address: string): string {
 }
 
 /** 診断する地点：終了でない、位置のある〈利用者さん〉の場所（移動時間を手で決めた人は除く）と、利用中の〈スタッフ〉の自宅 */
-type PlaceBase = Omit<ReachPlace, 'reach' | 'total' | 'level' | 'busMin' | 'busWins'>;
-function placesOf(data: Pick<DemoData, 'staff' | 'clients'>): PlaceBase[] {
+export type PlaceBase = Omit<ReachPlace, 'reach' | 'total' | 'level' | 'busMin' | 'busWins'>;
+export function placesOf(data: Pick<DemoData, 'staff' | 'clients'>): PlaceBase[] {
   const out: PlaceBase[] = [];
   for (const c of data.clients) {
     if (c.stage === 'ended' || c.place.travelMinutes !== undefined || !hasLocation(c.place)) continue;
