@@ -23,8 +23,20 @@ export type FirstRunUse = 'sitter' | 'housekeeping' | 'care' | 'nursing';
 /** 2問の答え */
 export type FirstRunAnswer = { start: FirstRunStart; use: FirstRunUse };
 
-/** 選択肢1つ（値と、画面に出す名前・1行の説明） */
-export type FirstRunChoice<T extends string> = { value: T; label: string; description: string };
+/** 選択肢1つ（値と、画面に出す名前・1行の説明・任意の補足札） */
+export type FirstRunChoice<T extends string> = {
+  value: T;
+  label: string;
+  description: string;
+  /** デモの案内などで名前の横に添える控えめな札 */
+  badge?: string;
+};
+
+/** 画面の上に出すアプリ名・保存の案内・概要（誇張のない事実のみ） */
+export const FIRST_RUN_APP_NAME = '訪問ルートAI × GTFS';
+export const FIRST_RUN_PRIVACY = 'ブラウザ内に保存・登録不要';
+export const FIRST_RUN_LEAD =
+  'バスの時刻表（GTFS-JP）から徒歩・待ち・乗換を含む移動時間を端末内で計算し、訪問スタッフの担当と順番を自動で組みます。位置情報は外へ送りません。';
 
 /** 画面の見出し・問い・主ボタン（主ボタンは1つ） */
 export const FIRST_RUN_TITLE = '最初の設定';
@@ -32,50 +44,65 @@ export const FIRST_RUN_SUBMIT = 'はじめる';
 /** やり直しのときだけ出す従のボタン（今のデータのまま戻る） */
 export const FIRST_RUN_CANCEL = '閉じる';
 export const FIRST_RUN_NOTE =
-  'あとから「データ」の画面の「最初の設定をやり直す」で選び直せます。機能は「管理者設定」で変えられます。';
+  'あとから「データ」の画面の「最初の設定をやり直す」で選び直せます。機能は「管理者設定」で1つずつ入り切りできます。';
 export const FIRST_RUN_Q1 = '1. どちらで始めますか';
 export const FIRST_RUN_Q2 = '2. どの事業ですか';
+export const FIRST_RUN_Q2_SUB = '選んだ事業に合わせて、呼び名・画面・使う機能と取扱説明書を切り替えます。';
 
 export const FIRST_RUN_START_CHOICES: readonly FirstRunChoice<FirstRunStart>[] = [
-  { value: 'demo', label: 'デモで試す', description: '架空のデータが入った状態で、操作を試します' },
+  {
+    value: 'demo',
+    label: 'デモで試す',
+    description:
+      '京都市の架空データと京都市営バスの時刻表が入った状態で試します（移動の診断・車が要る訪問の仕分け・駐車許可の一覧表も確認できます）',
+  },
   {
     value: 'own',
     label: '自分のデータで始める',
-    description: '空の状態から始めます。名簿や予約の Excel・CSV を読み込むか、1人ずつ入れます',
+    description: '空の状態から始めます。名簿や予約の Excel・CSV、Google カレンダーからの休みを読み込めます',
   },
 ];
 
 /** 問2の初期の選択（応募のデモの筋書き：公共交通で回る訪問介護。ADR-0130） */
 export const FIRST_RUN_DEFAULT_USE: FirstRunUse = 'care';
 
-/** 業種1つの決まり：名前・説明・当てるひな形・呼び名（自分のデータで始めるとき）・予約のかたち */
-type UseDef = { label: string; description: string; template: Exclude<TemplateId, 'all'>; terms: Terms };
+/** 業種1つの決まり：名前・説明・当てるひな形・呼び名（自分のデータで始めるとき）・デモの札 */
+type UseDef = {
+  label: string;
+  description: string;
+  template: Exclude<TemplateId, 'all'>;
+  terms: Terms;
+  badge?: string;
+};
 
 /** 業種 → 決まり（並びは画面の並び。ひな形の中身は ADR-0091。呼び名はデモでは各デモのもの） */
 const USE_DEFS: Record<FirstRunUse, UseDef> = {
   sitter: {
     label: 'ベビーシッター',
-    description: '日ごとの単発の予約に担当を組む（ひな形：単発の予約）',
+    description:
+      '日ごとの単発の予約にシッターを配置。予約 CSV や Google カレンダーからの休みのまとめ取り込みに対応（ひな形：単発の予約）',
     template: 'oneOff',
     terms: DEFAULT_TERMS.sitter,
   },
   housekeeping: {
     label: '家事代行',
-    description: '毎週・隔週の決まった訪問に担当を組む。休み・欠勤・空き状況に対応（ひな形：定期の訪問（基本））',
+    description:
+      '毎週・隔週の決まった訪問にスタッフを配置。休み・急な欠勤の振り直し・空き状況に対応（ひな形：定期の訪問（基本））',
     template: 'basic',
     terms: DEFAULT_TERMS.housekeeping,
   },
   care: {
     label: '訪問介護',
     description:
-      '定期の訪問に担当を組み、勤務の見込み（拘束・稼働）・交通費・契約の段階と紹介元も扱う（ひな形：定期＋勤務・契約）',
+      '定期の訪問にスタッフを配置。バスの移動診断・勤務の見込み（拘束・稼働）・交通費・契約の段階も扱う（ひな形：定期＋勤務・契約）',
     template: 'laborContract',
     terms: DEFAULT_TERMS.nursing,
+    badge: '京都市営バスGTFSデモ',
   },
   nursing: {
     label: '訪問看護',
     description:
-      '定期の訪問に担当を組み、希望休のまとめ入力・月の予定の印刷・空き枠の案内文・担当を限るも使う（ひな形：定期＋月の予定・現場共有）',
+      '定期の訪問にスタッフを配置。希望休のまとめ入力・月の予定の印刷・空き枠の案内文・担当を限るも使う（ひな形：定期＋月の予定・現場共有）',
     template: 'monthlyField',
     terms: DEFAULT_TERMS.nursing,
   },
@@ -88,6 +115,7 @@ export const FIRST_RUN_USE_CHOICES: readonly FirstRunChoice<FirstRunUse>[] = FIR
   value,
   label: USE_DEFS[value].label,
   description: USE_DEFS[value].description,
+  ...(USE_DEFS[value].badge ? { badge: USE_DEFS[value].badge } : {}),
 }));
 
 /** 業種 → 予約のかたち（ベビーシッターだけ単発。ほかは定期） */

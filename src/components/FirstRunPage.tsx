@@ -1,16 +1,20 @@
-import { Download } from 'lucide-react';
+import { Download, FlaskConical, Route as RouteIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { releaseBackupFailedText, releaseBackupKeptText } from '../lib/backupReminder';
 import {
+  FIRST_RUN_APP_NAME,
   FIRST_RUN_BACKUP_BUTTON,
   FIRST_RUN_BACKUP_LEAD,
   FIRST_RUN_CANCEL,
   FIRST_RUN_DEFAULT_USE,
   FIRST_RUN_ENTRY,
+  FIRST_RUN_LEAD,
   FIRST_RUN_NOTE,
+  FIRST_RUN_PRIVACY,
   FIRST_RUN_Q1,
   FIRST_RUN_Q2,
+  FIRST_RUN_Q2_SUB,
   FIRST_RUN_START_CHOICES,
   FIRST_RUN_SUBMIT,
   FIRST_RUN_TITLE,
@@ -136,9 +140,11 @@ function FirstRunPage() {
           submit();
         }}
       >
+        {!releaseNotice && <FirstRunBrand />}
         <h1 id={titleId} ref={headingRef} tabIndex={-1}>
           {releaseNotice ? RELEASE_TITLE : FIRST_RUN_TITLE}
         </h1>
+        {!releaseNotice && <p className="first-run-lead">{FIRST_RUN_LEAD}</p>}
         {releaseNotice && <ReleaseChanges notes={releaseNotice} />}
         {/* 開いたときに残した更新前の控え（PRD D489・D494）：時刻と戻す場所、残せなければ理由 */}
         {releaseNotice && releaseBackup && (
@@ -159,10 +165,12 @@ function FirstRunPage() {
         {!keep && (
           <ChoiceGroup
             title={FIRST_RUN_Q2}
+            sub={FIRST_RUN_Q2_SUB}
             choices={FIRST_RUN_USE_CHOICES}
             value={kind}
             onPick={setKind}
             testKey="use"
+            showBadges={start === 'demo'}
           />
         )}
         {warn && (
@@ -235,16 +243,35 @@ export function ReleaseChanges({
   );
 }
 
+/** 最初の設定の上に出すアプリ名と保存場所の印（フォーカスを持たず Tab の順序を変えない） */
+function FirstRunBrand() {
+  return (
+    <div className="first-run-brand">
+      <span className="brand-mark" aria-hidden="true">
+        <RouteIcon size={18} strokeWidth={2.4} />
+      </span>
+      <strong className="first-run-app-name">{FIRST_RUN_APP_NAME}</strong>
+      <span className="first-run-privacy">
+        <FlaskConical size={12} aria-hidden="true" />
+        {FIRST_RUN_PRIVACY}
+      </span>
+    </div>
+  );
+}
+
 /** 1問の選択肢（ネイティブのラジオ。Tab は選んだ方だけ、矢印で選び直す） */
 function ChoiceGroup<T extends string>({
   title,
+  sub,
   choices,
   value,
   onPick,
   testKey,
   describedBy,
+  showBadges = false,
 }: {
   title: string;
+  sub?: string;
   choices: readonly FirstRunChoice<T>[];
   value: T;
   onPick: (v: T) => void;
@@ -252,6 +279,8 @@ function ChoiceGroup<T extends string>({
   testKey: string;
   /** 選んだ答えで出る注意の id（選び直したときに読み上げで伝える） */
   describedBy?: string;
+  /** 選択肢の補足札を出すか */
+  showBadges?: boolean;
 }) {
   const name = useId();
   const titleId = useId();
@@ -265,6 +294,7 @@ function ChoiceGroup<T extends string>({
       <legend id={titleId} className="first-run-choice-title">
         {title}
       </legend>
+      {sub && <p className="first-run-choice-sub">{sub}</p>}
       {choices.map((c) => (
         <label key={c.value} className={`first-run-choice-item${value === c.value ? ' is-on' : ''}`}>
           <input
@@ -275,8 +305,11 @@ function ChoiceGroup<T extends string>({
             onChange={() => onPick(c.value)}
             data-testid={`first-run-${testKey}-${c.value}`}
           />
-          <span>
-            <strong>{c.label}</strong>
+          <span className="first-run-choice-body">
+            <span className="first-run-choice-head">
+              <strong>{c.label}</strong>
+              {showBadges && c.badge && <span className="first-run-badge">{c.badge}</span>}
+            </span>
             <span className="first-run-choice-desc">{c.description}</span>
           </span>
         </label>

@@ -4,14 +4,41 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 16px;
 }
 .first-run-card {
   width: 100%;
-  max-width: 560px;
+  max-width: 620px;
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
+}
+.first-run-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.first-run-brand .brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.first-run-app-name {
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.first-run-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--sub);
+  font-size: 0.76rem;
 }
 .first-run-card h1 {
   margin: 0;
@@ -20,32 +47,45 @@
 .first-run-card h1:focus {
   outline: none;
 }
+.first-run-lead {
+  margin: -2px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--sub);
+}
 .first-run-choice {
   margin: 0;
-  padding: 10px 12px 8px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .first-run-choice-title {
   padding: 0 4px;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
+}
+.first-run-choice-sub {
+  margin: -2px 4px 1px;
+  font-size: 0.81rem;
+  color: var(--sub);
 }
 .first-run-choice-item {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 0.93rem;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
-  line-height: 1.5;
+  line-height: 1.42;
 }
 .first-run-choice-item input {
   width: auto;
@@ -57,9 +97,31 @@
   border-color: var(--primary);
   background: var(--primary-soft);
 }
+.first-run-choice-body {
+  min-width: 0;
+  flex: 1;
+}
+.first-run-choice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.first-run-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: #fff;
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
 .first-run-choice-desc {
   display: block;
-  font-size: 0.85rem;
+  margin-top: 1px;
+  font-size: 0.84rem;
   color: var(--sub);
 }
 .first-run-note {

@@ -61,9 +61,13 @@ describe('firstRunSetup（PRD D379：業種 → 呼び名・ひな形・最初�
     for (const c of FIRST_RUN_USE_CHOICES) expect(isOn(firstRunSetup(c.value).features, 'expert')).toBe(false);
   });
 
-  it('問1は2つ、問2は業種の4つ（初期の選択は訪問介護）', () => {
+  it('問1は2つ、問2は業種の4つ（初期の選択は訪問介護、各選択肢にひな形と業種ごとの特徴を添える）', () => {
     expect(FIRST_RUN_START_CHOICES.map((c) => c.value)).toEqual(['demo', 'own']);
+    expect(FIRST_RUN_START_CHOICES[0].description).toContain('京都市営バスの時刻表');
+    expect(FIRST_RUN_START_CHOICES[1].description).toContain('Google カレンダー');
     expect(FIRST_RUN_USE_CHOICES.map((c) => c.label)).toEqual(['ベビーシッター', '家事代行', '訪問介護', '訪問看護']);
+    expect(FIRST_RUN_USE_CHOICES.find((c) => c.value === 'sitter')?.description).toContain('Google カレンダー');
+    expect(FIRST_RUN_USE_CHOICES.find((c) => c.value === 'care')?.badge).toBe('京都市営バスGTFSデモ');
     expect(FIRST_RUN_DEFAULT_USE).toBe('care');
   });
 });
