@@ -23,8 +23,8 @@ import {
 } from '../src/transit';
 
 const OUT = 'src/seed/transitKyoto.json';
-/** データカタログサイトの資源の日付（京都市営バス-20261201。有効期間 2026-12-01〜2027-03-31） */
-const RESOURCE_DATE = '20261201';
+/** データカタログサイトの資源の日付（京都市営バス-20261217。有効期間 2026-12-01〜2027-03-31） */
+const RESOURCE_DATE = '20261217';
 const ZIP_URL = 'https://api.odpt.org/api/v4/files/odpt/KyotoMunicipalTransportation/Kyoto_City_Bus_GTFS.zip';
 
 /** 出典（画面の帰属表示と利用者への通知に出す。PRD D455） */
