@@ -298,9 +298,9 @@
 
 使う所：月の要対応・日の予定の拘束超えの帯・勤務の見込み・勤務時間（シフト）の右の欄・空き状況の右の欄。名前の吹き出しは足さず、主ボタンも足さない。
 
-### メールと道順のリンク（PRD D91〜D101・D367〜D369）
+### メールと道順のリンク・端末標準の共有（PRD D91〜D101・D367〜D369・D501）
 
-`mailto:` で端末のメールアプリを開く（送信は人が押す）。道順は公開の Maps URLs を作るだけ（キー・サーバーなし。アプリからは送らない）。データは書き換えない。どのボタンも主ボタンにしない。
+`mailto:` で端末のメールアプリを開く（送信は人が押す）。道順は公開の Maps URLs を作るだけ（キー・サーバーなし。アプリからは送らない）。文字の共有（`lib/shareText.ts` の純粋関数 `canShareText`・`shareTextWith` と、`components/ShareTextButton.tsx` の `ShareTextButton`・`useShareText`）は `navigator.share` 対応端末でのみ非主ボタンを出し、OS の共有シートから LINE・メール等へ予定・道順・変更連絡・空き案内を渡す（メールアドレス未登録の相手にも渡せる）。データは書き換えない。どのボタンも主ボタンにしない。
 
 日の予定のメールの欄には、管理者設定で事業所の Google Apps Script をつないでいれば枠「Google で予約して送る」（`pages/mailReserve`・data-testid `mail-reserve`）を出す（契約は [mail-schedule.md](mail-schedule.md)）：説明の文（前日の送る時刻・人数・本文は全文・予約すると確定）、預けた日は `mail-reserved`（「予約済み」か「送信の時刻を過ぎました」・時刻・人数）、ボタン `mail-reserve-send`（枠。「N人分を予約して確定」／確定済みは「N人分を予約する」／預けた日は「予約し直す」。過ぎた日・アドレスのある人がいなければ押せず理由）と `mail-reserve-cancel`（文字。確認つき）。つないでいなければ `mail-reserve-off`（管理者設定へのリンク）だけ。失敗は知らせに `mailScheduleMessage`
 

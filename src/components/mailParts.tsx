@@ -5,6 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { copyText } from '../lib/clipboard';
 import { NO_EMAIL } from '../lib/mail';
 import { type BuiltMail, mailLimitFor } from '../lib/mailto';
+import { ShareTextButton } from './ShareTextButton';
 import { useToast } from './Toast';
 import { WithIcon } from './ui';
 import './mailParts.css';
@@ -121,6 +122,8 @@ export type MailRow = {
   /** 件数など（右に小さく） */
   summary: string;
   mail: BuiltMail | null;
+  /** 端末の共有画面（Web Share）に渡す件名と全文（メールアドレス未登録でも LINE 等へ共有できる。PRD D501） */
+  text?: { subject: string; full: string };
 };
 
 /**
@@ -164,6 +167,16 @@ export function MailRows({
               testId="mail-open"
               onOpen={onOpen ? () => onOpen(r.key) : undefined}
             />
+            {r.text && (
+              <ShareTextButton
+                title={r.text.subject}
+                text={r.text.full}
+                label="共有（LINE等）"
+                srLabel={`${r.name}さんへの予定を共有`}
+                testId="mail-share"
+                small
+              />
+            )}
             <MailLengthNote mail={r.mail} />
           </span>
         </li>
@@ -176,7 +189,8 @@ export function MailRows({
 export function MailNotice({ children }: { children?: ReactNode }) {
   return (
     <p className="sub mail-notice">
-      押すと、この端末のメールアプリが宛先・件名・本文の入った状態で開きます。送信はメールアプリで押してください（このアプリからは送りません）。
+      押すと、この端末のメールアプリまたは共有画面（LINE
+      など）が開きます。送信は開いたアプリで押してください（このアプリからは送りません）。
       {children}
     </p>
   );

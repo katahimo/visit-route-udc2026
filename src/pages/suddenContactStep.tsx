@@ -2,6 +2,7 @@
 // ［連絡した］）と確定（PRD D244〜D246・D414・D415。ADR-0038・ADR-0082）
 import { Check, CircleCheck, ClipboardCopy, Undo2, UserRoundCheck } from 'lucide-react';
 import { MailButton, MailLengthNote } from '../components/mailParts';
+import { ShareTextButton } from '../components/ShareTextButton';
 import { StaffMarkById } from '../components/StaffMark';
 import { WithIcon } from '../components/ui';
 import { CONTACT_KIND_LABEL, type ContactKind, type ContactRow } from '../lib/contacts';
@@ -125,6 +126,13 @@ function ContactItem({ ctx, r }: { ctx: StepCtx; r: ContactRow }) {
             文をコピー
           </WithIcon>
         </button>
+        <ShareTextButton
+          text={r.text}
+          label="共有"
+          srLabel={`${r.name}への文を共有`}
+          testId="sudden-contact-share"
+          small
+        />
         {r.to === 'staff' && (
           <>
             <MailButton
@@ -168,7 +176,7 @@ export function contactStep(ctx: StepCtx, done: Done): StepView {
         {done.kind === 'staff'
           ? '振り直す前と後で担当が変わった人への連絡です。'
           : `取り消した訪問の担当への連絡です。キャンセルした${terms.client}あては作りません。`}
-        文はコピーするか、メールアプリで開いて送ります。
+        文はコピーするか、端末の共有画面（LINE など）・メールアプリで開いて送ります。
       </p>
       <ConfirmNote text={confirmNote(confirmState, confirmStep)} />
       {leftCount > 0 && (

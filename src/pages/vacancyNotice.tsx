@@ -1,6 +1,7 @@
 import { ClipboardList, Copy } from 'lucide-react';
 import { FieldError } from '../components/FieldError';
 import { MailButton, MailLengthNote, MailNotice } from '../components/mailParts';
+import { ShareTextButton } from '../components/ShareTextButton';
 import { WithIcon } from '../components/ui';
 import type { Terms, VisitType } from '../contracts/documents';
 import { VACANCY_MARGIN_DEFAULT } from '../contracts/vacancy';
@@ -106,7 +107,7 @@ export function NoticeCard({
                 計算できなかった日（{notice.noPlan.length}日）は載せていません（上の表の注意）。
               </p>
             )}
-            <div className="row">
+            <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
               <button
                 type="button"
                 className="btn"
@@ -116,6 +117,13 @@ export function NoticeCard({
               >
                 <WithIcon icon={Copy}>案内文をコピー</WithIcon>
               </button>
+              <ShareTextButton
+                text={notice.text}
+                label="共有"
+                srLabel="空き枠の案内文を共有"
+                testId="share-notice"
+                disabled={noticeStale}
+              />
             </div>
             {stageOn && <NoticeMail notice={n} />}
           </>
