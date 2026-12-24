@@ -1,7 +1,7 @@
 // 日・週の予定を担当ごとにメールアプリで開く欄（PRD D92・D93。ADR-0017）。
 // 担当は訪問の今の担当（確定した日か、まだ確定していないかを欄と本文に書く）。鍵の情報は「鍵の情報も入れる」を選んだときだけ
 // （既定はオフ。画面の中だけの状態で保存しない）。データは書き換えない
-import { CircleCheck, Mail, X } from 'lucide-react';
+import { CircleCheck, Send, Share2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { MailNotice, type MailRow, MailRows, useMailLimit } from '../components/mailParts';
 import { SidePanel, WithIcon } from '../components/ui';
@@ -65,10 +65,13 @@ export function DayMailPanel({
   onClose,
   confirm,
   keys,
+  onShareAll,
 }: {
   data: DemoData;
   date: string;
   onClose: () => void;
+  /** 全員分を1つの文で端末の共有の画面へ渡す（PRD D502）。共有できない端末・訪問の無い日は無し */
+  onShareAll?: () => void;
   confirm?: DayMailConfirm;
   /** 「鍵の情報も入れる」の選択を欄の外と分け合う（日の予定のチャット用にコピーと同じ選択。PRD D419）。無ければ欄の中だけ */
   keys?: { on: boolean; set: (on: boolean) => void };
@@ -98,8 +101,8 @@ export function DayMailPanel({
   const open = confirm && confirm.state !== 'told';
   return (
     <SidePanel
-      icon={Mail}
-      title={`${mdw(date)}の予定をメールで送る`}
+      icon={Send}
+      title={`${mdw(date)}の予定を送る`}
       onClose={onClose}
       footer={
         <>
@@ -127,10 +130,7 @@ export function DayMailPanel({
           <>
             <p data-testid="day-mail-source">
               <strong>{sourceWord(mailSource)}</strong>
-              の担当で、{terms.staff}ごとに 順番・時刻・{terms.client}・住所{notesOn ? '・入り方・駐車場・注意' : ''}
-              {mapsOn &&
-                ` と、Google マップの道順のリンク（1日の全行程と区間ごと。${terms.staff}の自宅と移動手段から）`}
-              を本文に入れます。
+              です。送る{terms.staff}の行のボタンを押してください（その人の予定だけが入ります）。
             </p>
             {notesOn && (
               <label className="check">
@@ -145,19 +145,6 @@ export function DayMailPanel({
                 {keys ? '。「チャット用にコピー」も同じ' : ''}）
               </label>
             )}
-            <MailNotice>
-              {noEmail > 0 &&
-                ` メールアドレスの無い${terms.staff}（${noEmail}人）は、${terms.staff}の画面で入れられます。`}
-            </MailNotice>
-            {rows.length > 0 && (
-              <MailReserveBox
-                date={date}
-                rows={rows}
-                senderName={data.org.name}
-                staffWord={terms.staff}
-                confirm={confirm}
-              />
-            )}
             {confirm && rows.length > 0 && (
               <p className="sub" data-testid="day-mail-progress">
                 {progressText}
@@ -168,10 +155,47 @@ export function DayMailPanel({
             ) : (
               <MailRows rows={rows} testId="day-mail-rows" sent={sent} onOpen={onOpen} />
             )}
+            {onShareAll && <ShareAllBox staffWord={terms.staff} onShare={onShareAll} />}
+            {rows.length > 0 && (
+              <MailReserveBox
+                date={date}
+                rows={rows}
+                senderName={data.org.name}
+                staffWord={terms.staff}
+                confirm={confirm}
+              />
+            )}
+            <p className="sub">
+              本文に入るもの：順番・時刻・{terms.client}・住所{notesOn ? '・入り方・駐車場・注意' : ''}
+              {mapsOn && `・移動の時間と出発の目安・Google マップの道順のリンク（${terms.staff}の自宅と移動手段から）`}
+            </p>
+            <MailNotice>
+              {noEmail > 0 &&
+                ` メールアドレスの無い${terms.staff}（${noEmail}人）は、${terms.staff}の画面で入れられます。`}
+            </MailNotice>
           </>
         )}
       </div>
     </SidePanel>
+  );
+}
+
+/** 全員分をまとめて送る枠（PRD D502）：1人あてと取り違えないよう、行の一覧と分けて、誰の予定が渡るかを書く */
+function ShareAllBox({ staffWord, onShare }: { staffWord: string; onShare: () => void }) {
+  return (
+    <div className="mail-reserve stack" data-testid="day-share-all">
+      <p>
+        <strong>全員分をまとめて送る</strong>
+      </p>
+      <p className="sub">グループ向けです。{staffWord}全員の予定が1つの文で渡ります（住所・道順は入りません）。</p>
+      <div className="mail-reserve-act">
+        <button type="button" className="btn btn-small" onClick={onShare} data-testid="day-chat-share">
+          <WithIcon icon={Share2} size={14}>
+            全員分を送る
+          </WithIcon>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -211,8 +235,8 @@ export function WeekMailPanel({
   const noEmail = rows.filter((r) => !r.email).length;
   return (
     <SidePanel
-      icon={Mail}
-      title={`${mdw(first)}〜${mdw(last)}の予定をメールで送る`}
+      icon={Send}
+      title={`${mdw(first)}〜${mdw(last)}の予定を送る`}
       onClose={onClose}
       footer={
         <button type="button" className="btn" onClick={onClose}>
@@ -221,6 +245,8 @@ export function WeekMailPanel({
       }
     >
       <div className="stack" data-testid="week-mail-panel">
+        <p>送る{terms.staff}の行のボタンを押してください（その人の予定だけが入ります）。</p>
+        <MailRows rows={rows} testId="week-mail-rows" />
         <p>
           週の見通しとして、今の担当で曜日ごとの訪問（時刻・{terms.client}
           ）を本文に入れます（確定していない日があれば、冒頭に「確定した予定は前日のメールでお知らせします」と書きます）。
@@ -230,7 +256,6 @@ export function WeekMailPanel({
         <MailNotice>
           {noEmail > 0 && ` メールアドレスの無い${terms.staff}（${noEmail}人）は、${terms.staff}の画面で入れられます。`}
         </MailNotice>
-        <MailRows rows={rows} testId="week-mail-rows" />
       </div>
     </SidePanel>
   );

@@ -127,7 +127,7 @@ export type MailRow = {
 };
 
 /**
- * 担当ごとにメールアプリを開く一覧（日・週の予定。PRD D92・D93）。onOpen はメールを作った人（行の key）を知らせる。
+ * 担当ごとにメールアプリを開く一覧（日・週の予定。PRD D92・D93）。onOpen はメールを作った・共有の画面から渡した人（行の key）を知らせる。
  * sent に入っている行には「作成済み」を出す（日の予定の確定に使う。PRD D346）
  */
 export function MailRows({
@@ -159,6 +159,17 @@ export function MailRows({
             )}
           </span>
           <span className="mail-row-act">
+            {r.text && (
+              <ShareTextButton
+                title={r.text.subject}
+                text={r.text.full}
+                label="LINE等で送る"
+                srLabel={`${r.name}さんの予定をLINEなどで送る`}
+                testId="mail-share"
+                small
+                onShared={onOpen ? () => onOpen(r.key) : undefined}
+              />
+            )}
             <MailButton
               mail={r.mail}
               label="メールを作る"
@@ -167,16 +178,6 @@ export function MailRows({
               testId="mail-open"
               onOpen={onOpen ? () => onOpen(r.key) : undefined}
             />
-            {r.text && (
-              <ShareTextButton
-                title={r.text.subject}
-                text={r.text.full}
-                label="共有（LINE等）"
-                srLabel={`${r.name}さんへの予定を共有`}
-                testId="mail-share"
-                small
-              />
-            )}
             <MailLengthNote mail={r.mail} />
           </span>
         </li>

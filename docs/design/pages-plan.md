@@ -32,7 +32,7 @@
 
 - 「詳しく ▾」（`day-details`）：開け閉めは日の画面として端末に覚える（鍵 `details:day`）。中は1行のまとめ（訪問・入らない・守れない条件・移動・点数・理由）と担当ごとの1日。入は見出しの1行に「点数・移動 N分・入らない N・守れない条件 N」（0 は出さない。`lib/detailsHeading` の `dayHeading`）を出し、中の先頭に「要対応の訪問 N件」の帯（`band-care`。`CareBand`）。切は要対応の訪問の帯を出さない（上の要対応の帯が知らせる）
 - 操作の行（共通の部品は [pages-common.md](pages-common.md) の `ScheduleToolbar`）：入＝主「訪問を1件追加」（`plan-visit-add`。`ADD_VISIT_LABEL`。〈利用者さん〉がいなければ `aria-disabled` と title に理由。開く欄の見出しも同じ）＋「確定（伝えた）」（`adopt`。確定済みの日は枠）、切＝主「訪問を1件追加」＋「欠勤・キャンセルを登録」（`sudden-open`）。スマホは「訪問を1件追加」を「その他 ▾」に入れ（`tb-keep-label`）、入は主が「確定（伝えた）」、切は主ボタン無し。要対応を組むのは要対応の帯
-- 「その他 ▾」（`MenuButton`・`plan-more`）：訪問を1件追加（スマホ）・表示（`plan-view-〈k〉`。広い画面は時間軸・順番・一覧、スマホは日ごとのリスト・順番・一覧。訪問のある日だけ）・入は欠勤・キャンセルを登録・使い方（`plan-more-help`。操作の行の下に `plan-help` を開きフォーカスを移す。開いていれば「使い方を閉じる」）・**書き出し**（見出し「書き出し」。行き先ごとに1つずつ。`planToolbar.tsx` の `exportItemsOf`。PRD D419・ADR-0085）：「チャット用にコピー」（`day-chat-copy`。文に出す訪問のある日＝`lib/dayPlan` の `activeDayVisits` が1件以上。取り消し・休み・休止中の〈利用者さん〉の訪問だけの日は出さない。`usePlanPage` の `contact.hasShownVisits`）・「メールで送る」（`day-mail`。訪問のある日・未連絡の変更のある日）・「印刷」（`day-print`。チャット用にコピーと同じ日。`window.print()` で今の日の予定を印刷。印刷では時間軸の代わりに順番）・「共有（LINE・他アプリ）」（`day-chat-share`。文字の Web Share が使える端末だけ。出す日と文はチャット用にコピーと同じ。PRD D501）・連絡を貼り付けて入れる（`paste-open`。いちばん最後。[pages-plan-absence.md](pages-plan-absence.md)）
+- 「その他 ▾」（`MenuButton`・`plan-more`）：訪問を1件追加（スマホ）・表示（`plan-view-〈k〉`。広い画面は時間軸・順番・一覧、スマホは日ごとのリスト・順番・一覧。訪問のある日だけ）・入は欠勤・キャンセルを登録・使い方（`plan-more-help`。操作の行の下に `plan-help` を開きフォーカスを移す。開いていれば「使い方を閉じる」）・**書き出し**（見出し「書き出し」。行き先ごとに1つずつ。`planToolbar.tsx` の `exportItemsOf`。PRD D419・ADR-0085）：「チャット用にコピー」（`day-chat-copy`。文に出す訪問のある日＝`lib/dayPlan` の `activeDayVisits` が1件以上。取り消し・休み・休止中の〈利用者さん〉の訪問だけの日は出さない。`usePlanPage` の `contact.hasShownVisits`）・「メールで送る」（`day-mail`。訪問のある日・未連絡の変更のある日）・「印刷」（`day-print`。チャット用にコピーと同じ日。`window.print()` で今の日の予定を印刷。印刷では時間軸の代わりに順番）・連絡を貼り付けて入れる（`paste-open`。いちばん最後。[pages-plan-absence.md](pages-plan-absence.md)）
 - 欠勤の振り直しの案B の計算中は、行に進み具合と止める（回数とバーは `PlanProgressText` が外の入れ物 `lib/valueStore` から `useValueStore` で読み、画面全体は描き直さない）
 
 #### エキスパート機能が切のとき
@@ -220,7 +220,7 @@
 
 #### 日の予定のメール（`pages/mailPanels.tsx` の `DayMailPanel`）
 
-- 「その他 ▾」の「メールで送る」（`day-mail`）→ 右の欄（見出し「〈日付〉の予定をメールで送る」）。訪問のある人と欠勤・希望休の人（`PrintDay.off`）を並べ、行に「欠勤」「希望休」。宛先ごとに `MailButton`
+- 上のナビの行の［送る］（`day-send`。`components/SendButton`。PRD D502）か「その他 ▾」の「メールで送る」（`day-mail`。共有できる端末では「LINE・メールで送る」）→ 右の欄（見出し「〈日付〉の予定を送る」）。〈スタッフ〉の一覧の下に全員分をまとめて送る枠（`day-share-all`・`day-chat-share`。共有できる端末だけ）。移動の目安は `lib/mailTravel` の `withTravel`。訪問のある人と欠勤・希望休の人（`PrintDay.off`）を並べ、行に「欠勤」「希望休」。宛先ごとに `MailButton`
 - 確定：「メールを作る」を押した人に「作成済み」（`mail-sent`）、欄に「メールを作った人 N/M人」（`day-mail-progress`）。送れる人（アドレスがあり長すぎない）全員分を作ると1回だけ確定（`confirmByMail`。確認なし・知らせに「元に戻す」と要対応の件数）。欄の下に「確定（伝えた）にする」（`day-mail-confirm`。見出しの確定と同じ確認）。数えるのは欄を開いている間だけ。本文は「確定した担当」と書く。伝えたあとに訪問が無くなった人も行に出し「訪問はありません」を送れる。送れる人がいない日・元に戻したあとは自動で確定せず、欄の文で「確定（伝えた）にする」へ案内する
 - 「鍵の情報も入れる」（`mail-include-keys`）は React の状態だけ（保存しない）。日の予定では `usePlanView` の `includeKeys` に持ち、欄（`DayMailPanel` の `keys`）とチャット用にコピーで同じ選択（既定は入れない）
 - 行は `lib/dayMail.ts` の `dayMailRows`、確定の文は `dayMailProgress`、数えて確定するのは `useDayMailConfirm`
@@ -267,4 +267,4 @@
 - [ ] 点数の理由・次の一手・訪問ごとの理由の言葉（入らなかった訪問の札も。符号・「費用」を出さない）（`lib/scoreReason` のテスト・`scripts/e2e-words.cjs`）
 - [ ] `?do=unassigned` で入らなかった訪問へ巻く（`scripts/e2e-links.cjs`）
 - [ ] 名前から開く詳細（列の見出しの i・訪問の詳細・担当ごとの1日・一覧・入らなかった訪問・受けられる人・休みの帯・拘束超えの帯）（`scripts/e2e-details.cjs`・`scripts/e2e-details2.cjs`）
-- [ ] 「その他 ▾」の書き出しは「チャット用にコピー」・「メールで送る」・「印刷」の順（共有できる端末ではその次に「共有（LINE・他アプリ）」。PRD D501）。コピーした文は見出し・■名前・時刻・様・所要・担当なし、決まりごとは初めての訪問先の行の下だけ、鍵は「鍵の情報も入れる」のときだけ、住所なし（`lib/chatText` のテスト・`scripts/e2e-mail.cjs`）
+- [ ] 「その他 ▾」の書き出しは「チャット用にコピー」・「メールで送る」・「印刷」の順（全員分の共有は送る欄の中。PRD D502）。コピーした文は見出し・■名前・時刻・様・所要・担当なし、決まりごとは初めての訪問先の行の下だけ、鍵は「鍵の情報も入れる」のときだけ、住所なし（`lib/chatText` のテスト・`scripts/e2e-mail.cjs`）

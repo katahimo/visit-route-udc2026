@@ -283,24 +283,28 @@ const steps = sharedPage({
           'メールの欄の「共有」：件名と予定の全文を渡す',
           mail,
         );
-        await page
-          .locator('section.drawer', { has: page.getByTestId('day-mail-panel') })
-          .getByRole('button', { name: '閉じる' })
-          .first()
-          .click();
-        await settle(page, 200);
-        await pressTool(page, 'day-chat-share', { where: 'more' });
+        check(/移動：.+約\d+分/.test(mail[0]?.text ?? ''), 'メールの欄の「共有」：移動の目安が入る');
+        await page.getByTestId('day-chat-share').click();
         await settle(page, 200);
         const chat = await page.evaluate(() => window.__shared[1]);
         check(
           /の予定$/.test(chat?.title ?? '') && /^\d+\/\d+（.）の予定\n■/.test(chat?.text ?? ''),
-          '「その他 ▾」の「共有（LINE・他アプリ）」：チャット用の文を渡す',
+          '欄の「全員分を送る」：チャット用の文を渡す',
           chat,
         );
         // スマホの幅でも「その他 ▾」の一覧が操作の行の高さで切れず、項目が押せる
         const size = page.viewportSize();
         await page.setViewportSize({ width: 390, height: 844 });
         await openDay(page);
+        // ［送る］は「その他 ▾」を開かずに押せて、同じ欄が開く（PRD D502）
+        await page.getByTestId('day-send').click();
+        await rows.waitFor();
+        await page
+          .locator('section.drawer', { has: page.getByTestId('day-mail-panel') })
+          .getByRole('button', { name: '閉じる' })
+          .first()
+          .click();
+        check((await page.getByTestId('day-mail-panel').count()) === 0, '390px：［送る］で開いた欄を閉じられる');
         const list = await openMore(page);
         const hit = await list.getByTestId('day-chat-copy').evaluate((el) => {
           const r = el.getBoundingClientRect();
