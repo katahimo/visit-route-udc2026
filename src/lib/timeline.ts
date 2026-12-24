@@ -4,6 +4,7 @@ import type { ClientPlace } from '../contracts/documents';
 import type { Problem, StopTiming } from '../contracts/problem';
 import { bestInsertion, scheduleRoute, travelOf } from '../matching';
 import { hasLocation, own } from './common';
+import type { DayRides, RidePart } from './rides';
 import { DAY_END, DAY_START, type Span } from './spans';
 
 /** 1分の高さ（px） */
@@ -91,6 +92,8 @@ export type LegSpan = Span & {
   late?: boolean;
   /** 距離（m。道路の所要の表があれば道のり。ADR-0101。withLegMeters が付ける。0 なら出さない） */
   meters?: number;
+  /** 実際の便での徒歩・待ち・乗車（withRides が付ける。PRD D503） */
+  parts?: RidePart[];
 };
 
 /** 着く時刻の比べで許す誤差（分。matching/timing.ts の EPS と同じ考え） */
@@ -192,6 +195,32 @@ export function withLegMeters(legs: LegSpan[], problem: Problem | null, staffId:
     const [from, to] = leg.kind === 'fromHome' ? [home, here] : leg.kind === 'drive' ? [prev, here] : [last, home];
     if (from === undefined || to === undefined) return leg;
     return { ...leg, meters: meters[from]?.[to] ?? 0 };
+  });
+}
+
+/**
+ * 移動の区間を、実際の便の時刻に置き換える（PRD D503）：移動は出る時刻〜着く時刻、待ちは前の訪問の終わり〜出る時刻。
+ * 行き方の無い区間はそのまま。order は担当の訪問IDの並び
+ */
+export function withRides(legs: LegSpan[], rides: DayRides | undefined, order: string[]): LegSpan[] {
+  if (!rides) return legs;
+  return legs.flatMap((leg) => {
+    const ride = leg.kind === 'toHome' ? rides.back : rides.hops[order.indexOf(leg.visitId)];
+    if (!ride) return [leg];
+    if (leg.kind === 'wait') {
+      const minutes = ride.leave - leg.start;
+      return minutes > LATE_EPS ? [{ ...leg, end: ride.leave, minutes }] : [];
+    }
+    return [
+      {
+        ...leg,
+        start: ride.leave,
+        end: ride.arrive,
+        minutes: ride.arrive - ride.leave,
+        late: ride.late > 0,
+        parts: ride.parts,
+      },
+    ];
   });
 }
 

@@ -26,7 +26,7 @@
 3. 「詳しく ▾」（`day-details`。閉じて始まる）：1行のまとめと担当ごとの1日（`DayLines`）
 4. あるときだけの帯（ドラッグ中には増減しない）：問題を作れない・採点できない・範囲の提案の帯（`RangeProposalBand`。`data-kind="range"`）・入らない訪問（`band-unassigned`・「見る」）・欠勤の振り直し（`band-reassign`・「差の欄へ」）・休み（`band-leave`）・拘束超え（`band-over-span`）
 5. 欠勤の差の欄（本体のすぐ上。[pages-plan-absence.md](pages-plan-absence.md)）
-6. 本体（時間軸か順番か一覧。600px 以下は日ごとのリストが既定）と、その下に全幅の地図（`plan-map`。1280px 以上は高さ 600px、狭い画面は 420px。比較の画面と同じ形）。画面の外にあるあいだは `MapDock` のボタンを右下に出し、押したときだけ浮かせた地図を開く（選んでも開かない。開け閉めは端末に覚える。PRD D472。ADR-0123）
+6. 本体（時間軸か順番か一覧。600px 以下は日ごとのリストが既定）と、その下に「バスの乗り継ぎ」のカード（`plan-rides`。`pages/planRides`。人ごとの `ride-staff`・区間 `ride-hop`・帯 `components/rideBar`。便の表は `components/useRideTable` が読む。PRD D503・ADR-0133。時間軸の移動は `lib/timeline` の `withRides` で便の時刻に置き換え、`tl-ride` を塗る）、全幅の地図（`plan-map`。1280px 以上は高さ 600px、狭い画面は 420px。比較の画面と同じ形）。画面の外にあるあいだは `MapDock` のボタンを右下に出し、押したときだけ浮かせた地図を開く（選んでも開かない。開け閉めは端末に覚える。PRD D472。ADR-0123）
 
 #### 「詳しく ▾」と操作の行
 

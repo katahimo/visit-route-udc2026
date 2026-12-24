@@ -16,7 +16,7 @@ import { hardReasonLabels, notAllowedText } from '../lib/reassignMenu';
 import { homeLegKey, homeTravel } from '../lib/routeView';
 import { reasonFace } from '../lib/scoreReason';
 import { spansOf } from '../lib/spans';
-import { type LegSpan, legsOf, markLegs, shadowOf, withLegMeters } from '../lib/timeline';
+import { type LegSpan, legsOf, markLegs, shadowOf, withLegMeters, withRides } from '../lib/timeline';
 import { CandidateBox } from './absenceParts';
 import { bandOf, bv, card } from './planCards';
 import { PLAN_SET } from './usePlanNav';
@@ -281,7 +281,8 @@ function columnLegs(p: PlanCtx, sid: string, ids: string[], stops: StopTiming[])
     latestOf: (id) => problem?.visits.find((v) => v.id === id)?.latest,
   });
   // 区間の距離（道路の所要の表があれば道のり。ADR-0101）
-  return withLegMeters(legs, problem ?? null, sid, ids);
+  const measured = withLegMeters(legs, problem ?? null, sid, ids);
+  return withRides(measured, p.rides.get(sid), ids);
 }
 
 /** 時間軸の列（PRD D58） */

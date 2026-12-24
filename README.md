@@ -46,6 +46,8 @@ npm run e2e        # 本物のブラウザの e2e（ビルドと配信も。ADR-
 
 デモの公共交通の表（`src/seed/transitKyoto.json`）は、ODPT の京都市営バスの GTFS から `scripts/build-seed-transit.ts` で作る。ODPT の開発者登録が要る。zip を落として `.odpt/` に置き（コミットしない）、`npx vite-node scripts/build-seed-transit.ts .odpt/<zip のファイル名>` で作り直す（環境変数 `ODPT_TOKEN` を設定すれば引数なしで取る）。京都市営バスの版が変わったら作り直して公開し直す（公共交通オープンデータ基本ライセンスの更新の義務。ADR-0118）。
 
+デモの実際の便の表（`src/seed/ridesKyoto.json`。ADR-0133）も同じ zip から `npx vite-node scripts/build-seed-rides.ts .odpt/<zip のファイル名>` で作る。所要の表と版が違うと止まるので、先に所要の表を作り直す。
+
 ## 公開
 
 Cloudflare Workers（Worker 名 `visit-route-udc2026`。静的アセットだけ。ADR-0071）。公開先：https://transit-assign-demo.katahimo.com/ （workers.dev の URL も残す）。main に push すると GitHub Actions がリント→テスト→ビルド→公開（リポジトリの Secrets に `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）。PR では速い検査が push ごとに走り、e2e は「e2e」のラベルを付けたときに走る（ADR-0104）。

@@ -5,6 +5,7 @@ import { CircleCheck, Send, Share2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { MailNotice, type MailRow, MailRows, useMailLimit } from '../components/mailParts';
 import { SidePanel, WithIcon } from '../components/ui';
+import { useRideTable } from '../components/useRideTable';
 import type { DemoData } from '../contracts/data';
 import { byName } from '../lib/common';
 import { type DayMailRow, dayMailProgress, dayMailRows, sendableKeys } from '../lib/dayMail';
@@ -88,13 +89,15 @@ export function DayMailPanel({
   const includeKeys = keys ? keys.on : ownKeys;
   const setIncludeKeys = keys ? keys.set : setOwnKeys;
   const limit = useMailLimit();
+  /** 実際の便の表（読めるまでは平均の目安で文を作る。PRD D503） */
+  const rideTable = useRideTable(data);
   /**
    * 本文の担当の言い方：確定の欄（confirm）から送るメールは、送ると確定になるので「確定した担当」と書く（PRD D346。
    * 前日の日のメールで確定を知らせる、と週のメールに書くのと合わせる）
    */
   const { day, rows, mailSource } = useMemo(
-    () => dayMailRows(data, date, { notesOn, mapsOn, includeKeys, confirming: !!confirm, limit }),
-    [data, date, notesOn, mapsOn, includeKeys, confirm, limit],
+    () => dayMailRows(data, date, { notesOn, mapsOn, includeKeys, confirming: !!confirm, limit, rideTable }),
+    [data, date, notesOn, mapsOn, includeKeys, confirm, limit, rideTable],
   );
   const noEmail = rows.filter((r) => !r.email).length;
   const { sent, onOpen, progressText } = useDayMailConfirm(date, rows, confirm);

@@ -27,6 +27,7 @@ import { visitNode } from './planCards';
 import { PlanBoard } from './planColumns';
 import { PlanDetailPanel } from './planDetail';
 import { PlanConfirmActions, PlanOneLine } from './planHeader';
+import { PlanRideCard } from './planRides';
 import { AnnealBox, ContactButton, ReassignDock } from './reassignParts';
 import { SuddenPanel } from './SuddenPanel';
 import type { PlanCtx } from './usePlanPage';
@@ -276,6 +277,7 @@ export function PlanMain({ p }: { p: PlanCtx }) {
           <PlanBoard p={p} />
         )}
       </div>
+      <PlanRideCard p={p} />
       {/* 地図は入切とも全幅のカード（PRD D385。ADR-0103） */}
       {d.hasPlan && <PlanMapCard p={p} />}
     </div>
