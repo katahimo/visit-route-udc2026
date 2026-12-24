@@ -8,6 +8,7 @@ import { MapDock } from '../components/MapDock';
 import { RouteMap } from '../components/RouteMap';
 import { StaffLegend } from '../components/routeView';
 import { ScheduleNav } from '../components/ScheduleNav';
+import { SendButton } from '../components/SendButton';
 import { Empty, Hint, SectionTitle } from '../components/ui';
 import { useExceptionsOnly } from '../components/useFeature';
 import { jstDate } from '../domain/time';
@@ -33,7 +34,7 @@ import { planIssueRows } from './usePlanShown';
 import { EMPTY_CONTACTS } from './useSuddenFlow';
 import { VisitList } from './visitList';
 
-/** 上のナビの行（日・週・月で同じ。PRD D347。ADR-0060）。日送り・今日・［月｜週｜日］・状態の印（メールで送る・確定は操作の行。planToolbar） */
+/** 上のナビの行（日・週・月で同じ。PRD D347。ADR-0060）。日送り・今日・［月｜週｜日］・状態の印・送る（PRD D502。確定は操作の行。planToolbar） */
 export function PlanNavRow({ p }: { p: PlanCtx }) {
   const { date, setDate, dates, d, confirm } = p;
   /** 上のナビの行の日付（PRD D347）：データの日付から選ぶ。今日はデータに無くても選べる（setDate は選んだ日を足す） */
@@ -51,14 +52,17 @@ export function PlanNavRow({ p }: { p: PlanCtx }) {
       picker={{ label: '日付', value: date, options: dayOptions, onChange: setDate }}
       actions={
         (d.hasPlan || d.toldState === 'changed') && (
-          <PlanConfirmActions
-            toldState={d.toldState}
-            toldCount={d.toldCount}
-            date={date}
-            confirmStep={p.f.confirmStep}
-            onPickDate={setDate}
-            onOpenTold={() => confirm.setToldOpen(true)}
-          />
+          <>
+            <PlanConfirmActions
+              toldState={d.toldState}
+              toldCount={d.toldCount}
+              date={date}
+              confirmStep={p.f.confirmStep}
+              onPickDate={setDate}
+              onOpenTold={() => confirm.setToldOpen(true)}
+            />
+            <SendButton onClick={() => p.v.setPanel('mail')} testId="day-send" />
+          </>
         )
       }
     />
@@ -374,6 +378,7 @@ export function PlanPanels({ p }: { p: PlanCtx }) {
           date={date}
           onClose={() => v.setPanel(null)}
           keys={{ on: v.includeKeys, set: v.setIncludeKeys }}
+          onShareAll={p.contact.hasShownVisits && p.contact.shareable ? p.contact.shareChat : undefined}
           confirm={{
             state: d.toldState,
             onConfirm: (by, note) => {

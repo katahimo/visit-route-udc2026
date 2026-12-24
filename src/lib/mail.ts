@@ -7,6 +7,7 @@ import { clientOn } from '../domain/place2';
 import { weekday } from '../domain/time';
 import { visitsOn } from '../patterns';
 import { companionTexts } from './companion';
+import type { MailTravel } from './mailTravel';
 import { type BuiltMail, buildMail, MAILTO_LIMIT, uniqueRecipients } from './mailto';
 import { BICYCLE_NOTE, dayStops, HOME_LABEL, legLinks, type RouteStop, tripLinks } from './mapsLink';
 import { type PrintDay, printDay } from './monthPrint';
@@ -44,6 +45,8 @@ export type MailVisit = {
   client: Client | undefined;
   visit: Visit | undefined;
   companion?: string;
+  /** 前の場所からの移動の目安（lib/mailTravel が付ける。無ければ書かない） */
+  travel?: MailTravel;
 };
 
 /** その日の担当ごとの訪問（訪問の担当。printDay と同じ）と、担当の決まっていない訪問（unassigned。開始の順） */
@@ -88,6 +91,15 @@ function ruleLines(c: Client | undefined, includeKeys: boolean): string[] {
   if (!c) return [];
   const address = c.place.address.trim() !== '' ? [{ label: '住所', text: oneLine(c.place.address) }] : [];
   return [...address, ...visitRuleLines(c, includeKeys)].map((r) => `   ${r.label}：${r.text}`);
+}
+
+/** 移動の目安の行（PRD D502）。「移動：自宅から公共交通で約38分（7:52までに出発）」 */
+function travelLine(v: MailVisit, from: string): string[] {
+  const t = v.travel;
+  if (!t) return [];
+  if (t.minutes === null) return [`   移動：${from}から${t.by}では行けません`];
+  const leave = t.leaveBy === null ? '' : `（${clockText(t.leaveBy)}までに出発）`;
+  return [`   移動：${from}から${t.by}で約${t.minutes}分${leave}`];
 }
 
 /** 本文の〈利用者さん〉の名前（「青葉様」。見つからなければ「（不明）」） */
@@ -168,6 +180,8 @@ export function dayMailText(
   source: PrintDay['source'],
   visits: readonly MailVisit[],
   includeKeys: boolean,
+  /** 移動の目安が時刻表からの平均のとき、乗る便は道順で確かめると添える（PRD D502） */
+  timetable = false,
 ): { subject: string; full: string; short: string[] } {
   const subject = `${mdw(date)}の訪問予定`;
   const head = [`${staff.name}さん`, ''];
@@ -189,6 +203,13 @@ export function dayMailText(
     staff.home && staff.travelMode
       ? dayRouteLinks({ home: staff.home, travelMode: staff.travelMode }, visits, org.terms)
       : { trip: [], notes: [], tripNotes: [], modeNotes: [], legs: [], back: null, shortLegs: [], shortBack: null };
+  const travelNote =
+    timetable && visits.some((v) => v.travel)
+      ? [
+          '※移動の時間は、時刻表から求めた平均の目安です。乗る便の時刻は、出発の前に「道順」を開いて確かめてください。',
+          '',
+        ]
+      : [];
   const hasTrip = route.trip.length > 0;
   /** 区間ごとのリンクがあるか */
   const hasLegs = route.legs.some((l) => l !== null) || route.back !== null;
@@ -248,9 +269,11 @@ export function dayMailText(
       compact ? shortLead : lead,
       '',
       ...block,
+      ...(legs === 'full' ? travelNote : []),
       ...visits.flatMap((v, i) => {
         const leg = legOf(i);
-        return [...visitLines(v, i, detail), ...(leg ? [`   ${leg}`] : [])];
+        const travel = legs === 'full' ? travelLine(v, i === 0 ? HOME_LABEL : nameOf(visits[i - 1]!.client)) : [];
+        return [...visitLines(v, i, detail), ...travel, ...(leg ? [`   ${leg}`] : [])];
       }),
       ...(back ? ['', back] : []),
       ...(dropped.length > 0

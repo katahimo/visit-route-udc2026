@@ -46,7 +46,7 @@ describe('dayMailProgress（確定の文）', () => {
     expect(dayMailProgress({ ...x, state: 'told' })).toBe('この日は確定（伝えた）済みです。');
     expect(dayMailProgress({ ...x, sendable: 0 })).toContain('メールを送れる人がいません');
     expect(dayMailProgress({ ...x, autoDone: true })).toContain('確定を元に戻しました');
-    expect(dayMailProgress(x)).toBe('メールを作った人 1/2人。全員分を作ると、この日を確定（伝えた）にします。');
+    expect(dayMailProgress(x)).toBe('送る操作をした人 1/2人。全員分が済むと、この日を確定（伝えた）にします。');
     expect(dayMailProgress({ ...x, state: 'changed' })).toContain('（伝えたあとの変更も伝えた扱い）');
   });
 });

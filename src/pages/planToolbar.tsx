@@ -1,7 +1,7 @@
 // 日の予定の操作の行（日・週・月で同じ作り・同じ位置。PRD D327・D402）：訪問を1件追加（主）・確定（伝えた）（入）／
 // その他 ▾（欠勤・キャンセル（入）・元に戻す・表示の切り替え・使い方・書き出し（チャット用にコピー・メールで送る・印刷。PRD D419））と、
 // 計算中の進み具合（PRD D249）
-import { Info, Mail, MessageSquareText, Plus, Printer, Share2, Square } from 'lucide-react';
+import { Info, Mail, MessageSquareText, Plus, Printer, Square } from 'lucide-react';
 import type { MenuItem } from '../components/MenuButton';
 import { ScheduleToolbar } from '../components/scheduleParts';
 import { WithIcon } from '../components/ui';
@@ -65,21 +65,18 @@ function exportItemsOf(p: PlanCtx): MenuItem[] {
         ]
       : []),
     ...(p.d.hasPlan || p.d.toldState === 'changed'
-      ? [{ key: 'mail', label: 'メールで送る', icon: Mail, onSelect: () => p.v.setPanel('mail'), testId: 'day-mail' }]
+      ? [
+          {
+            key: 'mail',
+            label: p.contact.shareable ? 'LINE・メールで送る' : 'メールで送る',
+            icon: Mail,
+            onSelect: () => p.v.setPanel('mail'),
+            testId: 'day-mail',
+          },
+        ]
       : []),
     ...(hasVisits
       ? [{ key: 'print', label: '印刷', icon: Printer, onSelect: () => window.print(), testId: 'day-print' }]
-      : []),
-    ...(hasVisits && p.contact.shareable
-      ? [
-          {
-            key: 'share',
-            label: '共有（LINE・他アプリ）',
-            icon: Share2,
-            onSelect: p.contact.shareChat,
-            testId: 'day-chat-share',
-          },
-        ]
       : []),
   ];
   return items.map((x, i) => (i === 0 ? { ...x, group: '書き出し' } : x));

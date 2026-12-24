@@ -3,6 +3,7 @@
 import type { DemoData } from '../contracts/data';
 import { byName, own } from './common';
 import { dayByStaff, dayMailText, mailTo } from './mail';
+import { usesTimetable, withTravel } from './mailTravel';
 import type { BuiltMail } from './mailto';
 import type { PrintDay } from './monthPrint';
 
@@ -19,7 +20,7 @@ export type DayMailRow = {
 /**
  * 日の予定のメールの行：有効な〈スタッフ〉のうち、その日に訪問がある・欠勤／希望休・伝えた内容に担当があった人（名前の順）。
  * notesOn が false なら訪問先の決まりごとを入れず、mapsOn が false なら道順を入れない。confirming（確定の欄から送る）なら
- * 本文の担当を「確定した担当」と書く（PRD D346）
+ * 本文の担当を「確定した担当」と書く（PRD D346）。mapsOn なら移動の目安（分・出発の時刻。PRD D502）も入れる
  */
 export function dayMailRows(
   data: DemoData,
@@ -51,8 +52,9 @@ export function dayMailRows(
       opts.mapsOn ? s : { name: s.name },
       date,
       mailSource,
-      visits,
+      opts.mapsOn ? withTravel(data, s, visits) : visits,
       opts.notesOn && opts.includeKeys,
+      opts.mapsOn && usesTimetable(data, s),
     );
     return {
       key: s.id,
@@ -82,7 +84,7 @@ export function dayMailProgress(x: {
   if (x.sendable === 0)
     return 'メールを送れる人がいません。電話などで伝えたら、下の「確定（伝えた）にする」で確定してください。';
   if (x.autoDone) return '確定を元に戻しました。確定するときは、下の「確定（伝えた）にする」を押してください。';
-  return `メールを作った人 ${x.sent}/${x.sendable}人。全員分を作ると、この日を確定（伝えた）にします${
+  return `送る操作をした人 ${x.sent}/${x.sendable}人。全員分が済むと、この日を確定（伝えた）にします${
     x.state === 'changed' ? '（伝えたあとの変更も伝えた扱い）' : ''
   }。`;
 }

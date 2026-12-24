@@ -5,6 +5,8 @@ import { EmptyNext } from '../components/EmptyNext';
 import type { MenuItem } from '../components/MenuButton';
 import { NextMonthCheck } from '../components/nextMonthCheck';
 import { ScheduleNav } from '../components/ScheduleNav';
+import { SendButton } from '../components/SendButton';
+import { useCanShareText } from '../components/ShareTextButton';
 import { RangeProposalBand, ScheduleToolbar, SelectionBar } from '../components/scheduleParts';
 import { PageHeader } from '../components/ui';
 import { useFeature } from '../components/useFeature';
@@ -49,11 +51,12 @@ export default function WeekPage() {
   const suddenOn = useFeature('sudden');
   /** 週の予定をメールで送る欄（PRD D93。ADR-0017） */
   const [mailOpen, setMailOpen] = useState(false);
+  const shareable = useCanShareText();
   /** メールで送るは「その他 ▾」へ、1行の状態・凡例は「詳しく」へ（入切とも。PRD D402・D393） */
   const moreItems: MenuItem[] = [
     {
       key: 'mail',
-      label: '予定をメールで送る',
+      label: shareable ? '予定をLINE・メールで送る' : '予定をメールで送る',
       icon: Mail,
       onSelect: () => setMailOpen(true),
       testId: 'week-mail',
@@ -104,7 +107,12 @@ export default function WeekPage() {
           onChange: (d) => goWeek(d),
           testId: 'week-title',
         }}
-        actions={next.kind === 'none' ? undefined : <WeekNavActions flow={prepFlow} />}
+        actions={
+          <>
+            {next.kind !== 'none' && <WeekNavActions flow={prepFlow} />}
+            <SendButton onClick={() => setMailOpen(true)} testId="week-send" />
+          </>
+        }
       />
       {/* 要対応の帯（入切とも。PRD D400・D403・D404）。1行の状態（PRD D332）は「詳しく」の中 */}
       <AttentionBand />
