@@ -297,6 +297,19 @@ const steps = sharedPage({
           '「その他 ▾」の「共有（LINE・他アプリ）」：チャット用の文を渡す',
           chat,
         );
+        // スマホの幅でも「その他 ▾」の一覧が操作の行の高さで切れず、項目が押せる
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openDay(page);
+        const list = await openMore(page);
+        const hit = await list.getByTestId('day-chat-copy').evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        });
+        check(hit, '390px：「その他 ▾」の「チャット用にコピー」が切れずに見えて押せる');
+        await closeMore(page);
+        await page.setViewportSize(size);
+        await openDay(page);
       },
     ],
     [

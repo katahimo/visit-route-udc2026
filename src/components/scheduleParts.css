@@ -133,6 +133,10 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+  /* 「その他 ▾」を開いている間は切り取らない（overflow のままだと、浮かせた一覧が行の高さで切れて押せない） */
+  .schedule-toolbar:has(.menu-btn[aria-expanded='true']) {
+    overflow: visible;
+  }
   .schedule-toolbar .tb-label {
     position: absolute;
     width: 1px;
