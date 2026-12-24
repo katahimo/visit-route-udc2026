@@ -2,6 +2,7 @@ import { BookmarkPlus, Copy, MapPin, MessageSquareText } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { DetailsFold } from '../components/DetailsFold';
 import { AddressField } from '../components/placeLookup';
+import { ShareTextButton } from '../components/ShareTextButton';
 import { WithIcon } from '../components/ui';
 import type { Place, VisitType } from '../contracts/documents';
 import { type InquiryWish, VACANCY_MARGIN_DEFAULT, type VacancyCell, type VacancyResult } from '../contracts/vacancy';
@@ -122,10 +123,11 @@ export function TableStage({
               <p className="inquiry-summary" data-testid="inquiry-summary">
                 {summary}
               </p>
-              <div className="row">
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <button type="button" className="btn btn-primary" onClick={onCopy} data-testid="copy-summary">
                   <WithIcon icon={Copy}>要約をコピー</WithIcon>
                 </button>
+                <ShareTextButton text={summary} label="共有" srLabel="空き状況の要約を共有" testId="share-summary" />
               </div>
             </>
           )}

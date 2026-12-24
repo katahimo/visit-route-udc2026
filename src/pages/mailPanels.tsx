@@ -198,12 +198,14 @@ export function WeekMailPanel({
   const rows: MailRow[] = staff.map((s) => {
     const days = byStaff.get(s.id) ?? [];
     const count = days.reduce((n, d) => n + d.visits.length, 0);
+    const text = weekMailText(data.org, s, days);
     return {
       key: s.id,
       name: s.name,
       email: s.email,
       summary: `訪問 ${count}件`,
-      mail: mailTo(s.email, weekMailText(data.org, s, days), limit),
+      mail: mailTo(s.email, text, limit),
+      text: { subject: text.subject, full: text.full },
     };
   });
   const noEmail = rows.filter((r) => !r.email).length;

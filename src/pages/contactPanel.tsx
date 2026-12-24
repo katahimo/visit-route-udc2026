@@ -3,6 +3,7 @@
 import { Check, ClipboardCopy, MessageSquareText, Printer, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MailButton, MailLengthNote } from '../components/mailParts';
+import { ShareTextButton } from '../components/ShareTextButton';
 import { StaffMarkById } from '../components/StaffMark';
 import { SidePanel, WithIcon } from '../components/ui';
 import type { Terms } from '../contracts/documents';
@@ -387,6 +388,7 @@ function ContactMessage({
             コピー
           </WithIcon>
         </button>
+        <ShareTextButton text={text} label="共有" srLabel={`${label}を共有`} testId="contact-share" small />
         {extra}
       </div>
     </div>

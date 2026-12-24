@@ -249,6 +249,70 @@ const steps = sharedPage({
       },
     ],
     [
+      'share-text',
+      async (page) => {
+        // 端末の共有の画面（Web Share。PRD D501）：本物は開かず、渡した文を残す偽物に差し替える
+        const fake = (on) =>
+          page.evaluate((v) => {
+            window.__shared = [];
+            Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => v });
+            Object.defineProperty(navigator, 'share', {
+              configurable: true,
+              value: async (d) => {
+                window.__shared.push(d);
+              },
+            });
+          }, on);
+        await openDay(page);
+        await fake(false);
+        await pressTool(page, 'day-mail', { where: 'more' });
+        const rows = page.getByTestId('day-mail-rows');
+        await rows.waitFor();
+        check((await rows.getByTestId('mail-share').count()) === 0, '共有できない端末では「共有」を出さない');
+        await openDay(page);
+        await fake(true);
+        await pressTool(page, 'day-mail', { where: 'more' });
+        await rows.waitFor();
+        const n = await rows.locator('li').count();
+        check((await rows.getByTestId('mail-share').count()) === n && n > 0, '共有できる端末では全員の行に「共有」', n);
+        await rows.getByTestId('mail-share').first().click();
+        await settle(page, 200);
+        const mail = await page.evaluate(() => window.__shared);
+        check(
+          mail.length === 1 && !!mail[0].title && /\d+:\d\d/.test(mail[0].text),
+          'メールの欄の「共有」：件名と予定の全文を渡す',
+          mail,
+        );
+        await page
+          .locator('section.drawer', { has: page.getByTestId('day-mail-panel') })
+          .getByRole('button', { name: '閉じる' })
+          .first()
+          .click();
+        await settle(page, 200);
+        await pressTool(page, 'day-chat-share', { where: 'more' });
+        await settle(page, 200);
+        const chat = await page.evaluate(() => window.__shared[1]);
+        check(
+          /の予定$/.test(chat?.title ?? '') && /^\d+\/\d+（.）の予定\n■/.test(chat?.text ?? ''),
+          '「その他 ▾」の「共有（LINE・他アプリ）」：チャット用の文を渡す',
+          chat,
+        );
+        // スマホの幅でも「その他 ▾」の一覧が操作の行の高さで切れず、項目が押せる
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openDay(page);
+        const list = await openMore(page);
+        const hit = await list.getByTestId('day-chat-copy').evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        });
+        check(hit, '390px：「その他 ▾」の「チャット用にコピー」が切れずに見えて押せる');
+        await closeMore(page);
+        await page.setViewportSize(size);
+        await openDay(page);
+      },
+    ],
+    [
       'week-mail-button',
       async (page) => {
         await page.goto(`${BASE}#/week`);
