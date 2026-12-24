@@ -36,7 +36,7 @@ export type FirstRunChoice<T extends string> = {
 export const FIRST_RUN_APP_NAME = '訪問ルートAI × GTFS';
 export const FIRST_RUN_PRIVACY = 'ブラウザ内に保存・登録不要';
 export const FIRST_RUN_LEAD =
-  'バスの時刻表（GTFS-JP）から徒歩・待ち・乗換を含む移動時間を端末内で計算し、訪問スタッフの担当と順番を自動で組みます。位置情報は外へ送りません。';
+  'バスの時刻表（GTFS-JP）から徒歩・待ち・乗換を含む移動時間を端末内で計算し、訪問スタッフの担当と順番を自動で組みます。時刻表の取得と計算では、位置情報を外へ送りません。';
 
 /** 画面の見出し・問い・主ボタン（主ボタンは1つ） */
 export const FIRST_RUN_TITLE = '最初の設定';
