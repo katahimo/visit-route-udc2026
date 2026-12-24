@@ -1,5 +1,5 @@
 // デモの地点どうしの、実際の便での行き方の表（PRD D503。ADR-0133）を作り、JSON に書く。
-// 使い方：npx vite-node scripts/build-seed-rides.ts .odpt/Kyoto_City_Bus_GTFS-20261201.zip（zip の取り方は build-seed-transit.ts）
+// 使い方：npx vite-node scripts/build-seed-rides.ts .odpt/Kyoto_City_Bus_GTFS-20261217.zip（zip の取り方は build-seed-transit.ts）
 // 時刻表の全部・大部分は復元できない（基本ライセンス第8条4(1)）：デモの地点の組で乗る停車だけを残し、占める割合を表示して 20% を超えたら止める。
 // 京都市営バスの版が変わったら、build-seed-transit.ts と一緒に作り直す（第4条2(4)）
 import { readFileSync, writeFileSync } from 'node:fs';
