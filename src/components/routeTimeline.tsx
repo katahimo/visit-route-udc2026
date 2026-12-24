@@ -1,7 +1,8 @@
 // 予定の画面の時間軸（PRD D58。design.md §4 pages「予定の画面の時間軸」）。
 // 担当ごとの列を時刻の位置で描く（縦＝07:00〜20:00。はみ出せば広げる）。列の見出し・ドラッグの受け口・印は予定の画面から受け取る
 import './routeTimeline.css';
-import { Car, House, TriangleAlert } from 'lucide-react';
+import './rideBar.css';
+import { Bus, Car, House, TriangleAlert } from 'lucide-react';
 import type { CSSProperties, DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { minutesToHhmm } from '../domain/time';
 import { r0 } from '../lib/common';
@@ -201,24 +202,37 @@ function Leg({
   const short = box.height < LEG_LABEL_MIN_PX;
   // 控えめな表示は「15分」「30分（見込み）」だけ（種類は印で分かる）。ふつうの表示は「移動 15分」
   const text = legWords({ ...leg, late: false }, m);
-  const Icon = leg.late ? TriangleAlert : leg.kind === 'drive' ? Car : House;
+  const Icon = leg.late ? TriangleAlert : leg.kind !== 'drive' ? House : leg.parts ? Bus : Car;
   const classes = ['tl-leg', `is-${leg.kind}`, on ? 'is-on' : '', short ? 'is-short' : '']
     .concat(leg.estimated ? 'is-estimated' : '', leg.late ? 'is-late' : '')
     .join(' ');
   return (
-    <div className={classes} style={box} data-testid="tl-leg">
-      <button
-        type="button"
-        className={`tl-leg-btn leg-btn ${on ? 'is-on' : ''}`}
-        aria-pressed={on}
-        title={`${words}\n${on ? '地図の区間の強調をやめる' : '地図でこの区間を強調する'}`}
-        data-testid={leg.kind === 'toHome' ? 'home-leg' : undefined}
-        onClick={() => onLeg(leg)}
-      >
-        {!short && <Icon size={11} aria-hidden="true" />}
-        <span className={short ? 'sr-only' : undefined}>{short ? words : text}</span>
-      </button>
-    </div>
+    <>
+      {leg.parts && (
+        <div className="tl-ride" style={box} data-testid="tl-ride" aria-hidden="true">
+          {leg.parts.map((x) => (
+            <span
+              key={x.start}
+              className={`ride-part is-${x.kind}`}
+              style={{ top: (x.start - leg.start) * px, height: (x.end - x.start) * px }}
+            />
+          ))}
+        </div>
+      )}
+      <div className={classes} style={box} data-testid="tl-leg">
+        <button
+          type="button"
+          className={`tl-leg-btn leg-btn ${on ? 'is-on' : ''}`}
+          aria-pressed={on}
+          title={`${words}\n${on ? '地図の区間の強調をやめる' : '地図でこの区間を強調する'}`}
+          data-testid={leg.kind === 'toHome' ? 'home-leg' : undefined}
+          onClick={() => onLeg(leg)}
+        >
+          {!short && <Icon size={11} aria-hidden="true" />}
+          <span className={short ? 'sr-only' : undefined}>{short ? words : text}</span>
+        </button>
+      </div>
+    </>
   );
 }
 

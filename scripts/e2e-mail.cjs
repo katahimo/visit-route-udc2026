@@ -283,7 +283,19 @@ const steps = sharedPage({
           'メールの欄の「共有」：件名と予定の全文を渡す',
           mail,
         );
-        check(/移動：.+約\d+分/.test(mail[0]?.text ?? ''), 'メールの欄の「共有」：移動の目安が入る');
+        check(/移動：.+(約\d+分|に出発)/.test(mail[0]?.text ?? ''), 'メールの欄の「共有」：移動の目安か乗る便が入る');
+        // 実際の便（PRD D503）：日の予定のカードと、誰かの文に乗る便
+        await rows.getByTestId('mail-share').evaluateAll((bs) => {
+          window.__shared.length = 1;
+          for (const b of bs) b.click();
+        });
+        await settle(page, 300);
+        const all = await page.evaluate(() => window.__shared.splice(1).map((d) => d.text));
+        check(
+          all.some((t) => /\d+:\d\d 市バス.+ → \d+:\d\d /.test(t)),
+          '公共交通の人の文に、乗る便の時刻・系統・停留所が入る',
+        );
+        check((await page.getByTestId('ride-hop').count()) > 0, '日の予定に「バスの乗り継ぎ」の区間が出る');
         await page.getByTestId('day-chat-share').click();
         await settle(page, 200);
         const chat = await page.evaluate(() => window.__shared[1]);

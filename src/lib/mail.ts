@@ -11,6 +11,7 @@ import type { MailTravel } from './mailTravel';
 import { type BuiltMail, buildMail, MAILTO_LIMIT, uniqueRecipients } from './mailto';
 import { BICYCLE_NOTE, dayStops, HOME_LABEL, legLinks, type RouteStop, tripLinks } from './mapsLink';
 import { type PrintDay, printDay } from './monthPrint';
+import { type DayRides, type Ride, rideLegText, rideTimeText } from './rides';
 import { oneLine, visitRuleLines } from './visitRules';
 
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
@@ -102,6 +103,20 @@ function travelLine(v: MailVisit, from: string): string[] {
   return [`   移動：${from}から${t.by}で約${t.minutes}分${leave}`];
 }
 
+/** 実際の便での行き方の行（PRD D503）。1行目に出る・着く時刻、続けて乗る便ごとに1行 */
+const rideLines = (r: Ride, from: string): string[] => [
+  `   移動：${from}を${rideTimeText(r)}${r.legs.length === 0 ? '（徒歩）' : ''}`,
+  ...r.legs.map((l) => `     ${rideLegText(l)}`),
+];
+
+/** 日の文に添える移動の情報（PRD D502・D503） */
+export type DayMailTravel = {
+  /** 移動の目安が時刻表からの平均か（乗る便は道順で確かめると添える） */
+  averaged: boolean;
+  /** 実際の便での行き方と、その時刻表の名前（「京都市交通局の時刻表（2026-12-01版）」）。無ければ目安だけ */
+  rides?: DayRides & { source: string };
+};
+
 /** 本文の〈利用者さん〉の名前（「青葉様」。見つからなければ「（不明）」） */
 export const nameOf = (c: Client | undefined) => (c ? `${c.displayName}様` : '（不明）');
 
@@ -180,8 +195,7 @@ export function dayMailText(
   source: PrintDay['source'],
   visits: readonly MailVisit[],
   includeKeys: boolean,
-  /** 移動の目安が時刻表からの平均のとき、乗る便は道順で確かめると添える（PRD D502） */
-  timetable = false,
+  travel: DayMailTravel = { averaged: false },
 ): { subject: string; full: string; short: string[] } {
   const subject = `${mdw(date)}の訪問予定`;
   const head = [`${staff.name}さん`, ''];
@@ -203,13 +217,24 @@ export function dayMailText(
     staff.home && staff.travelMode
       ? dayRouteLinks({ home: staff.home, travelMode: staff.travelMode }, visits, org.terms)
       : { trip: [], notes: [], tripNotes: [], modeNotes: [], legs: [], back: null, shortLegs: [], shortBack: null };
-  const travelNote =
-    timetable && visits.some((v) => v.travel)
+  const rides = travel.rides;
+  const travelNote = rides
+    ? [
+        `※バスの時刻は${rides.source}によるもので、遅れは入っていません。出発の前に「道順」で運行を確かめてください。`,
+        '',
+      ]
+    : travel.averaged && visits.some((v) => v.travel)
       ? [
           '※移動の時間は、時刻表から求めた平均の目安です。乗る便の時刻は、出発の前に「道順」を開いて確かめてください。',
           '',
         ]
       : [];
+  const travelOf = (v: MailVisit, i: number) => {
+    const from = i === 0 ? HOME_LABEL : nameOf(visits[i - 1]!.client);
+    const ride = rides?.hops[i];
+    return ride ? rideLines(ride, from) : travelLine(v, from);
+  };
+  const backLines = rides?.back ? rideLines(rides.back, nameOf(visits.at(-1)!.client)).map((x) => x.slice(3)) : [];
   const hasTrip = route.trip.length > 0;
   /** 区間ごとのリンクがあるか */
   const hasLegs = route.legs.some((l) => l !== null) || route.back !== null;
@@ -272,10 +297,9 @@ export function dayMailText(
       ...(legs === 'full' ? travelNote : []),
       ...visits.flatMap((v, i) => {
         const leg = legOf(i);
-        const travel = legs === 'full' ? travelLine(v, i === 0 ? HOME_LABEL : nameOf(visits[i - 1]!.client)) : [];
-        return [...visitLines(v, i, detail), ...travel, ...(leg ? [`   ${leg}`] : [])];
+        return [...visitLines(v, i, detail), ...(legs === 'full' ? travelOf(v, i) : []), ...(leg ? [`   ${leg}`] : [])];
       }),
-      ...(back ? ['', back] : []),
+      ...(back ? ['', ...(legs === 'full' && backLines.length > 0 ? ['■帰り', ...backLines] : []), back] : []),
       ...(dropped.length > 0
         ? [
             '',

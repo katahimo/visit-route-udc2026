@@ -15,6 +15,7 @@ import { dayContactWords, withFirstNotes } from '../lib/contacts';
 import { activeDayVisits } from '../lib/dayPlan';
 import { servedPairsBefore } from '../lib/firstVisit';
 import { contactMailText, mailTo, mdw } from '../lib/mail';
+import { useDayRides } from './planRides';
 import { usePlanData } from './usePlanData';
 import { usePlanDrag } from './usePlanDrag';
 import { useCancelPanel, useConfirmDay, usePlanEdits, useWriteWith } from './usePlanEdits';
@@ -173,6 +174,8 @@ export function usePlanPage() {
   });
   const map = usePlanMap(d, sel, flow.marks);
   const dayRows = useDayRows(d, v.compact);
+  /** 実際の便での行き方（〈スタッフ〉ごと。PRD D503） */
+  const rides = useDayRides(date, d);
   const staffLines = useStaffLines(d);
   return {
     date,
@@ -196,6 +199,7 @@ export function usePlanPage() {
     suddenState,
     map,
     dayRows,
+    rides,
     staffLines,
   };
 }
