@@ -95,7 +95,8 @@ export function MenuButton({
     const el = listRef.current;
     if (!open || !el) return;
     el.style.left = '';
-    const over = el.getBoundingClientRect().right - (window.innerWidth - 8);
+    // window.innerWidth は使わない：スマホでは、はみ出した一覧の分まで広がり、ずらす量が足りなくなる
+    const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
     if (over > 0) el.style.left = `${-over}px`;
   }, [open]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに1回だけ
