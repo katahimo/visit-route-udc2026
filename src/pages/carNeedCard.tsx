@@ -69,7 +69,7 @@ export function CarNeedCard() {
           <ClientNeedTable c={c} clientTerm={data.org.terms.client} />
           <p className="sub" data-testid="car-need-note">
             {[
-              `◎ は公共交通が車より速いか、差が ${SLOW_GAP_MINUTES} 分以内。△ は ${SLOW_GAP_MINUTES} 分を超えて遅い。× は時刻表の表で公共交通で行けない区間です。`,
+              `◎ は公共交通が車より速いか、差が ${SLOW_GAP_MINUTES} 分以内。△ は ${SLOW_GAP_MINUTES} 分を超えて遅い。× は時刻表では行けない区間です。`,
               `車の所要（駐車・玄関まで ${c.parkMinutes} 分を含む）は比べの基準として使うだけです。移動手段は問わず、全員の区間を見ます。`,
               c.unassigned > 0 ? `担当の決まっていない訪問 ${c.unassigned} 件は含めません。` : '',
               c.skipped > 0 ? `位置が無い・移動時間を決めた・表に無い地点の ${c.skipped} 区間は比べていません。` : '',

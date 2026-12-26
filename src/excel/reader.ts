@@ -295,9 +295,10 @@ export class Sheet {
     for (let c = 1; c <= ws.columnCount; c++) {
       const h = textOf(this.read(1, c, `${c}列目の見出し`));
       if (h === '') continue;
-      const key = RENAMED_HEADERS.get(headerKey(h)) ?? headerKey(h);
+      const renamed = RENAMED_HEADERS.get(headerKey(h));
+      const key = renamed ?? headerKey(h);
       if (this.cols.has(key)) {
-        errors.add(sheetMsg(name, `見出し『${h}』の列が2つあります`));
+        errors.add(sheetMsg(name, `見出し『${h}』の列が2つあります${renamed ? `（今の名前は『${renamed}』）` : ''}`));
         continue;
       }
       this.cols.set(key, c);

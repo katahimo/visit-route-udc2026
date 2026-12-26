@@ -52,7 +52,7 @@ export type PermitStaff = {
 
 export type PermitPlan = {
   staff: PermitStaff[];
-  /** 公共交通の人で公共交通で行けないときの手段が車の人がいるのに、時刻表の表が無い（その人の車の訪問は数えられない） */
+  /** 公共交通の人で、行けないときの手段が車の人がいるのに、時刻表の表が無い（その人の車の訪問は数えられない） */
   fallbackWithoutTable: boolean;
 };
 

@@ -33,6 +33,15 @@ describe('全体のブック', () => {
     expect(back.staff).toEqual(d.staff);
   });
 
+  it('前と今の見出しが両方あれば、今の名前を添えて止める', async () => {
+    const d = data();
+    const r = await editAndImport(d, (wb) => {
+      const ws = sheet(wb, personSheetNames(d.org.terms).staff);
+      ws.getRow(1).getCell(ws.columnCount + 1).value = 'バスで行けないときの手段';
+    });
+    expect(fail(r)).toContain('（今の名前は『公共交通で行けないときの手段』）');
+  });
+
   it('「移動手段」の次の列に書き、読み込むと変わらない（無しは空）', async () => {
     const d = data();
     const wb = new ExcelJS.Workbook();

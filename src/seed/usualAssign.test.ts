@@ -1,5 +1,5 @@
 // 初期データのいつもの担当（seed/usualAssign の withUsualStaff）：計算と同じ移動（その人の手段の行列・公共交通の所要の表・
-// 公共交通で行けない組。ADR-0116）で回れる人だけが持つ。初期データ（京都市営バスの表）には公共交通で行けない組が無いので、その組は表を作って確かめる
+// 公共交通で行けない組。ADR-0116）で回れる人だけが持つ。行けない組は、初期データの表に頼らず表を作って確かめる
 import { describe, expect, it } from 'vitest';
 import type { TransitTable } from '../contracts/documents';
 import { addDays } from '../domain/time';

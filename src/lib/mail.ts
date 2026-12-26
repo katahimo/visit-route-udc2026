@@ -113,7 +113,7 @@ const rideLines = (r: Ride, from: string): string[] => [
 export type DayMailTravel = {
   /** 移動の目安が時刻表からの平均か（乗る便は道順で確かめると添える） */
   averaged: boolean;
-  /** 実際の便での行き方と、その時刻表の名前（「京都市交通局の時刻表（2026-12-01版）」）。無ければ目安だけ */
+  /** 実際の便での行き方と、その時刻表の名前（「京都市営バスの時刻表（2026-12-01公開）」）。無ければ目安だけ */
   rides?: DayRides & { source: string };
 };
 

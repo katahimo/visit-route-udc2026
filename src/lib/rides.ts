@@ -121,9 +121,11 @@ export function dayRides(
   return { hops, back: last && !fixed(last) ? hop(last.place, staff.home, last.end, null) : null };
 }
 
-/** 便の時刻の出どころ「京都市交通局の時刻表（2026-12-17版）」（時刻表が2つ以上なら「と」でつなぐ） */
+/** 便の時刻の出どころ「京都市営バスの時刻表（2026-12-17公開）」（時刻表が2つ以上なら「と」でつなぐ） */
 export const rideSourceText = (transit: DemoData['transit']): string =>
-  (transit?.feeds ?? []).map((f) => `${f.orgName}の時刻表（${f.publishedAt}版）`).join('と');
+  (transit?.feeds ?? [])
+    .map((f) => `${f.feedName.replace(/時刻表.*$/, '')}の時刻表（${f.publishedAt}公開）`)
+    .join('と');
 
 /** 「9:59 市バス５ 四条河原町 → 10:12 祇園」 */
 export const rideLegText = (l: RideLeg): string =>

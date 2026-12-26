@@ -41,7 +41,7 @@ const data = (people: Staff[], t: TransitTable | null = table) =>
 const pts = (n: number) => ({ a: n, b: n + 1 });
 
 describe('手段の組ごとの行列（同じ組の人は共有）', () => {
-  it('移動手段と、公共交通なら公共交通で行けないときの手段の組ごとに1つ。無い transitFallback は NONE', () => {
+  it('移動手段と、公共交通なら行けないときの手段の組ごとに1つ。無い transitFallback は NONE', () => {
     const p = compile(
       data([
         transit('n'),
