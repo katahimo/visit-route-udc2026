@@ -152,8 +152,8 @@ export const TRANSIT_TO_DEFAULT = '17:00';
 /** 歩きの上限（分）：時刻表の経路が無く直接歩くとこれを超える出発は「行けない」。出発の半分を超えて行けない組は「バスで行けない」（ADR-0116） */
 export const TRANSIT_WALK_MAX_MIN = 20;
 
-/** 時刻表の取り寄せ先（PRD D455。ADR-0118）：gtfsData＝GTFSデータリポジトリ（gtfs-data.jp）、odpt＝公共交通オープンデータセンター */
-export const TRANSIT_SOURCES = ['gtfsData', 'odpt'] as const;
+/** 時刻表の取り寄せ先（PRD D455。ADR-0118）：gtfsData＝GTFSデータリポジトリ（gtfs-data.jp）、odpt＝公共交通オープンデータセンター、kyotoCity＝京都市オープンデータ（ADR-0134） */
+export const TRANSIT_SOURCES = ['gtfsData', 'odpt', 'kyotoCity'] as const;
 export type TransitSource = (typeof TRANSIT_SOURCES)[number];
 
 /**
@@ -176,7 +176,7 @@ export const transitFeedSchema = z.object({
   publishedAt: dateSchema.optional(),
   /**
    * 取り寄せ先（PRD D455。ADR-0118）。無い（古い表）＝gtfsData。odpt のフィードを使った表は、出典・保証しないこと・
-   * 事業者へ問い合わせないこと・問い合わせ先を画面に出す（公共交通オープンデータ基本ライセンスの利用者への通知）
+   * 事業者へ問い合わせないこと・問い合わせ先を画面に出す（公共交通オープンデータ基本ライセンスの利用者への通知）。kyotoCity は加工したことも
    */
   source: z.enum(TRANSIT_SOURCES).optional(),
 });

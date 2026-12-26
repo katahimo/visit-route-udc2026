@@ -14,8 +14,8 @@ export type RideTrip = { leave: number; legs: RideLeg[]; egress: number };
  * days は、その種類の便が全部走る日（YYYY-MM-DD）→ 種類の番号。無い日は便を出さない
  */
 export type RideTable = {
-  feedId: string;
-  feedVersion: string;
+  /** 作るのに使った時刻表（所要の表 DemoData.transit の feeds と同じ組） */
+  feeds: { feedId: string; feedVersion: string }[];
   points: LatLng[];
   routes: string[];
   stops: string[];

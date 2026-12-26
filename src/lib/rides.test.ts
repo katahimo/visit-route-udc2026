@@ -13,8 +13,7 @@ const A = { lat: 35.05, lng: 135.75 };
 /** 歩けば1時間を超える2地点。行きは 8:02発→8:38着 と 9:02発→9:38着、帰りは 11:02発→11:38着 */
 const trip = (leave: number, from: number, to: number) => `${leave},5,8,0,${from},20,${to},3`;
 const table: RideTable = {
-  feedId: 'F',
-  feedVersion: '1',
+  feeds: [{ feedId: 'F', feedVersion: '1' }],
   points: [HOME, A],
   routes: ['市バス５'],
   stops: ['自宅前', '青葉前'],

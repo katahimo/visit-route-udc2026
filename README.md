@@ -44,7 +44,7 @@ npm test && npm run lint && npm run typecheck && npm run check:code && npm run c
 npm run e2e        # 本物のブラウザの e2e（ビルドと配信も。ADR-0029）
 ```
 
-デモの公共交通の表（`src/seed/transitKyoto.json`）は、ODPT の京都市営バスの GTFS から `scripts/build-seed-transit.ts` で作る。ODPT の開発者登録が要る。zip を落として `.odpt/` に置き（コミットしない）、`npx vite-node scripts/build-seed-transit.ts .odpt/<zip のファイル名>` で作り直す（環境変数 `ODPT_TOKEN` を設定すれば引数なしで取る）。京都市営バスの版が変わったら作り直して公開し直す（公共交通オープンデータ基本ライセンスの更新の義務。ADR-0118）。
+デモの公共交通の表（`src/seed/transitKyoto.json`）は、ODPT の京都市営バスの GTFS から `scripts/build-seed-transit.ts` で作る。ODPT の開発者登録が要る。zip を落として `.odpt/` に置き（コミットしない）、`npx vite-node scripts/build-seed-transit.ts .odpt/<zip のファイル名>` で作り直す（環境変数 `ODPT_TOKEN` を設定すれば引数なしで取る）。京都市営バスの版が変わったら作り直して公開し直す（公共交通オープンデータ基本ライセンスの更新の義務。ADR-0118）。次に作り直すと、京都市営地下鉄の時刻表（`scripts/data/kyoto-subway/`。CC BY 4.0。ADR-0134）も一緒に入る。
 
 デモの実際の便の表（`src/seed/ridesKyoto.json`。ADR-0133）も同じ zip から `npx vite-node scripts/build-seed-rides.ts .odpt/<zip のファイル名>` で作る。所要の表と版が違うと止まるので、先に所要の表を作り直す。
 
@@ -55,5 +55,6 @@ Cloudflare Workers（Worker 名 `visit-route-udc2026`。静的アセットだけ
 ## データの出典
 
 - 公共交通：GTFSデータリポジトリ（gtfs-data.jp）。デモの表は公共交通オープンデータセンター（ODPT）の京都市営バスの GTFS（公共交通オープンデータ基本ライセンス）から作った
+- 地下鉄の時刻表と駅の位置（表を作る材料。今のデモの表にはまだ入っていない）：「京都市営地下鉄時刻表」（京都市、CC BY 4.0）と「国土数値情報（鉄道データ）」（国土交通省、CC BY 4.0）。加工して使う（`scripts/data/kyoto-subway/README.md`）
 - 背景地図：国土地理院（地理院タイル）
 - 住所の検索：zipcloud（郵便番号）・国土地理院（住所検索）、道路の所要：OSRM（OpenStreetMap の道路データ）。どれも押したときだけ

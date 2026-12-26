@@ -114,6 +114,7 @@ export function transitFeedText(feed: TransitTable['feeds'][number]): string {
 export const TRANSIT_SOURCE_INFO: Record<TransitSource, { name: string; url: string }> = {
   gtfsData: { name: 'GTFSデータリポジトリ', url: 'https://gtfs-data.jp/' },
   odpt: { name: '公共交通オープンデータセンター', url: 'https://www.odpt.org/' },
+  kyotoCity: { name: '京都市オープンデータ', url: 'https://data.city.kyoto.lg.jp/dataset/00692/' },
 };
 
 /** 表に使った取り寄せ先（重なりなし。フィードの source が無ければ gtfsData。並びは TRANSIT_SOURCES の順） */
@@ -121,6 +122,10 @@ export function transitSourcesOf(table: Pick<TransitTable, 'feeds'>): TransitSou
   const used = new Set(table.feeds.map((f) => f.source ?? 'gtfsData'));
   return TRANSIT_SOURCES.filter((s) => used.has(s));
 }
+
+/** 京都市営地下鉄の時刻表を使うときの出典（CC BY 4.0：加工したことを書く。駅の位置も。ADR-0134） */
+export const KYOTO_SUBWAY_CREDIT =
+  '地下鉄は「京都市営地下鉄時刻表」（京都市、CC BY 4.0）を加工して作成。駅の位置は「国土数値情報（鉄道データ）」（国土交通省、CC BY 4.0）を加工して作成';
 
 /**
  * アプリの問い合わせ先のメール（公共交通オープンデータ基本ライセンスの利用者への通知で出す。PRD D455）。

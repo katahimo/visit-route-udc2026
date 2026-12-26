@@ -27,10 +27,9 @@ export type DayRides = { hops: (Ride | null)[]; back: Ride | null };
 export type RideStop = { start: number; end: number; clientId: string; place: ClientPlace | undefined };
 
 /** 便の表を使えるか（今の所要の表が、便の表と同じ時刻表から作ったものか） */
-export const usesRideTable = (data: Pick<DemoData, 'transit'>, t: Pick<RideTable, 'feedId' | 'feedVersion'>): boolean =>
-  data.transit?.feeds.length === 1 &&
-  data.transit.feeds[0]!.feedId === t.feedId &&
-  data.transit.feeds[0]!.feedVersion === t.feedVersion;
+export const usesRideTable = (data: Pick<DemoData, 'transit'>, t: Pick<RideTable, 'feeds'>): boolean =>
+  data.transit?.feeds.length === t.feeds.length &&
+  t.feeds.every((f) => data.transit!.feeds.some((g) => g.feedId === f.feedId && g.feedVersion === f.feedVersion));
 
 /** 出る時刻からの徒歩・待ち・乗車の区間 */
 function partsOf(t: RideTrip): RidePart[] {

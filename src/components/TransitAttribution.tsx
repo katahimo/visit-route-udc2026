@@ -2,7 +2,13 @@
 // 公共交通オープンデータセンターのデータを使った表は、利用者への通知（出典・保証しない・事業者へ問い合わせない・問い合わせ先）も出す。
 // 管理者設定の時刻表のカードと移動の診断で同じものを使う
 import type { TransitSource, TransitTable } from '../contracts/documents';
-import { odptNoticeLines, TRANSIT_SOURCE_INFO, transitFeedText, transitSourcesOf } from '../lib/transitView';
+import {
+  KYOTO_SUBWAY_CREDIT,
+  odptNoticeLines,
+  TRANSIT_SOURCE_INFO,
+  transitFeedText,
+  transitSourcesOf,
+} from '../lib/transitView';
 
 /** 使った時刻表の一覧（ライセンスのリンクつき） */
 export function TransitFeedList({ table }: { table: TransitTable }) {
@@ -40,6 +46,7 @@ export function TransitAttribution({ table }: { table: TransitTable | undefined 
         ))}
         （各事業者・自治体の GTFS-JP。ライセンスは使った時刻表の一覧のとおり）
       </p>
+      {sources.includes('kyotoCity') && <p className="sub">{KYOTO_SUBWAY_CREDIT}</p>}
       {sources.includes('odpt') && (
         <ul className="sub" data-testid="transit-odpt-notice">
           {odptNoticeLines().map((l) => (

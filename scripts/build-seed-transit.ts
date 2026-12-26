@@ -1,6 +1,8 @@
 // デモデータに初めから入れておく公共交通の所要の表（PRD D451・D455。ADR-0115・ADR-0118）を作り、JSON に書く。
 // 時刻表は公共交通オープンデータセンター（ODPT）の京都市営バスの GTFS（公共交通オープンデータ基本ライセンス）。
 //
+// 地下鉄は京都市オープンデータの時刻表（CC BY 4.0。scripts/data/kyoto-subway/ に置いてある。ADR-0134）を合わせて、1つの網で乗り継ぐ。
+//
 // 使い方（どちらか）：
 //   1. 開発者サイトのアクセストークンを環境変数で渡して取る：ODPT_TOKEN=... npx vite-node scripts/build-seed-transit.ts
 //   2. データカタログサイトから落とした zip を渡す：npx vite-node scripts/build-seed-transit.ts .odpt/Kyoto_City_Bus_GTFS.zip
@@ -21,6 +23,7 @@ import {
   representativeDate,
   TRANSIT_BANDS_DEFAULT,
 } from '../src/transit';
+import { readKyotoSubway, SUBWAY_META } from './lib/kyotoSubway';
 
 const OUT = 'src/seed/transitKyoto.json';
 /** データカタログサイトの資源の日付（京都市営バス-20261217。有効期間 2026-12-01〜2027-03-31） */
@@ -57,20 +60,28 @@ async function main() {
   const feed = await readGtfsZip(await zipBytes());
   if (!feedNearPoints(feed, points)) throw new Error('デモの地点の近くに停留所がありません');
   const now = Date.now();
-  const date = representativeDate([feed], jstDate(now));
+  const subway = readKyotoSubway().feed;
+  const date = representativeDate([feed, subway], jstDate(now));
   const meta: TransitFeed = feed.version !== undefined ? { ...FEED_META, feedVersion: feed.version } : FEED_META;
   const table = transitTableSchema.parse(
-    buildTransitTable(points, [{ data: feed, meta }], {
-      date,
-      at: now,
-      detourFactor: data.org.lineTravel.detourFactor,
-      // 時間帯ごとの所要（朝・日中・夕。ADR-0132）：移動の診断で時間帯の差を見るだけ（担当表の計算は本体の平均）
-      bands: TRANSIT_BANDS_DEFAULT,
-    }),
+    buildTransitTable(
+      points,
+      [
+        { data: feed, meta },
+        { data: subway, meta: SUBWAY_META },
+      ],
+      {
+        date,
+        at: now,
+        detourFactor: data.org.lineTravel.detourFactor,
+        // 時間帯ごとの所要（朝・日中・夕。ADR-0132）：移動の診断で時間帯の差を見るだけ（担当表の計算は本体の平均）
+        bands: TRANSIT_BANDS_DEFAULT,
+      },
+    ),
   );
   writeFileSync(OUT, `${JSON.stringify(table)}\n`);
   console.log(
-    `${OUT}：${table.points.length}地点・停留所 ${feed.stops.length}・便 ${feed.trips.length}・版 ${meta.feedVersion ?? '（なし）'}・代表日 ${table.date}・バスで行けない組 ${transitUnreachableCount(table)}`,
+    `${OUT}：${table.points.length}地点・停留所 ${feed.stops.length}・便 ${feed.trips.length}・版 ${meta.feedVersion ?? '（なし）'}・代表日 ${table.date}・公共交通で行けない組 ${transitUnreachableCount(table)}`,
   );
 }
 

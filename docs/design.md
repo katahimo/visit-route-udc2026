@@ -385,7 +385,7 @@ flowchart LR
 - 実際の便の表（ADR-0133。PRD D503）：`scripts/build-seed-rides.ts`（`scripts/lib/rideTable.ts` の `buildRideTable`。期限から逆にたどる Connection Scan）で `seed/ridesKyoto.json` を作り、画面は `transit/rides` の `decodeRides`・`lib/rides` で引く。担当表の計算には使わない
 - 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
 - 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
-- 配置：`src/transit/`。デモの初期データには京都市営バスの表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。前の豊岡市の表は地点が合わないので外した
+- 配置：`src/transit/`。デモの初期データには京都市営バスの表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。次に作り直すと、京都市オープンデータの地下鉄の時刻表（`scripts/lib/kyotoSubway.ts`。取り寄せ先 kyotoCity。ADR-0134）も1つの網で計算する。前の豊岡市の表は地点が合わないので外した
 - 完了の条件：
   - [ ] zip・GTFS の読み取り、所要の平均・歩きとの比較・行けない組の判定が上のとおり（テスト `transit/*.test.ts`）
   - [ ] 同じ zip・地点・代表日から同じ表（`Date.now`・乱数を使わない）
@@ -619,7 +619,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | 担当を限る・希望休・印刷 | compile が可否で外す、欠勤のメモで見分ける、印刷専用の経路 | 0014 |
 | 退職・拘束・段階 | 最終勤務日＋一括振り直し、上限は注意だけ、段階が正 | 0015 |
 | 車の移動時間 | 押したときに OSRM の道路の所要の表を取り、地点ごとに近い50件を残す | 0101 |
-| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（担当表の計算は日中の平均1つ。朝・日中・夕の時間帯ごとは移動の診断で見るだけ。デモの地点は実際の便も見せる） | 0115・0132・0133 |
+| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（担当表の計算は日中の平均1つ。朝・日中・夕の時間帯ごとは移動の診断で見るだけ。デモの地点は実際の便も見せる） | 0115・0132・0133・0134 |
 | バスで行けない組 | 表に bit 列で印し、〈スタッフ〉ごとの代わりの手段で計る。移動の行列は手段の組ごと | 0116 |
 | 車が要る訪問 | 今の担当表の区間（手段は問わない）をバスと車（駐車込み）で比べ、◎ 差15分以内・△ 超える・× 行けない に分けて地区・訪問先ごとに数える。車は比べの基準だけで、車に替えた合計は出さない | 0131 |
 | 位置の無い人・遠方 | 位置が無くても組む（移動は30分とみる）。遠方は手で決めた片道の分数 | 0093・0096 |
