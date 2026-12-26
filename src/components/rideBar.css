@@ -8,7 +8,7 @@
   color: #fff;
 }
 .ride-part.is-ride {
-  background: #2a5062;
+  background: var(--bar-bus);
   color: #fff;
 }
 .ride-bar {

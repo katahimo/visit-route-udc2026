@@ -5,6 +5,7 @@
 // 版2（ADR-0053）は混み具合も〈スタッフ〉の表示も同じ「その日の訪問の担当」を数えるので、混み具合の「空き N人」と、その30分が
 // 「空き」の人の数は一致する。純粋関数（データは書き換えない）
 import type { StopTiming } from '../contracts/problem';
+import type { RideLeg } from '../transit/rides';
 import {
   BAR_END,
   BAR_START,
@@ -29,7 +30,12 @@ export type StaffSlot = { start: number; state: StaffSlotState };
 
 /** 1日の時間軸の上の区間の種類：訪問／移動／待ち */
 /** visitId は訪問の区間に付ける（日の画面の担当ごとの1日で、押した訪問を引くため。無くてもよい） */
-export type RoutePart = Span & { kind: 'visit' | 'travel' | 'wait'; visitId?: string };
+export type RoutePart = Span & {
+  kind: 'visit' | 'travel' | 'wait';
+  visitId?: string;
+  /** 移動のうちバスに乗っている区間の便（実際の便が分かるときだけ。PRD D504） */
+  bus?: RideLeg;
+};
 
 /** 状態の呼び方（凡例・title・読み上げで同じ言葉を使う） */
 export const STAFF_SLOT_LABEL: Record<StaffSlotState, string> = {

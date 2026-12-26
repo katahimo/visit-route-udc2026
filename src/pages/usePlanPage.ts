@@ -176,7 +176,7 @@ export function usePlanPage() {
   const dayRows = useDayRows(d, v.compact);
   /** 実際の便での行き方（〈スタッフ〉ごと。PRD D503） */
   const rides = useDayRides(date, d);
-  const staffLines = useStaffLines(d);
+  const staffLines = useStaffLines(d, rides);
   return {
     date,
     setDate,
