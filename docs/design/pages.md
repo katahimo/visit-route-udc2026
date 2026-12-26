@@ -26,7 +26,7 @@
 | `#/week` | `pages/WeekPage.tsx` | 週の予定（時間軸・〈スタッフ〉×曜日・〈利用者さん〉×曜日・ドラッグ）。`?d=`・`?view=`・`?by=`・`?staff=`・`?client=`・`?cf=` | [pages-week.md](pages-week.md) |
 | `#/compare` | `pages/ComparePage.tsx` | 提案を比べる（今の担当とその場で作った提案。保存しない）。`?date=` | [pages-rules.md](pages-rules.md) |
 | `#/vacancy` | `pages/VacancyPage.tsx` | 空き状況と問い合わせの試算・仮押さえ・案内文 | [pages-vacancy.md](pages-vacancy.md) |
-| `#/transit` | `pages/TransitPage.tsx` | 移動の診断（時刻表の表から、バスで行き来できる範囲・地区ごとの集計・要約と CSV。PRD D453） | [pages-transit.md](pages-transit.md) |
+| `#/transit` | `pages/TransitPage.tsx` | 移動の診断（時刻表の表から、公共交通で行き来できる範囲・地区ごとの集計・要約と CSV。PRD D453） | [pages-transit.md](pages-transit.md) |
 | `#/basics` | `pages/BasicsPage.tsx` | 予定と相性の表（行＝繰り返し・列＝曜日。マスで時刻を直す。〈利用者さん〉のタブ） | [pages-basics.md](pages-basics.md) |
 | `#/clients` | `pages/ClientsPage.tsx` | 〈利用者さん〉一覧。行・「開く」で人の画面へ。`?id=` は人の画面へ移る | [pages-clients.md](pages-clients.md) |
 | `#/clients/:id` | `pages/ClientPage.tsx` | 〈利用者さん〉の画面（全画面）：タブ［予定｜基本情報｜担当・相性｜休み］（`?tab=`）・予定のカレンダー（`?cal=`・`?d=`）・節の「直す → 保存」（`?edit=` で節を開いて消す）。`new` は新しい人 | [pages-clients.md](pages-clients.md) |

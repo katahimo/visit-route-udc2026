@@ -1,6 +1,6 @@
 // 移動の診断（PRD D453。ADR-0117）：公共交通の所要の表（GTFS の時刻表から作った表。ADR-0115・0116）から、
-// 訪問先と〈スタッフ〉の自宅がバスでどれだけ行き来できるか・時刻表の所要が直線距離からの見積もりの何倍か・
-// バスが車（駐車・玄関までを含む。PRD D454。ADR-0118）より速い組がどれだけあるか・地区ごとのバスの届きにくさを数える。
+// 訪問先と〈スタッフ〉の自宅が公共交通でどれだけ行き来できるか・時刻表の所要が直線距離からの見積もりの何倍か・
+// 公共交通が車（駐車・玄関までを含む。PRD D454。ADR-0118）より速い組がどれだけあるか・地区ごとの公共交通の届きにくさを数える。
 // 純粋関数（データは書き換えない・外へ送らない）。地区の集計は名前・住所の番地を含めず、自治体の公共交通の計画へ渡せる形にする
 
 import type { DemoData } from '../contracts/data';
@@ -14,18 +14,18 @@ import { hasLocation } from './common';
 import { toCsv } from './csv';
 import { TRANSIT_SOURCE_INFO, transitSourcesOf } from './transitView';
 
-/** バスでの行きやすさの段（行き来できる地点の割合で分ける。表に無い地点は unknown） */
+/** 公共交通での行きやすさの段（行き来できる地点の割合で分ける。表に無い地点は unknown） */
 export type ReachLevel = 'good' | 'part' | 'none' | 'unknown';
 /** 「行きやすい」の下限（行き来できる地点の割合） */
 export const REACH_GOOD_MIN = 0.7;
-/** 「一部だけ」の下限（これ未満は「バスではほぼ行けない」） */
+/** 「一部だけ」の下限（これ未満は「公共交通ではほぼ行けない」） */
 export const REACH_PART_MIN = 0.3;
 
 /** 段の名前（色だけで分けないため、地図の印・表の文字に添える） */
 export const REACH_LABEL: Record<ReachLevel, string> = {
-  good: 'バスで行きやすい',
-  part: '一部だけバスで行ける',
-  none: 'バスではほぼ行けない',
+  good: '公共交通で行きやすい',
+  part: '一部だけ公共交通で行ける',
+  none: '公共交通ではほぼ行けない',
   unknown: '時刻表の表に無い',
 };
 /** 段の短い印（地図の点の中の文字） */
@@ -39,14 +39,14 @@ export type ReachPlace = {
   /** 地区（areaName。市町村＋町名、区のある市は区まで。取り出せなければ「住所なし」） */
   area: string;
   at: LatLng;
-  /** 行き来できる（どちら向きにも「バスで行けない」の印が無い）ほかの地点の数 */
+  /** 行き来できる（どちら向きにも「公共交通で行けない」の印が無い）ほかの地点の数 */
   reach: number;
   /** 比べたほかの地点の数 */
   total: number;
   level: ReachLevel;
   /** 表に所要のある行き先への、時刻表の所要の平均（分。無ければ null） */
   busMin: number | null;
-  /** バスが車（駐車込み）より速いか同じの行き先の数（比べた total のうち。バスで行けない組は車の勝ち） */
+  /** 公共交通が車（駐車込み）より速いか同じの行き先の数（比べた total のうち。公共交通で行けない組は車の勝ち） */
   busWins: number;
 };
 
@@ -55,11 +55,11 @@ export type AreaReach = {
   area: string;
   /** 訪問先（〈利用者さん〉）の数 */
   clients: number;
-  /** そのうち「バスではほぼ行けない」の数 */
+  /** そのうち「公共交通ではほぼ行けない」の数 */
   none: number;
-  /** 訪問先から、ほかの地点へバスで行き来できる割合の平均（0〜1。表に無い訪問先は除く。無ければ null） */
+  /** 訪問先から、ほかの地点へ公共交通で行き来できる割合の平均（0〜1。表に無い訪問先は除く。無ければ null） */
   reachRate: number | null;
-  /** 訪問先から、バスが車（駐車込み）より速いか同じ行き先の割合の平均（0〜1。無ければ null） */
+  /** 訪問先から、公共交通が車（駐車込み）より速いか同じ行き先の割合の平均（0〜1。無ければ null） */
   busWinRate: number | null;
 };
 
@@ -68,7 +68,7 @@ export type TransitDiagnosis = {
   places: ReachPlace[];
   /** 比べた組（向きを区別しない。表に両端のある組だけ） */
   pairs: number;
-  /** そのうちバスで行き来できない組 */
+  /** そのうち公共交通で行き来できない組 */
   blockedPairs: number;
   /**
    * 時刻表の所要 ÷ 直線距離からの見積もり（公共交通 15km/h）の中央値。表に所要の残る組から（1km 未満の近い組は除く）。無ければ null
@@ -76,11 +76,11 @@ export type TransitDiagnosis = {
   ratioMedian: number | null;
   /** その比を計った組の数 */
   ratioPairs: number;
-  /** バスが車（駐車込み）より速いか同じ組の数（pairs のうち。バスで行けない組・表に所要の無い組は車の勝ち） */
+  /** 公共交通が車（駐車込み）より速いか同じ組の数（pairs のうち。公共交通で行けない組・表に所要の無い組は車の勝ち） */
   busWinPairs: number;
   /** 比べた車の駐車・玄関までの分（道路の表があれば道路の補正、無ければ直線の見積もりの値） */
   parkMinutes: number;
-  /** 地区ごと（「バスではほぼ行けない」の多い順、同じなら訪問先の多い順・名前の順） */
+  /** 地区ごと（「公共交通ではほぼ行けない」の多い順、同じなら訪問先の多い順・名前の順） */
   areas: AreaReach[];
 };
 
@@ -106,7 +106,7 @@ export function medianOf(xs: readonly number[]): number | null {
 
 /**
  * 地区の名前（市町村＋町名、区のある市は区まで。取り出せなければ「住所なし」）。合併した旧町の住所（「日高町日置」「城崎町湯島」）は旧町（「日高町」）にまとめる
- * （バスの届き方は旧町の単位で似ており、大字ごとでは1か所ずつに割れて傾向が読めないため）
+ * （公共交通の届き方は旧町の単位で似ており、大字ごとでは1か所ずつに割れて傾向が読めないため）
  */
 export function areaName(address: string): string {
   const a = areaOf(address);
@@ -146,8 +146,8 @@ export function placesOf(data: Pick<DemoData, 'staff' | 'clients'>): PlaceBase[]
 
 /**
  * 移動の診断。表（data.transit）が無ければ null。地点は表の地点と小数5桁で照らす（表に無い地点は unknown で、組にも数えない）。
- * 行き来できる＝どちら向きにも「バスで行けない」の印が無い（表に残さなかった遠い組も、印が無ければ行ける）。
- * バスと車の比べ：表に所要の残る組で、バスの所要（a→b）が車（移動の行列と同じ計り方。駐車・玄関までを含む）以下ならバスの勝ち
+ * 行き来できる＝どちら向きにも「公共交通で行けない」の印が無い（表に残さなかった遠い組も、印が無ければ行ける）。
+ * 公共交通と車の比べ：表に所要の残る組で、バスの所要（a→b）が車（移動の行列と同じ計り方。駐車・玄関までを含む）以下ならバスの勝ち
  */
 export function diagnoseTransit(
   data: Pick<DemoData, 'staff' | 'clients' | 'transit' | 'roads' | 'org'>,
@@ -251,7 +251,7 @@ export const percentText = (r: number | null): string => (r === null ? '—' : `
 
 /**
  * 地区ごとの集計の CSV（自治体の公共交通の計画へ渡す形。名前・番地・緯度経度を含めない）。
- * 列：地区・訪問先の数・バスではほぼ行けない訪問先の数・バスで行き来できる割合（%）・バスが車（駐車込み）より速い割合（%）
+ * 列：地区・訪問先の数・公共交通ではほぼ行けない訪問先の数・公共交通で行き来できる割合（%）・公共交通が車（駐車込み）より速い割合（%）
  */
 export function areaReachCsv(areas: readonly AreaReach[]): string {
   const pct = (r: number | null) => (r === null ? null : Math.round(r * 100));
@@ -259,9 +259,9 @@ export function areaReachCsv(areas: readonly AreaReach[]): string {
     [
       '地区',
       '訪問先の数',
-      'バスではほぼ行けない訪問先の数',
-      'バスで行き来できる割合（%）',
-      'バスが車（駐車込み）より速い割合（%）',
+      '公共交通ではほぼ行けない訪問先の数',
+      '公共交通で行き来できる割合（%）',
+      '公共交通が車（駐車込み）より速い割合（%）',
     ],
     ...areas.map((a) => [a.area, a.clients, a.none, pct(a.reachRate), pct(a.busWinRate)]),
   ]);
@@ -281,17 +281,17 @@ export function diagnosisSummary(d: TransitDiagnosis, table: TransitTable, orgNa
   const lines = [
     `【訪問のための移動の診断】${orgName}`,
     `時刻表：${ops}（${src}。${table.date} の ${table.from}〜${table.to}）`,
-    `訪問先と自宅の ${d.pairs} 組のうち ${d.blockedPairs} 組（${percentText(d.pairs > 0 ? d.blockedPairs / d.pairs : null)}）はバスで行き来できません。`,
-    `訪問先 ${clients.length} か所のうち ${none} か所は、ほかの訪問先・自宅の${Math.round(REACH_PART_MIN * 100)}%未満にしかバスで行けません。`,
+    `訪問先と自宅の ${d.pairs} 組のうち ${d.blockedPairs} 組（${percentText(d.pairs > 0 ? d.blockedPairs / d.pairs : null)}）は公共交通で行き来できません。`,
+    `訪問先 ${clients.length} か所のうち ${none} か所は、ほかの訪問先・自宅の${Math.round(REACH_PART_MIN * 100)}%未満にしか公共交通で行けません。`,
   ];
   lines.push(
-    `バスが車（駐車・玄関まで ${d.parkMinutes} 分を含む）より速いか同じ組は ${d.busWinPairs} 組（${percentText(d.pairs > 0 ? d.busWinPairs / d.pairs : null)}）です。`,
+    `公共交通が車（駐車・玄関まで ${d.parkMinutes} 分を含む）より速いか同じ組は ${d.busWinPairs} 組（${percentText(d.pairs > 0 ? d.busWinPairs / d.pairs : null)}）です。`,
   );
   if (d.ratioMedian !== null)
     lines.push(
-      `バスで行ける組の所要（待ち・徒歩を含む）は、直線距離からの見積もりの約 ${d.ratioMedian} 倍です（${d.ratioPairs} 組の中央値）。`,
+      `公共交通で行ける組の所要（待ち・徒歩を含む）は、直線距離からの見積もりの約 ${d.ratioMedian} 倍です（${d.ratioPairs} 組の中央値）。`,
     );
   if (worst.length > 0)
-    lines.push(`バスが届きにくい地区：${worst.map((a) => `${a.area}（${a.none}/${a.clients} か所）`).join('、')}`);
+    lines.push(`公共交通が届きにくい地区：${worst.map((a) => `${a.area}（${a.none}/${a.clients} か所）`).join('、')}`);
   return lines.join('\n');
 }

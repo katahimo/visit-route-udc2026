@@ -15,6 +15,7 @@ import {
   prefHeader,
   REQ_PREFIX,
   reqHeader,
+  STAFF_TRANSIT_FALLBACK_COL,
   TRAIT_PREFIX,
   type TraitCol,
   traitCols,
@@ -123,7 +124,7 @@ export function readStaffIcon(r: Row, h: string): string | null {
 }
 
 /**
- * 〈スタッフ〉の「バスで行けないときの手段」の列（ADR-0116）：列が無い古いブック・空は undefined（無し＝なし）。
+ * 〈スタッフ〉の「公共交通で行けないときの手段」の列（ADR-0116）：列が無い古いブック・空は undefined（無し＝なし）。
  * 「なし」「自転車」「車（運転できる）」（NONE などの鍵も）でなければ行付きで止めて null
  */
 export function readTransitFallback(r: Row, h: string): TransitFallback | undefined | null {
@@ -159,6 +160,10 @@ export function readTravelMinutes(r: Row): number | null | undefined {
 
 /** 見出しの比べ方（全角半角・コロンの揺れ・空白を許す） */
 const headerKey = nameKey;
+/** 前の名前の見出し（古いブック・名簿）→ 今の見出し（ADR-0134） */
+const RENAMED_HEADERS: ReadonlyMap<string, string> = new Map([
+  [headerKey('バスで行けないときの手段'), headerKey(STAFF_TRANSIT_FALLBACK_COL)],
+]);
 
 /** 値 → 文字（前後の空白は落とす。日付・時刻は 2026-10-13・9:00 の形） */
 export function textOf(v: Prim): string {
@@ -290,7 +295,7 @@ export class Sheet {
     for (let c = 1; c <= ws.columnCount; c++) {
       const h = textOf(this.read(1, c, `${c}列目の見出し`));
       if (h === '') continue;
-      const key = headerKey(h);
+      const key = RENAMED_HEADERS.get(headerKey(h)) ?? headerKey(h);
       if (this.cols.has(key)) {
         errors.add(sheetMsg(name, `見出し『${h}』の列が2つあります`));
         continue;

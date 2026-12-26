@@ -177,7 +177,7 @@ const len = (m: number) => {
 
 /**
  * title・読み上げの文。例「4件・勤務 8:00〜18:00・訪問 9:00〜15:30（訪問 3時間・移動 40分・待ち 1時間）・空き 5時間」。
- * バスに乗る日は「移動 40分・バス 2本（市バス５、市バス46。帰りを除く）」と系統を添える（横棒は帰りの移動を描かない）。勤務の無い人は「勤務なし」、訪問の無い人は「訪問なし」
+ * バスに乗る日は「移動 40分・乗車 2本（市バス５、地下鉄東西線。帰りを除く）」と系統を添える（横棒は帰りの移動を描かない）。勤務の無い人は「勤務なし」、訪問の無い人は「訪問なし」
  */
 export function dayLineText(x: DayLine): string {
   const shift =
@@ -192,7 +192,7 @@ export function dayLineText(x: DayLine): string {
   const inner = [
     `訪問 ${len(x.visit)}`,
     `移動 ${len(x.travel)}`,
-    ...(buses.length > 0 ? [`バス ${buses.length}本（${[...new Set(buses)].join('、')}。帰りを除く）`] : []),
+    ...(buses.length > 0 ? [`乗車 ${buses.length}本（${[...new Set(buses)].join('、')}。帰りを除く）`] : []),
     ...(Math.round(x.wait) > 0 ? [`空き時間（待ち） ${len(x.wait)}`] : []),
   ].join('・');
   return `${x.count}件・${shift}・訪問 ${clockTime(from)}〜${clockTime(to)}（${inner}）・空き ${len(x.free)}`;

@@ -7,7 +7,7 @@ export const TRAVEL_MODES = ['DRIVE', 'BICYCLE', 'WALK', 'TRANSIT'] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
 /**
- * バスで行けないときの手段（移動手段が公共交通の〈スタッフ〉だけに効く。PRD D452。ADR-0116）。
+ * 公共交通で行けないときの手段（移動手段が公共交通の〈スタッフ〉だけに効く。PRD D452。ADR-0116）。
  * NONE＝なし（その組はつながない）、BICYCLE＝自転車、DRIVE＝運転できる（車）
  */
 export const TRANSIT_FALLBACKS = ['NONE', 'BICYCLE', 'DRIVE'] as const;

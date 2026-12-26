@@ -33,7 +33,7 @@ describe('transitSeconds', () => {
     const f = gtfsFeed(STOPS, [...ab([9]), ...ab([9], '30')]);
     const m = transitSeconds([A, B], [f], { date: WED, from: '09:00', to: '09:20' });
     expect(m[0]![1]).toBeCloseTo(30 * 60, 6);
-    // 逆向きの便は無く、歩くと 20分を超える → バスで行けない
+    // 逆向きの便は無く、歩くと 20分を超える → 公共交通で行けない
     expect(m[1]![0]).toBe(Number.POSITIVE_INFINITY);
     expect(m[0]![0]).toBe(0);
   });
@@ -264,7 +264,7 @@ describe('buildTransitTable・feedNearPoints', () => {
     expect(t.unreachable).toEqual(points.map(() => ''));
   });
 
-  it('バスで行けない組は near に入れず、unreachable に印を付ける（近い順 K 件に入らない遠い組と分ける）', () => {
+  it('公共交通で行けない組は near に入れず、unreachable に印を付ける（近い順 K 件に入らない遠い組と分ける）', () => {
     const meta = { orgId: 'o', feedId: 'f', orgName: '市', feedName: 'バス', license: 'CC BY 4.0' };
     // A → B は便あり、B → A・C との組は便なし（歩くと 20分を超える）。A の近く 300m の D は A と歩ける
     const D = north(A, 300);
@@ -281,7 +281,7 @@ describe('buildTransitTable・feedNearPoints', () => {
     expect(marked(3)).toEqual([2]);
   });
 
-  it('時間帯ごとの所要（ADR-0132）：行き先は本体の near と共通。便の無い時間帯はバスで行けない（秒は 0 と印）。渡さなければ作らない', () => {
+  it('時間帯ごとの所要（ADR-0132）：行き先は本体の near と共通。便の無い時間帯は公共交通で行けない（秒は 0 と印）。渡さなければ作らない', () => {
     const meta = { orgId: 'o', feedId: 'f', orgName: '市', feedName: 'バス', license: 'CC BY 4.0' };
     // A → B は 9〜11時台だけ便がある（夕方は無い）
     const feed = gtfsFeed(STOPS, ab([7, 8, 9, 10, 11]));
@@ -331,7 +331,7 @@ describe('encodeMarks・decodeMarks', () => {
   });
 });
 
-describe('pairSeconds（行けない出発と、バスで行けない組）', () => {
+describe('pairSeconds（行けない出発と、公共交通で行けない組）', () => {
   const MAX = 20 * 60;
   const INF = Number.POSITIVE_INFINITY;
   it('経路の無い出発は、歩いて 20分以内なら歩き、超えれば行けない（平均に入れない）', () => {
@@ -341,7 +341,7 @@ describe('pairSeconds（行けない出発と、バスで行けない組）', ()
     expect(pairSeconds([1800, 600], 900, MAX)).toBe(750);
   });
 
-  it('半分を超えて行けなければバスで行けない（ちょうど半分なら行ける出発の平均）', () => {
+  it('半分を超えて行けなければ公共交通で行けない（ちょうど半分なら行ける出発の平均）', () => {
     expect(pairSeconds([1800, INF, INF], 3600, MAX)).toBe(INF);
     expect(pairSeconds([1800, INF], 3600, MAX)).toBe(1800);
     expect(pairSeconds([], 3600, MAX)).toBe(INF);

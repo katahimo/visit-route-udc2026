@@ -292,10 +292,10 @@ const steps = sharedPage({
         await settle(page, 300);
         const all = await page.evaluate(() => window.__shared.splice(1).map((d) => d.text));
         check(
-          all.some((t) => /\d+:\d\d 市バス.+ → \d+:\d\d /.test(t)),
+          all.some((t) => /\d+:\d\d (市バス|地下鉄).+ → \d+:\d\d /.test(t)),
           '公共交通の人の文に、乗る便の時刻・系統・停留所が入る',
         );
-        check((await page.getByTestId('ride-hop').count()) > 0, '日の予定に「バスの乗り継ぎ」の区間が出る');
+        check((await page.getByTestId('ride-hop').count()) > 0, '日の予定に「公共交通の乗り継ぎ」の区間が出る');
         // 担当ごとの1日の横棒のバス（PRD D504）。畳んでいても DOM にあるかで見る
         check(
           (await page.locator('[data-testid="dayline"] .is-st-bus[title*="市バス"]').count()) > 0,

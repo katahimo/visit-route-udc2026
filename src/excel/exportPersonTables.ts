@@ -68,7 +68,7 @@ function personItemCols(base: number, own: Item[], other: Item[]) {
 export function staffTable(data: DemoData, name: string): TableSpec {
   const staffItems = data.items.filter((i) => i.target === 'staff');
   const clientItems = data.items.filter((i) => i.target === 'client');
-  // バスで行けないときの手段（ADR-0116）は「移動手段」の次
+  // 公共交通で行けないときの手段（ADR-0116）は「移動手段」の次
   const fixed = Object.values(STAFF_COLS);
   const after = fixed.indexOf(STAFF_COLS.travelMode) + 1;
   const staffBase = [

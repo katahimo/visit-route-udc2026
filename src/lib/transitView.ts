@@ -75,11 +75,11 @@ export function transitStatusText(
     `${transitDateText(table.date)}の ${table.from}〜${table.to} に10分おきに出たときの平均（徒歩・待ち・乗換を含む）`;
   const no = transitUnreachableCount(table);
   const noText =
-    no > 0 ? `。バスで行けない組が${no}あります（その区間は人ごとのバスで行けないときの手段で計ります）` : '';
+    no > 0 ? `。公共交通で行けない組が${no}あります（その区間は人ごとの公共交通で行けないときの手段で計ります）` : '';
   return missing > 0 ? `${head}${noText}。表に無い地点が${missing}あります（作り直すと入ります）` : `${head}${noText}`;
 }
 
-/** 表で「バスで行けない」と印を付けた組（向きのある組）の数（ADR-0116。印の無い古い表は 0） */
+/** 表で「公共交通で行けない」と印を付けた組（向きのある組）の数（ADR-0116。印の無い古い表は 0） */
 export function transitUnreachableCount(table: TransitTable): number {
   let n = 0;
   for (const code of table.unreachable ?? []) {

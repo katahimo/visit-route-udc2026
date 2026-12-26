@@ -43,7 +43,7 @@ describe('transitView（PRD D451）', () => {
     expect(text).toContain('11月18日（水）の 09:00〜17:00');
     expect(text).toContain('表に無い地点が1あります');
   });
-  it('バスで行けない組を数えて出す（印の無い古い表は出さない）', () => {
+  it('公共交通で行けない組を数えて出す（印の無い古い表は出さない）', () => {
     const marked = {
       ...table,
       near: [[], []],
@@ -52,8 +52,8 @@ describe('transitView（PRD D451）', () => {
     };
     expect(transitUnreachableCount(marked)).toBe(2);
     expect(transitUnreachableCount(table)).toBe(0);
-    expect(transitStatusText(marked, marked.points, () => '')).toContain('バスで行けない組が2あります');
-    expect(transitStatusText(table, table.points, () => '')).not.toContain('バスで行けない');
+    expect(transitStatusText(marked, marked.points, () => '')).toContain('公共交通で行けない組が2あります');
+    expect(transitStatusText(table, table.points, () => '')).not.toContain('公共交通で行けない');
   });
   it('進み具合の文', () => {
     expect(transitProgressText({ phase: 'list', done: 0, total: 1 })).toBe('時刻表の一覧を取っています');

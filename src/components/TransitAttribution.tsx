@@ -44,7 +44,7 @@ export function TransitAttribution({ table }: { table: TransitTable | undefined 
             </a>
           </span>
         ))}
-        （各事業者・自治体の GTFS-JP。ライセンスは使った時刻表の一覧のとおり）
+        （各事業者・自治体の公開データ。ライセンスは使った時刻表の一覧のとおり）
       </p>
       {sources.includes('kyotoCity') && <p className="sub">{KYOTO_SUBWAY_CREDIT}</p>}
       {sources.includes('odpt') && (

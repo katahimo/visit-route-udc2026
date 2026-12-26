@@ -51,7 +51,7 @@ function accessOf(points: readonly LatLng[], net: TransitNetwork, detour: number
 
 /**
  * 出発ごとの所要（秒。経路が無ければ Infinity）と直接歩く秒から、組の所要（秒）。出発ごとに経路と直接歩くのの短いほうをとる。
- * 経路が無く直接歩くと walkMax 秒を超える出発は「行けない」で、平均に入れない。半分を超えて行けない組は Infinity（バスで行けない。ADR-0116）
+ * 経路が無く直接歩くと walkMax 秒を超える出発は「行けない」で、平均に入れない。半分を超えて行けない組は Infinity（公共交通で行けない。ADR-0116）
  */
 export function pairSeconds(bus: ArrayLike<number>, direct: number, walkMax: number): number {
   let sum = 0;
@@ -104,7 +104,7 @@ function fillColumn(
 
 /**
  * 地点 × 地点の公共交通の所要（秒。代表日 date の from〜to の10分おきの出発の平均。全部歩くほうが早い出発は歩き）。
- * 行けない出発（経路が無く、歩くと TRANSIT_WALK_MAX_MIN 分を超える）は平均に入れず、半分を超えて行けない組は Infinity（バスで行けない）。
+ * 行けない出発（経路が無く、歩くと TRANSIT_WALK_MAX_MIN 分を超える）は平均に入れず、半分を超えて行けない組は Infinity（公共交通で行けない）。
  * 複数のフィードを1つの網として乗り継ぐ。自分自身は 0
  */
 export function transitSeconds(
@@ -126,8 +126,8 @@ export function transitSeconds(
 }
 
 /**
- * 1つの出発の地点の行から、所要の近い順に TRANSIT_NEAR_K 件を残す（自分自身・バスで行けない組（Infinity）は除く。秒は整数に丸める）。
- * unreachable はバスで行けない行き先の印（encodeMarks）
+ * 1つの出発の地点の行から、所要の近い順に TRANSIT_NEAR_K 件を残す（自分自身・公共交通で行けない組（Infinity）は除く。秒は整数に丸める）。
+ * unreachable は公共交通で行けない行き先の印（encodeMarks）
  */
 export function nearestTransit(
   from: number,
@@ -148,8 +148,8 @@ export function feedNearPoints(feed: Pick<GtfsFeedData, 'stops'>, points: readon
 }
 
 /**
- * 時間帯ごとの所要の1つ（ADR-0132）：その時間帯の全組の所要 all から、表の本体の near と同じ行き先の秒（バスで行けない組は 0）と、
- * バスで行けない行き先の印を作る
+ * 時間帯ごとの所要の1つ（ADR-0132）：その時間帯の全組の所要 all から、表の本体の near と同じ行き先の秒（公共交通で行けない組は 0）と、
+ * 公共交通で行けない行き先の印を作る
  */
 export function bandOf(
   band: { from: string; to: string },
@@ -170,7 +170,7 @@ export function bandOf(
 }
 
 /**
- * 公共交通の所要の表を作る：transitSeconds の全組から、地点ごとに近い順に TRANSIT_NEAR_K 件を残し、バスで行けない組に印を付ける。
+ * 公共交通の所要の表を作る：transitSeconds の全組から、地点ごとに近い順に TRANSIT_NEAR_K 件を残し、公共交通で行けない組に印を付ける。
  * feeds は使ったフィード（data）とその出典（meta）。at は作った時刻（ms）。bands を渡すと、時間帯ごとの所要（ADR-0132）も作る
  * （行き先は本体の near と共通）
  */

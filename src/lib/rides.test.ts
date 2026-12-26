@@ -5,7 +5,7 @@ import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testk
 import { decodeRides, type RideTable } from '../transit/rides';
 import { dayMailRows } from './dayMail';
 import { MAILTO_LIMIT } from './mailto';
-import { chooseRide, dayRides } from './rides';
+import { chooseRide, dayRides, rideSourceText } from './rides';
 import { type LegSpan, withRides } from './timeline';
 
 const HOME = { lat: 35.0, lng: 135.7 };
@@ -99,6 +99,9 @@ describe('dayRides', () => {
     expect(dayRides(table, d, DATE, { ...d.staff[0]!, travelMode: 'BICYCLE' }, stops(d))).toEqual(none);
     const other = data({ transit: { ...transit, feeds: [{ ...transit.feeds[0]!, feedVersion: '2' }] } });
     expect(dayRides(table, other, DATE, other.staff[0]!, stops(other))).toEqual(none);
+    const more = data({ transit: { ...transit, feeds: [...transit.feeds, { ...transit.feeds[0]!, feedId: 'G' }] } });
+    expect(dayRides(table, more, DATE, more.staff[0]!, stops(more))).toEqual(none);
+    expect(rideSourceText(more.transit)).toBe('テスト交通の時刻表（2026-10-01版）とテスト交通の時刻表（2026-10-01版）');
   });
 });
 
@@ -127,7 +130,7 @@ describe('画面と文', () => {
       }).rows[0]!.text.full;
     const t = text(table);
     expect(t).toContain('   移動：自宅を9:02に出発 → 9:33着\n     9:10 市バス５ 自宅前 → 9:30 青葉前\n');
-    expect(t).toContain('※バスの時刻はテスト交通の時刻表（2026-10-01版）によるもの');
+    expect(t).toContain('※便の時刻はテスト交通の時刻表（2026-10-01版）によるもの');
     expect(t).toContain('■帰り\n移動：青葉様を11:02に出発 → 11:33着');
     expect(text(null)).toContain('公共交通で約40分');
   });

@@ -85,7 +85,7 @@ export function DlRow({ term, value }: { term: string; value: ReactNode }) {
   );
 }
 
-/** 〈スタッフ〉の移動手段（公共交通なら、バスで行けないときの手段も。無ければ「なし」。ADR-0116） */
+/** 〈スタッフ〉の移動手段（公共交通なら、公共交通で行けないときの手段も。無ければ「なし」。ADR-0116） */
 export function StaffTravelRow({ staff: s }: { staff: Staff }) {
   return (
     <>

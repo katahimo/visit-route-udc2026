@@ -126,7 +126,7 @@ export function createDemoData(today: string): DemoData {
     presets: initialPresets(),
     // 点数の基準は「バランス」（ADR-0010）
     scorePresetId: INITIAL_PRESETS[0]!.id,
-    // 公共交通の所要の表（PRD D451・D455。ADR-0115・ADR-0118）：公共交通オープンデータセンターの京都市営バスの時刻表から作ったもの
+    // 公共交通の所要の表（PRD D451・D455。ADR-0115・ADR-0118）：公共交通オープンデータセンターの京都市営バスと京都市オープンデータの地下鉄（ADR-0134）の時刻表から作ったもの
     // （scripts/build-seed-transit.ts。地点どうしの所要の平均だけで、時刻表は入っていない）
     transit: transitTableSchema.parse(transitKyoto),
   };

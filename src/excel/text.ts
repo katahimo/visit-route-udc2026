@@ -287,7 +287,7 @@ export const itemKindLabels = ITEM_KIND_LABELS;
 export const travelModeLabels: Record<TravelMode, string> = TRAVEL_MODE_LABELS;
 export const transitFallbackLabels: Record<TransitFallback, string> = TRANSIT_FALLBACK_LABELS;
 
-/** バスで行けないときの手段のセル（無ければ空。ADR-0116） */
+/** 公共交通で行けないときの手段のセル（無ければ空。ADR-0116） */
 export const transitFallbackCell = (v: TransitFallback | undefined): string =>
   v === undefined ? '' : transitFallbackLabels[v];
 

@@ -1,5 +1,5 @@
 // 公共交通で回れる訪問・車が要る訪問のカード（PRD D499。ADR-0131）：移動の診断の画面に、選んでいる日の月の担当表の区間を
-// ◎ バスで十分・△ バスだと遅い・× バスで行けない に分けた数と割合、地区ごとの内訳、△×の多い訪問先を出す。
+// ◎ 公共交通で十分・△ 公共交通だと遅い・× 公共交通で行けない に分けた数と割合、地区ごとの内訳、△×の多い訪問先を出す。
 // 計算は lib/carNeed（端末の中だけ）。訪問先の名前は画面の中だけ（要約・CSV には入れない）
 import { Signpost } from 'lucide-react';
 import { useMemo } from 'react';
@@ -50,7 +50,7 @@ export function CarNeedCard() {
         <>
           <p>
             {data.org.terms.staff} {c.staff} 人の訪問のあいだと自宅との行き帰り {total}{' '}
-            区間を、バスと車の所要で比べました。
+            区間を、公共交通と車の所要で比べました。
           </p>
           <div className="transit-tiles">
             {NEED_LEVELS.map((l) => (
@@ -69,7 +69,7 @@ export function CarNeedCard() {
           <ClientNeedTable c={c} clientTerm={data.org.terms.client} />
           <p className="sub" data-testid="car-need-note">
             {[
-              `◎ はバスが車より速いか、差が ${SLOW_GAP_MINUTES} 分以内。△ は ${SLOW_GAP_MINUTES} 分を超えて遅い。× は時刻表の表でバスで行けない区間です。`,
+              `◎ は公共交通が車より速いか、差が ${SLOW_GAP_MINUTES} 分以内。△ は ${SLOW_GAP_MINUTES} 分を超えて遅い。× は時刻表の表で公共交通で行けない区間です。`,
               `車の所要（駐車・玄関まで ${c.parkMinutes} 分を含む）は比べの基準として使うだけです。移動手段は問わず、全員の区間を見ます。`,
               c.unassigned > 0 ? `担当の決まっていない訪問 ${c.unassigned} 件は含めません。` : '',
               c.skipped > 0 ? `位置が無い・移動時間を決めた・表に無い地点の ${c.skipped} 区間は比べていません。` : '',

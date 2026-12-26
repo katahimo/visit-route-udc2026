@@ -13,7 +13,7 @@ import { activeVisitsOn } from './month';
 /** 期間の日数の上限（申請の一覧を作る範囲。長すぎると計算が重い） */
 export const PERMIT_MAX_DAYS = 92;
 
-/** 車で回る理由：車の人／公共交通の人がバスで行けない区間を車で行く（バスで行けないときの手段が車。ADR-0116） */
+/** 車で回る理由：車の人／公共交通の人が公共交通で行けない区間を車で行く（公共交通で行けないときの手段が車。ADR-0116） */
 export type PermitVia = 'drive' | 'fallback';
 
 /** 訪問先1か所（同じ〈スタッフ〉・同じ住所の訪問をまとめたもの） */
@@ -52,7 +52,7 @@ export type PermitStaff = {
 
 export type PermitPlan = {
   staff: PermitStaff[];
-  /** 公共交通の人でバスで行けないときの手段が車の人がいるのに、時刻表の表が無い（その人の車の訪問は数えられない） */
+  /** 公共交通の人で公共交通で行けないときの手段が車の人がいるのに、時刻表の表が無い（その人の車の訪問は数えられない） */
   fallbackWithoutTable: boolean;
 };
 
@@ -124,7 +124,7 @@ type Ctx = {
   unreachable: ((a: LatLng, b: LatLng) => boolean) | null;
 };
 
-/** その人がその日の訪問のうち車で行くもの（訪問・時刻の順）。車の人は全部、バスで行けないときに車の人は来る区間がバスで行けない訪問 */
+/** その人がその日の訪問のうち車で行くもの（訪問・時刻の順）。車の人は全部、公共交通で行けないときに車の人は来る区間が公共交通で行けない訪問 */
 function carVisitsOfDay(s: Staff, day: Visit[], date: string, ctx: Ctx): Visit[] {
   const mine = day.filter((v) => v.staffId === s.id).sort((a, b) => spanOf(a).start - spanOf(b).start);
   if (s.travelMode === 'DRIVE') return mine;

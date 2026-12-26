@@ -319,7 +319,7 @@ describe('速さ', () => {
 });
 
 describe('2026-10-14 の報告の再現：終日の欠勤で担当が変わらない（振り直しは現在時刻に左右されない）', () => {
-  // 報告は seed の 10/14 の s4。京都市営バスの表を入れてから素朴な案の s4 は午後だけになったので、午前と午後に訪問のある s8 で確かめる
+  // 報告は seed の 10/14 の s4。公共交通の表を入れてから素朴な案の担当が変わったので、午前と午後に訪問のある s8 で確かめる
   // （元の案は素朴な案。s8 に 10:00・13:00・15:30 の訪問がある）
   const today = '2026-10-14';
   const data = createDemoData(today);
@@ -336,9 +336,10 @@ describe('2026-10-14 の報告の再現：終日の欠勤で担当が変わら�
     expect(t.map((x) => x.visitId).sort()).toEqual([...(base[sid] ?? [])].sort());
     const r = reassign(p, base, t);
     expect(r.routes[sid] ?? []).toEqual([]);
-    // リハビリ（ADR-0012 の seed）は理学療法士の s7 に入る（s7 の午後に重なる訪問が無い）。入らない訪問は無い
+    // 欠勤と関係ないリハビリ（ADR-0012 の seed）は、元の担当の s4 のまま動かない。入らない訪問は無い
     expect(r.unplaced).toEqual([]);
-    expect(r.routes.s7 ?? []).toContain(`${today}_c7-rehab`);
+    expect(base.s4 ?? []).toContain(`${today}_c7-rehab`);
+    expect(r.routes.s4 ?? []).toContain(`${today}_c7-rehab`);
     expect(leftOf(p, { problem: plain, routes: r.routes }, [sid])).toEqual([]);
   });
   it('午前だけの欠勤：s8 の午前の訪問は振り直され、午後の訪問は s8 のまま', () => {

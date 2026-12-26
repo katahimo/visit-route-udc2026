@@ -59,7 +59,7 @@ export function ParkingPermitCard() {
         <SectionTitle icon={CarFront}>駐車許可の申請の下ごしらえ</SectionTitle>
       </div>
       <p className="sub">
-        車で回る訪問（移動手段が車の{terms.staff}と、バスで行けない区間を車で行く{terms.staff}
+        車で回る訪問（移動手段が車の{terms.staff}と、公共交通で行けない区間を車で行く{terms.staff}
         の訪問）を、管轄の警察署ごとにまとめます。京都府警の駐車許可は車ごと・場所ごとで、一覧表は警察署ごとに分けて作ります。
         許可を受けられるかは警察署が個別に審査します（
         <a href={PERMIT_GUIDE_URL} target="_blank" rel="noreferrer">
@@ -98,7 +98,7 @@ export function ParkingPermitCard() {
       {plan && <PermitSummary plan={plan} staffTerm={terms.staff} />}
       {plan?.fallbackWithoutTable && (
         <p className="sub" data-testid="permit-no-table">
-          公共交通の時刻表の表が無いため、バスで行けない区間を車で行く{terms.staff}の訪問は数えていません。
+          公共交通の時刻表の表が無いため、公共交通で行けない区間を車で行く{terms.staff}の訪問は数えていません。
         </p>
       )}
       <div className="row">
@@ -145,7 +145,7 @@ function PermitSummary({
             s.stations.map((g, i) => (
               <tr key={`${s.staffId}-${g.station}`}>
                 <td>{i === 0 ? s.staffName : ''}</td>
-                <td>{i === 0 ? (s.via === 'drive' ? 'すべて（車）' : 'バスで行けない区間') : ''}</td>
+                <td>{i === 0 ? (s.via === 'drive' ? 'すべて（車）' : '公共交通で行けない区間') : ''}</td>
                 <td>{g.known ? g.station : <span className="warn-text">{g.station}（確かめる）</span>}</td>
                 <td className="num">{g.places.length}</td>
                 <td>{weekdaysText([...new Set(g.places.flatMap((p) => p.weekdays))])}</td>

@@ -15,7 +15,7 @@ const PART_LABEL: Record<RoutePart['kind'], string> = { visit: '訪問', travel:
 
 /** 区間の title。バスは「9:59 市バス５ 四条河原町 → 10:12 祇園」（PRD D504） */
 const partTitle = (x: RoutePart): string =>
-  x.bus ? `バス ${rideLegText(x.bus)}` : `${clockTime(x.start)}〜${clockTime(x.end)} ${PART_LABEL[x.kind]}`;
+  x.bus ? rideLegText(x.bus) : `${clockTime(x.start)}〜${clockTime(x.end)} ${PART_LABEL[x.kind]}`;
 
 /** 軸の中の正時（0時からの分）。両端は含まない（1時間の隙間の位置） */
 function hoursInside(range: { start: number; end: number }): number[] {

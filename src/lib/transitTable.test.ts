@@ -13,7 +13,7 @@ import {
 } from './transitTable';
 
 const A = { lat: 35.54321, lng: 134.81234 };
-// 歩いて 20分以内（バスで行けない組にならない）
+// 歩いて 20分以内（公共交通で行けない組にならない）
 const B = north(A, 1_000);
 const NOW = Date.parse('2026-11-15T03:00:00Z');
 

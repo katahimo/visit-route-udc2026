@@ -14,7 +14,7 @@ export function travelOf(problem: Problem, staff: number): TravelMatrix {
 }
 
 /**
- * 列の区間のうち、つながない組（バスで行けない。TravelMatrix.blocked）の番号：k は visits[k] に来る区間、
+ * 列の区間のうち、つながない組（公共交通で行けない。TravelMatrix.blocked）の番号：k は visits[k] に来る区間、
  * visits.length は最後の訪問から自宅へ帰る区間。無ければ空
  */
 export function blockedLegs(problem: Problem, staff: number, visits: ArrayLike<number>): number[] {
@@ -91,7 +91,7 @@ export function scheduleRoute(
   let prevEnd = 0;
   for (let k = 0; k < visits.length; k++) {
     const v = problem.visits[visits[k]!]!;
-    // つながない組（バスで行けない）は strict では不可。lenient は歩いた見込みで続ける（採点が違反にする）
+    // つながない組（公共交通で行けない）は strict では不可。lenient は歩いた見込みで続ける（採点が違反にする）
     if (mode === 'strict' && blocked?.[prevPoint]![v.point]) return null;
     const travelIn = travel[prevPoint]![v.point]!;
     meters += dist[prevPoint]![v.point]!;

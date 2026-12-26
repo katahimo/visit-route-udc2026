@@ -1,4 +1,4 @@
-// 移動・遠方（出張）・バスで行けないの理由のキーと文（PRD D429・D452。ADR-0096・ADR-0116）。担当なしの理由・守れない条件の案内が使う。
+// 移動・遠方（出張）・公共交通で行けないの理由のキーと文（PRD D429・D452。ADR-0096・ADR-0116）。担当なしの理由・守れない条件の案内が使う。
 // 理由の文は evaluate（explain の担当なしの理由・採点の必須の違反）が matching/travel の文で作る。ここはその見分けと案内の文をまとめる
 import { type ClientPlace, TRANSIT_WALK_MAX_MIN } from '../contracts/documents';
 import {
@@ -10,7 +10,7 @@ import {
   TRAVEL_TOO_FAR_WORD,
 } from '../matching';
 
-/** 移動・遠方（出張）・バスで行けないの理由のキー（Reason.ruleId と同じ） */
+/** 移動・遠方（出張）・公共交通で行けないの理由のキー（Reason.ruleId と同じ） */
 export type TravelReasonKey = typeof TRAVEL_TOO_FAR_RULE_ID | typeof FAR_TRIP_RULE_ID | typeof NO_TRANSIT_RULE_ID;
 
 /** 直す所：client＝〈利用者さん〉の画面の場所の節（移動時間・遠方）、staff＝〈スタッフ〉の画面（移動手段） */
@@ -52,15 +52,15 @@ const TRAVEL_REASONS: Record<
     word: NO_TRANSIT_LABEL,
     at: 'staff',
     hint: (t) =>
-      `公共交通の時刻表では行けない区間があります（便が無いか停留所が遠く、歩くと${TRANSIT_WALK_MAX_MIN}分を超えます）。${t.staff}の移動手段の「バスで行けないときの手段」を自転車か車（運転できる）にすると、その区間をその手段で計って組めます`,
+      `公共交通の時刻表では行けない区間があります（便が無いか停留所が遠く、歩くと${TRANSIT_WALK_MAX_MIN}分を超えます）。${t.staff}の移動手段の「公共交通で行けないときの手段」を自転車か車（運転できる）にすると、その区間をその手段で計って組めます`,
   },
 };
 
 const TRAVEL_REASON_KEYS = [TRAVEL_TOO_FAR_RULE_ID, FAR_TRIP_RULE_ID, NO_TRANSIT_RULE_ID] as const;
 
 /**
- * 理由が移動・遠方（出張）・バスで行けないのものなら、そのキーと直し方の案内と直す所（ruleId か、文の言葉で見分ける。
- * ruleId の無い必須の違反は label だけ渡す）。違えば null。移動・遠方は〈利用者さん〉の画面の場所の節、バスで行けないは〈スタッフ〉の移動手段で直す。
+ * 理由が移動・遠方（出張）・公共交通で行けないのものなら、そのキーと直し方の案内と直す所（ruleId か、文の言葉で見分ける。
+ * ruleId の無い必須の違反は label だけ渡す）。違えば null。移動・遠方は〈利用者さん〉の画面の場所の節、公共交通で行けないは〈スタッフ〉の移動手段で直す。
  * place はその〈利用者さん〉の移動時間・遠方（分かれば。案内の文を分ける）
  */
 export function travelReasonOf(

@@ -64,7 +64,7 @@ describe('dayLines（担当ごとの1日。PRD D84）', () => {
     // ほかの区間は変わらない
     expect(a.parts[0]).toEqual(plain.parts[0]);
     expect(a.parts.slice(-3)).toEqual(plain.parts.slice(-3));
-    expect(dayLineText(a)).toContain('・バス 1本（市バス５。帰りを除く）');
+    expect(dayLineText(a)).toContain('・乗車 1本（市バス５。帰りを除く）');
     expect(dayLineText(plain)).not.toContain('バス');
     // 訪問の数と合わない行き方は使わない
     expect(line([ride]).parts).toEqual(plain.parts);
@@ -96,7 +96,7 @@ describe('dayLines（担当ごとの1日。PRD D84）', () => {
       ['travel', 655, 663],
       ['visit', 660, 720],
     ]);
-    expect(dayLineText(a)).toContain('・バス 3本（市バス５、市バス46。帰りを除く）');
+    expect(dayLineText(a)).toContain('・乗車 3本（市バス５、市バス46。帰りを除く）');
     expect(dayLineText(a)).not.toContain('待ち');
   });
 

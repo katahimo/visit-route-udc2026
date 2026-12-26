@@ -24,19 +24,19 @@ export const travelTooFarLabel = (minutes: number): string =>
   `${TRAVEL_TOO_FAR_WORD}（片道 約${Math.round(minutes)}分）`;
 
 /**
- * バスで行けない理由の ruleId（ADR-0116）：移動手段が公共交通で、バスで行けないときの手段が無い人には、公共交通の所要の表で
- * 「バスで行けない」組をつながない（evaluate の explain が担当なしの理由に、採点が手で入れた担当の必須の違反に出す）
+ * 公共交通で行けない理由の ruleId（ADR-0116）：移動手段が公共交通で、公共交通で行けないときの手段が無い人には、公共交通の所要の表で
+ * 「公共交通で行けない」組をつながない（evaluate の explain が担当なしの理由に、採点が手で入れた担当の必須の違反に出す）
  */
 export const NO_TRANSIT_RULE_ID = 'noTransit';
-/** バスで行けない理由の文 */
-export const NO_TRANSIT_LABEL = 'バスで行けない';
+/** 公共交通で行けない理由の文 */
+export const NO_TRANSIT_LABEL = '公共交通で行けない';
 
 /** 遠方（出張）の訪問の日にほかの訪問を並べたときの理由の ruleId（ADR-0096） */
 export const FAR_TRIP_RULE_ID = 'farTrip';
 /** 遠方（出張）の訪問の日にほかの訪問を並べたときの理由の文 */
 export const FAR_TRIP_LABEL = '遠方（出張）の日はほかの訪問を入れません';
 
-/** 手段の組：移動手段と、公共交通ならバスで行けないときの手段（ほかの手段では NONE） */
+/** 手段の組：移動手段と、公共交通なら公共交通で行けないときの手段（ほかの手段では NONE） */
 type TravelProfile = { mode: TravelMode; fallback: TransitFallback };
 
 /** 〈スタッフ〉の手段の組（transitFallback が無ければ NONE。公共交通でなければ効かないので NONE にそろえる） */
@@ -74,7 +74,7 @@ function driveLeg(a: LatLng, b: LatLng, road: RoadModel | null, line: LineTravel
 
 /**
  * 車の区間の移動（分）。移動の行列と同じ計り方（道路の表と補正があればそれ、無ければ直線距離の見積もり＋駐車・玄関まで）。
- * 移動の診断で、バスと車（駐車込み）を比べるのに使う（PRD D454。ADR-0118）
+ * 移動の診断で、公共交通と車（駐車込み）を比べるのに使う（PRD D454。ADR-0118）
  */
 export function carMinutes(a: LatLng, b: LatLng, road: RoadModel | null, line: LineTravel): number {
   return driveLeg(a, b, road, line).minutes;
@@ -87,7 +87,7 @@ function lineLeg(a: LatLng, b: LatLng, mode: TravelMode, line: LineTravel): Leg 
 }
 
 /**
- * 表で「バスで行けない」組（ADR-0116）：バスで行けないときの手段で計る。自転車は直線距離からの見積もり、車は車の区間と同じ
+ * 表で「公共交通で行けない」組（ADR-0116）：公共交通で行けないときの手段で計る。自転車は直線距離からの見積もり、車は車の区間と同じ
  * （道路の表と補正があればそれ）。手段が無ければ、つながない組（blocked）として歩いた見込みを入れる（手で入れた担当の時刻に使う）
  */
 function fallbackLeg(a: LatLng, b: LatLng, p: TravelProfile, road: RoadModel | null, line: LineTravel): Leg {
@@ -106,8 +106,8 @@ function fallbackLeg(a: LatLng, b: LatLng, p: TravelProfile, road: RoadModel | n
 }
 
 /**
- * 公共交通の区間：公共交通の所要の表（GTFS の時刻表。待ち・歩きを含む）に組があればその所要。表で「バスで行けない」組は
- * バスで行けないときの手段（fallbackLeg）。表に残さなかった遠い組は、直線距離からの見積もりと残した一番遠い組の所要の大きいほう
+ * 公共交通の区間：公共交通の所要の表（GTFS の時刻表。待ち・歩きを含む）に組があればその所要。表で「公共交通で行けない」組は
+ * 公共交通で行けないときの手段（fallbackLeg）。表に残さなかった遠い組は、直線距離からの見積もりと残した一番遠い組の所要の大きいほう
  * （道路の表と同じ）。距離は直線距離からの見積もりのまま（交通費の計算は変えない）
  */
 function transitLeg(
@@ -123,7 +123,7 @@ function transitLeg(
 }
 
 /**
- * バスの区間の移動（分）。表で「バスで行けない」組は null。表に組があればその所要、表に残さなかった遠い組は直線距離からの見積もりと
+ * バスの区間の移動（分）。表で「公共交通で行けない」組は null。表に組があればその所要、表に残さなかった遠い組は直線距離からの見積もりと
  * 残した一番遠い組の所要の大きいほう（移動の行列の公共交通の区間と同じ計り方）。車が要る訪問の札で、車（carMinutes）と比べるのに使う（ADR-0131）
  */
 export function busMinutes(a: LatLng, b: LatLng, transit: TransitModel, line: LineTravel): number | null {
@@ -188,10 +188,10 @@ function matrixOf(
 /**
  * 地点どうしの移動（分）と距離（m）の行列（地点は先に自宅、続いて訪問先）。keys は地点の鍵で、同じ鍵なら位置が未登録でも 0 分。
  * fixed は地点ごとの手で決めた移動時間（片道・分。自宅・決めていない訪問先は null）。
- * road は道路の所要の表（ADR-0101。取っていなければ null）：車の区間（車の人と、バスで行けないときに車の人）に使う。
+ * road は道路の所要の表（ADR-0101。取っていなければ null）：車の区間（車の人と、公共交通で行けないときに車の人）に使う。
  * transit は公共交通の所要の表（作っていなければ null）：公共交通の人の区間に使う。line は直線距離からの見積もりの係数。
  *
- * 手段の組（移動手段と、公共交通ならバスで行けないときの手段）ごとに行列を1つ作り、その組の人の区間（自宅が絡む区間も訪問先どうしも）を
+ * 手段の組（移動手段と、公共交通なら公共交通で行けないときの手段）ごとに行列を1つ作り、その組の人の区間（自宅が絡む区間も訪問先どうしも）を
  * その人の手段で計る（ADR-0116。前は訪問先どうしを事業所の多数決の手段で計っていた）。staffTravel[i] は staffDocs[i] の行列の添字で、
  * 同じ組の人は同じ行列を共有する（組は多くても数個なので、行列も数個）。担当の決まらない計算は無い（どの計算も担当の行列を引く。
  * 点数の下限は担当できる人の行列の最小を使う。evaluate の normalize）

@@ -1,4 +1,4 @@
-// 日の予定の「バスの乗り継ぎ」のカード（PRD D503。ADR-0133）：公共交通の〈スタッフ〉ごとに、区間の行き方（実際の便）を帯で出す。
+// 日の予定の「公共交通の乗り継ぎ」のカード（PRD D503。ADR-0133）：公共交通の〈スタッフ〉ごとに、区間の行き方（実際の便）を帯で出す。
 // 使える便の表が無いデータ・日では出さない
 
 import { BusFront } from 'lucide-react';
@@ -10,7 +10,7 @@ import { useRideTable } from '../components/useRideTable';
 import { own } from '../lib/common';
 import { clockTime } from '../lib/dateText';
 import { HOME_LABEL } from '../lib/mapsLink';
-import { type DayRides, dayRides, type Ride } from '../lib/rides';
+import { type DayRides, dayRides, type Ride, rideSourceText } from '../lib/rides';
 import type { usePlanData } from './usePlanData';
 import type { PlanCtx } from './usePlanPage';
 
@@ -61,15 +61,14 @@ export function PlanRideCard({ p }: { p: PlanCtx }) {
   if (people.length === 0) return null;
   const scale = Math.max(...people.flatMap((x) => x.hops.map((h) => h.ride.arrive - h.ride.leave)));
   const late = (hops: readonly Hop[]) => hops.filter((h) => h.ride.late > 0).length;
-  const feed = d.data.transit?.feeds[0];
+  const source = rideSourceText(d.data.transit);
   return (
-    <section className="card stack" aria-label="バスの乗り継ぎ" data-testid="plan-rides">
+    <section className="card stack" aria-label="公共交通の乗り継ぎ" data-testid="plan-rides">
       <SectionTitle icon={BusFront} aside={<RideLegend />}>
-        バスの乗り継ぎ（実際の便）
+        公共交通の乗り継ぎ（実際の便）
       </SectionTitle>
       <p className="sub">
-        次の訪問に間に合う便のうち、いちばん遅く出られるものです。{feed?.orgName}の時刻表（{feed?.publishedAt}
-        版）によるもので、遅れは入っていません。
+        次の訪問に間に合う便のうち、いちばん遅く出られるものです。{source}によるもので、遅れは入っていません。
       </p>
       <div className="ride-people">
         {people.map(({ sid, hops }, i) => (
@@ -78,7 +77,7 @@ export function PlanRideCard({ p }: { p: PlanCtx }) {
               <StaffMark staff={d.staffById.get(sid)} size="sm" /> {d.staffName(sid)}
               <span className="sub">
                 {' '}
-                バス・徒歩の移動 {hops.length}回{late(hops) > 0 && `・間に合う便の無い区間 ${late(hops)}`}
+                乗車・徒歩の移動 {hops.length}回{late(hops) > 0 && `・間に合う便の無い区間 ${late(hops)}`}
               </span>
             </summary>
             <ol className="ride-hops">
