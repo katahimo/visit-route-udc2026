@@ -149,11 +149,11 @@ export const TRANSIT_FEEDS_MAX = 100;
 /** 代表の時間帯の既定（この間の10分おきの出発の所要を平均する） */
 export const TRANSIT_FROM_DEFAULT = '09:00';
 export const TRANSIT_TO_DEFAULT = '17:00';
-/** 歩きの上限（分）：時刻表の経路が無く直接歩くとこれを超える出発は「行けない」。出発の半分を超えて行けない組は「バスで行けない」（ADR-0116） */
+/** 歩きの上限（分）：時刻表の経路が無く直接歩くとこれを超える出発は「行けない」。出発の半分を超えて行けない組は「公共交通で行けない」（ADR-0116） */
 export const TRANSIT_WALK_MAX_MIN = 20;
 
-/** 時刻表の取り寄せ先（PRD D455。ADR-0118）：gtfsData＝GTFSデータリポジトリ（gtfs-data.jp）、odpt＝公共交通オープンデータセンター */
-export const TRANSIT_SOURCES = ['gtfsData', 'odpt'] as const;
+/** 時刻表の取り寄せ先（PRD D455。ADR-0118）：gtfsData＝GTFSデータリポジトリ（gtfs-data.jp）、odpt＝公共交通オープンデータセンター、kyotoCity＝京都市オープンデータ（ADR-0134） */
+export const TRANSIT_SOURCES = ['gtfsData', 'odpt', 'kyotoCity'] as const;
 export type TransitSource = (typeof TRANSIT_SOURCES)[number];
 
 /**
@@ -176,7 +176,7 @@ export const transitFeedSchema = z.object({
   publishedAt: dateSchema.optional(),
   /**
    * 取り寄せ先（PRD D455。ADR-0118）。無い（古い表）＝gtfsData。odpt のフィードを使った表は、出典・保証しないこと・
-   * 事業者へ問い合わせないこと・問い合わせ先を画面に出す（公共交通オープンデータ基本ライセンスの利用者への通知）
+   * 事業者へ問い合わせないこと・問い合わせ先を画面に出す（公共交通オープンデータ基本ライセンスの利用者への通知）。kyotoCity は加工したことも
    */
   source: z.enum(TRANSIT_SOURCES).optional(),
 });
@@ -201,7 +201,7 @@ export type TransitBand = z.infer<typeof transitBandSchema>;
  * （全部歩くほうが早い出発は歩きの所要）。地点ごとに所要の近い順に TRANSIT_NEAR_K 件だけ残す。
  * near[i][k] は行き先の地点の番号、seconds[i][k] は points[i] → points[near[i][k]]。地点は緯度・経度（小数5桁）で重複なし。
  * 道のり（m）は持たない（交通費は直線距離からの見積もりのまま）。
- * 出発のうち「行けない」（TRANSIT_WALK_MAX_MIN）ものは平均に入れず、半分を超えて行けない組は「バスで行けない」として
+ * 出発のうち「行けない」（TRANSIT_WALK_MAX_MIN）ものは平均に入れず、半分を超えて行けない組は「公共交通で行けない」として
  * near に入れず unreachable に印を付ける（ADR-0116）
  */
 export const transitTableSchema = z.object({
@@ -218,7 +218,7 @@ export const transitTableSchema = z.object({
   near: z.array(z.array(z.number().int().min(0)).max(TRANSIT_NEAR_K)),
   seconds: z.array(z.array(z.number().min(0)).max(TRANSIT_NEAR_K)),
   /**
-   * バスで行けない組の印（ADR-0116）。[i] は points[i] から行けない行き先の番号を地点の数の bit の列（j は j>>3 バイト目の j&7 bit）
+   * 公共交通で行けない組の印（ADR-0116）。[i] は points[i] から行けない行き先の番号を地点の数の bit の列（j は j>>3 バイト目の j&7 bit）
    * にした base64（無ければ ''）。near に無い組を「遠いが行ける」と「行けない」に正確に分ける。番号の配列でなく bit の列なのは、
    * 行けない組が大半の地方でも少ない都市でも大きさが地点の数で決まる（500 地点で1行 84 文字）ため。無い古い表は今までどおり
    */
@@ -256,7 +256,7 @@ export const staffSchema = z.object({
   home: placeSchema,
   travelMode: z.enum(TRAVEL_MODES),
   /**
-   * バスで行けないときの手段（PRD D452。ADR-0116）。travelMode が TRANSIT のときだけ効き、公共交通の所要の表で「バスで行けない」組を
+   * 公共交通で行けないときの手段（PRD D452。ADR-0116）。travelMode が TRANSIT のときだけ効き、公共交通の所要の表で「公共交通で行けない」組を
    * この手段で計る（NONE はその組をつながない）。無い（古いデータ・未設定）＝NONE
    */
   transitFallback: z.enum(TRANSIT_FALLBACKS).optional(),

@@ -29,7 +29,7 @@ describe('日付と曜日の文', () => {
   });
 });
 
-/** 単発の訪問だけのデータ：s1 は車、s2 は公共交通（バスで行けないときは車）、s3 は自転車 */
+/** 単発の訪問だけのデータ：s1 は車、s2 は公共交通（公共交通で行けないときは車）、s3 は自転車 */
 function smallData(transit?: TransitTable): DemoData {
   const base = createDemoData('2026-11-16');
   const [c1, c2] = base.clients;
@@ -87,7 +87,7 @@ function smallData(transit?: TransitTable): DemoData {
   };
 }
 
-/** 自宅・A・B の表：自宅 → B と A → B はバスで行けない */
+/** 自宅・A・B の表：自宅 → B と A → B は公共交通で行けない */
 function table(): TransitTable {
   return {
     at: 0,
@@ -118,14 +118,14 @@ describe('parkingPermitPlan（PRD D456）', () => {
     expect(s1.from).toBe('09:00');
     expect(s1.to).toBe('14:00');
   });
-  it('バスで行けないときに車の人は、来る区間がバスで行けない訪問だけ（表が無ければ数えず、そのことを知らせる）', () => {
+  it('公共交通で行けないときに車の人は、来る区間が公共交通で行けない訪問だけ（表が無ければ数えず、そのことを知らせる）', () => {
     const none = parkingPermitPlan(smallData(), '2026-12-01', '2026-12-31');
     expect(none.fallbackWithoutTable).toBe(true);
     const plan = parkingPermitPlan(smallData(table()), '2026-12-01', '2026-12-31');
     expect(plan.fallbackWithoutTable).toBe(false);
     const s2 = plan.staff.find((s) => s.staffId === 's2')!;
     expect(s2.via).toBe('fallback');
-    // 自宅 → A（10:00）はバスで行ける、A → B（14:00）はバスで行けない
+    // 自宅 → A（10:00）は公共交通で行ける、A → B（14:00）は公共交通で行けない
     expect(s2.stations.map((g) => g.station)).toEqual(['東山警察署']);
     expect(s2.stations[0]!.places.map((p) => p.address)).toEqual(['京都市東山区B町']);
   });

@@ -12,6 +12,7 @@ import transitKyoto from '../src/seed/transitKyoto.json';
 import { readGtfsZip, readZip, servicesOn } from '../src/transit';
 import { cellOf, csvTable } from '../src/transit/csv';
 import { decodeRides } from '../src/transit/rides';
+import { mergeFeeds, readKyotoSubway, SUBWAY_META } from './lib/kyotoSubway';
 import { buildRideTable } from './lib/rideTable';
 
 const OUT = 'src/seed/ridesKyoto.json';
@@ -32,9 +33,16 @@ async function main() {
   const path = process.argv[2];
   if (!path) throw new Error('時刻表の zip のパスを渡してください');
   const bytes = new Uint8Array(readFileSync(path));
-  const feed = await readGtfsZip(bytes);
-  const version = transitKyoto.feeds[0]?.feedVersion;
-  if (feed.version !== version) throw new Error(`所要の表（${version}）と版が違います（${feed.version}）`);
+  const bus = await readGtfsZip(bytes);
+  const subway = readKyotoSubway();
+  const feed = mergeFeeds(bus, subway.feed);
+  const feeds = [
+    { feedId: 'Kyoto_City_Bus_GTFS', feedVersion: bus.version ?? '' },
+    { feedId: SUBWAY_META.feedId, feedVersion: SUBWAY_META.feedVersion ?? '' },
+  ];
+  const used = transitKyoto.feeds.map((f) => `${f.feedId}@${f.feedVersion}`).join(' ');
+  if (used !== feeds.map((f) => `${f.feedId}@${f.feedVersion}`).join(' '))
+    throw new Error(`所要の表（${used}）と時刻表が違います。先に build-seed-transit.ts で作り直してください`);
 
   const files = await readZip(bytes, (n) => n === 'trips.txt' || n === 'routes.txt');
   const read = (name: string, key: string, value: string) => {
@@ -78,28 +86,30 @@ async function main() {
     (homes.has(keys[a]!) && clients.has(keys[b]!));
 
   const table = buildRideTable(feed, {
-    feedId: 'Kyoto_City_Bus_GTFS',
+    feeds,
     points,
     wanted,
     services,
     days,
-    routeName: (id) => nameOfRoute.get(routeOfTrip.get(id) ?? '') ?? '',
+    routeName: (id) => subway.routeOf.get(id) ?? nameOfRoute.get(routeOfTrip.get(id) ?? '') ?? '',
     from: 8 * 60,
     to: 19 * 60 + 30,
     step: 15,
   });
 
-  // 時刻表に占める割合：種類ごとの、残した停車（系統・停留所・時刻）の数 ÷ 全部の停車の数
+  // 市バスの時刻表に占める割合（地下鉄は CC BY 4.0 で再配布できるので数えない）：種類ごとの、残した停車（系統・停留所・時刻）の数 ÷ 全部の停車の数
+  const subwayRoutes = new Set(subway.routeOf.values());
   const kept = new Set<string>();
   let trips = 0;
   table.rides.forEach((cells, k) => {
     for (const cell of cells)
       for (const t of decodeRides(table, cell)) {
         trips++;
-        for (const l of t.legs) kept.add(`${k}|${l.route}|${l.from}|${l.dep}`).add(`${k}|${l.route}|${l.to}|${l.arr}`);
+        for (const l of t.legs.filter((x) => !subwayRoutes.has(x.route)))
+          kept.add(`${k}|${l.route}|${l.from}|${l.dep}`).add(`${k}|${l.route}|${l.to}|${l.arr}`);
       }
   });
-  const total = feed.trips.reduce((n, t) => n + t.times.length, 0);
+  const total = bus.trips.reduce((n, t) => n + t.times.length, 0);
   const share = kept.size / total;
   const json = `${JSON.stringify(table)}\n`;
   console.log(

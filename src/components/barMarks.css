@@ -7,7 +7,7 @@
   /* 〈スタッフ〉の状態 */
   --bar-visit: #2f63b0;
   --bar-travel: #e0761c;
-  /* 移動のうちバスに乗っている所（「バスの乗り継ぎ」の乗車と同じ紺。rideBar.css） */
+  /* 移動のうちバスに乗っている所（「公共交通の乗り継ぎ」の乗車と同じ紺。rideBar.css） */
   --bar-bus: #2a5062;
   --bar-free: #c6e5cf;
   --bar-noplan: #f7f3ef;

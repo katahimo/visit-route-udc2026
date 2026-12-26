@@ -1,6 +1,6 @@
 // 公共交通で回れる訪問・車が要る訪問（PRD D499。ADR-0131）：今の担当表（その月の訪問の担当と開始の順）の区間
 // （自宅→訪問→…→自宅）を、バスの所要（公共交通の所要の表）と車の所要（駐車・玄関までを含む。比べの基準）で比べ、
-// ◎ バスで十分・△ バスだと遅い・× バスで行けない の3段に分けて、月の数・地区ごと・訪問先ごとに数える。
+// ◎ 公共交通で十分・△ 公共交通だと遅い・× 公共交通で行けない の3段に分けて、月の数・地区ごと・訪問先ごとに数える。
 // 車の所要は比べの基準として使うだけ（車に替えた負担の合計は出さない）。純粋関数（データは書き換えない・外へ送らない）
 import type { DemoData } from '../contracts/data';
 import type { LatLng, Place } from '../contracts/documents';
@@ -12,18 +12,18 @@ import { activeDayVisits } from './dayPlan';
 import { areaName } from './transitDiagnosis';
 import { monthDates } from './ym';
 
-/** 区間の段：バスで十分／バスだと遅い／バスで行けない */
+/** 区間の段：公共交通で十分／公共交通だと遅い／公共交通で行けない */
 export type NeedLevel = 'bus' | 'slow' | 'none';
 export const NEED_LEVELS: readonly NeedLevel[] = ['bus', 'slow', 'none'];
 export const NEED_MARK: Record<NeedLevel, string> = { bus: '◎', slow: '△', none: '×' };
 export const NEED_LABEL: Record<NeedLevel, string> = {
-  bus: 'バスで十分',
-  slow: 'バスだと遅い',
-  none: 'バスで行けない',
+  bus: '公共交通で十分',
+  slow: '公共交通だと遅い',
+  none: '公共交通で行けない',
 };
 
 /**
- * 「バスで十分」とみる、バスの所要が車（駐車・玄関までを含む）を上回る分の上限（分）。これを超えると「バスだと遅い」。
+ * 「公共交通で十分」とみる、バスの所要が車（駐車・玄関までを含む）を上回る分の上限（分）。これを超えると「公共交通だと遅い」。
  * 訪問の予定は15分刻みで組むことが多く、市バスの日中の多くの系統の間隔もおおむね15分以内なので、1便の待ち・予定の1刻み分の差は
  * 組み方で吸収できるとみる（ADR-0131）
  */
@@ -81,7 +81,7 @@ type End = { at: LatLng | null; clientId: string | null };
 /**
  * その月（'YYYY-MM'）の今の担当表の区間を3段に分ける。時刻表の表が無ければ null。
  * 日ごとに、その日の訪問（取り消し・休みを除く）のうち利用中の〈スタッフ〉が担当するものを開始の順に並べ、自宅→訪問→…→自宅の区間を作る
- * （手段は問わない。車の人の区間も、バスで回れるかを見る）。区間は着く側の訪問先に付け、最後の帰りは最後の訪問先に付ける。
+ * （手段は問わない。車の人の区間も、公共交通で回れるかを見る）。区間は着く側の訪問先に付け、最後の帰りは最後の訪問先に付ける。
  * 同じ地点どうしの区間は数えない。位置が無い・移動時間を手で決めた・表に無い地点の区間は skipped に数える
  */
 export function carNeedOf(data: Input, ym: string): CarNeed | null {

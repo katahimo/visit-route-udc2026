@@ -11,7 +11,7 @@
 訪問型サービスの担当表（だれを・どの順で）を、サーバーなしでブラウザだけで組む静的サイト。Cloudflare Workers（静的アセット）で公開する。
 データは localStorage に残し、JSON・Excel・CSV で書き出し・読み込みする。
 最適化は Web Worker 上の焼きなましで、**項目・条件・重み（0〜5）・必須**で相性・スタッフの特性・顧客の希望を足せる。
-移動時間は〈スタッフ〉の移動手段ごとに計る。公共交通は GTFS-JP の時刻表から、徒歩・待ち・乗車・乗換を含む所要の表を**端末の中で**作り（`transit/`）、バスで行けない組は人ごとの代わりの手段で計る（PRD §1）。
+移動時間は〈スタッフ〉の移動手段ごとに計る。公共交通は GTFS-JP の時刻表から、徒歩・待ち・乗車・乗換を含む所要の表を**端末の中で**作り（`transit/`）、公共交通で行けない組は人ごとの代わりの手段で計る（PRD §1）。
 
 ## 2. やらないこと
 
@@ -153,7 +153,7 @@ flowchart LR
   transit["transit（GTFS の読み取り・乗り継ぎの探索・所要の表）"]
   transitTable -->|zip を渡して表を作らせる| transit
   matching -->|表を引いて車の区間の移動を補正する（matching/roads）| domain
-  matching -->|公共交通の表を引く・バスで行けない組（matching/transit・travel）| domain
+  matching -->|公共交通の表を引く・公共交通で行けない組（matching/transit・travel）| domain
   mailSchedule -->|POST（text/plain の JSON）| gas["事業所の Google Apps Script（gas/Code.gs。シートに預け、5分ごとに送る）"]
 ```
 
@@ -240,7 +240,7 @@ flowchart LR
 - 初期データ：
   - 繰り返しは前の月の1日（`seedPatternStart`）から。前の月の1日〜昨日は `withPastTold` で伝えた内容を入れる（取り消していない訪問の繰り返しの担当。開始は null。確定の時刻はその日の18:00（日本時間））
   - 今日から14日（`DEMO_DAYS`）で繰り返しの担当がその日に担当できない回（`compile` の可否が否：s1 の時間休・s7 の遅出・休み・欠勤・必須の条件・相性×）は、`seed/plans` の `withUnfitUnassigned` で担当なし・開始なし・ピンなし・`edited: false` の保存した回にする（繰り返しの担当は変えない）。D409 の自動の組みが埋めるので、帯に重なり・休みの人が残らない
-  - 繰り返しの担当（`seed/usualAssign` の `withUsualStaff`）：内部で作った割当でその〈利用者さん〉を多く担当した順に、繰り返しの曜日すべてでその回を担当でき（`compile` の可否。勤務の上書きは入れない）、同じ人のほかの回と30分（`USUAL_GAP_MINUTES`）より近く重ならず、それらを開始の順に回るルートが時刻の規則（`scheduleRoute` の strict）を満たす人。移動は計算と同じ（その人の手段の行列・公共交通の所要の表・バスで行けない組。ADR-0116）。いなければ null
+  - 繰り返しの担当（`seed/usualAssign` の `withUsualStaff`）：内部で作った割当でその〈利用者さん〉を多く担当した順に、繰り返しの曜日すべてでその回を担当でき（`compile` の可否。勤務の上書きは入れない）、同じ人のほかの回と30分（`USUAL_GAP_MINUTES`）より近く重ならず、それらを開始の順に回るルートが時刻の規則（`scheduleRoute` の strict）を満たす人。移動は計算と同じ（その人の手段の行列・公共交通の所要の表・公共交通で行けない組。ADR-0116）。いなければ null
   - 呼び方は「スタッフ」（`domain/terms.ts` の care の既定「ヘルパー」は写したまま）。訪問は希望の時刻ちょうど（c4 だけ終わりの 10:30。日曜に担当が足りなくなるため）
   - 項目：スタッフ側は性別・資格（介護福祉士/看護師/保育士/初任者研修/理学療法士/作業療法士/言語聴覚士の7つ。職員台帳のほかの資格・研修は、読み込んだときに値のある列だけを「資格」「研修」の選択肢に足す（`excel/staffLedgerItems`。PRD D443・ADR-0109））・経験年数（開始年。値は 2026 年の年数から逆算した年）・得意（高齢/子ども/障害/家事/話し相手/料理）・喫煙者・ペット可。訪問先側はペットあり・喫煙環境・対象（高齢/子ども/障害）
   - 性別希望（c6・c18 女性、c11 男性）は性別＋必要条件、NG（c2→s2、c12→s7）は相性 ×
@@ -277,9 +277,9 @@ flowchart LR
   - 担当を限る（`allowedStaff`）：`allowedStaffIds` のうち問題にいる人が1人以上いればその人たちだけ可。理由「担当を限る：山田、佐藤 ✗／✓」（問題にいる限った人を並べた順）
   - 種類と担当を限るは常に必須で、条件の重み・プリセット・達成の件数に関係しない
 - 期間つきの訪問先（住所2。ADR-0105）：その日の訪問先は `domain/place2` の `placeOn`・`clientOn` だけで決める（`Client.place2` の期間内なら住所2、ほかは `place`）。`compile` は〈利用者さん〉をその日の訪問先に置き換えてから移動の行列・遠方の印を作る。日の画面（`useDayModel`）・日のメール・訪問の詳細と道順も同じ置き換えを使い、置き換えた〈利用者さん〉でデータを書き換えない
-- 移動の行列（`matching/travel` の `travelMatrices`）：〈利用者さん〉に移動時間（片道・分。`place.travelMinutes`）があれば、その地点への・からの移動はその分数（両側にあれば長いほう）・0 m（ADR-0096）。それ以外で位置が未登録の地点への移動は `UNPLACED_TRAVEL_MIN`（30分）・0 m とみる（ADR-0093。移動時間がある〈利用者さん〉には `noPlace` の点を足さない）。地点の鍵（訪問は `'c:'+clientId`、自宅は `'s:'+staffId`）が同じ地点どうしは位置が無くても 0 分（同じ〈利用者さん〉の続けた訪問を同じ担当が持てる）。車の区間で道路の所要の表（`DemoData.roads`。地点ごとに近い順 50 件。`matching/roads` の `roadModelOf` が緯度・経度の小数5桁で引き、索引は表ごとに1回だけ作る）に組があれば、移動＝`org.roadTravel.parkMinutes` ＋ `trafficFactor` × 所要（分）・距離＝道のり（ADR-0101）。無ければ `estimateLeg`（直線距離 × `org.lineTravel.detourFactor` ÷ 車は `driveKmh`・ほかは決まった速さ）。公共交通の区間は公共交通の所要の表（`DemoData.transit`。ADR-0115）に組があればその所要、表で「バスで行けない」組はその人のバスで行けないときの手段（自転車＝直線距離からの見積もり、車＝車の区間、なし＝つながない組 `TravelMatrix.blocked`。ADR-0116）。行列は手段の組（移動手段と、公共交通ならバスで行けないときの手段）ごとに1つ作り（`Problem.travels`・`ProblemStaff.travel`。同じ組の人は共有）、自宅が絡む区間も訪問先どうしの区間も、その行列の人の手段で計る。行列・距離を引くのは `travelOf(problem, staff)` だけ。点数の下限（`normalize`）は担当できる人の行列の最小
+- 移動の行列（`matching/travel` の `travelMatrices`）：〈利用者さん〉に移動時間（片道・分。`place.travelMinutes`）があれば、その地点への・からの移動はその分数（両側にあれば長いほう）・0 m（ADR-0096）。それ以外で位置が未登録の地点への移動は `UNPLACED_TRAVEL_MIN`（30分）・0 m とみる（ADR-0093。移動時間がある〈利用者さん〉には `noPlace` の点を足さない）。地点の鍵（訪問は `'c:'+clientId`、自宅は `'s:'+staffId`）が同じ地点どうしは位置が無くても 0 分（同じ〈利用者さん〉の続けた訪問を同じ担当が持てる）。車の区間で道路の所要の表（`DemoData.roads`。地点ごとに近い順 50 件。`matching/roads` の `roadModelOf` が緯度・経度の小数5桁で引き、索引は表ごとに1回だけ作る）に組があれば、移動＝`org.roadTravel.parkMinutes` ＋ `trafficFactor` × 所要（分）・距離＝道のり（ADR-0101）。無ければ `estimateLeg`（直線距離 × `org.lineTravel.detourFactor` ÷ 車は `driveKmh`・ほかは決まった速さ）。公共交通の区間は公共交通の所要の表（`DemoData.transit`。ADR-0115）に組があればその所要、表で「公共交通で行けない」組はその人の公共交通で行けないときの手段（自転車＝直線距離からの見積もり、車＝車の区間、なし＝つながない組 `TravelMatrix.blocked`。ADR-0116）。行列は手段の組（移動手段と、公共交通なら行けないときの手段）ごとに1つ作り（`Problem.travels`・`ProblemStaff.travel`。同じ組の人は共有）、自宅が絡む区間も訪問先どうしの区間も、その行列の人の手段で計る。行列・距離を引くのは `travelOf(problem, staff)` だけ。点数の下限（`normalize`）は担当できる人の行列の最小
 - 同行の組（2人体制・研修同行。ADR-0125）：組の判定は `domain/companion` の `companionsOf`（同じ日・同じ〈利用者さん〉・同じ開始（早）・取り消していない訪問が2件以上で、うち1件以上に `accompany` があるもの）。組の訪問は `ProblemVisit.companion` を持ち、latest＝earliest（同じ人は組の2件を回れない）。`'trainee'` は人の条件（種類の必要条件・担当を限る・条件の点）を見ない。続く訪問（`chain`）の組にしない。1訪問1人のまま
-- 遠方（出張。ADR-0096）：`place.farTrip` の〈利用者さん〉の訪問は `ProblemVisit.solo`。`scheduleRoute`（strict）・`routeCost` は遠方の訪問とほかの〈利用者さん〉の訪問が同じ列なら不可（`soloBroken`）、列の最初の遠方の訪問は家を出る時刻を勤務の開始に縛らない。可否（`allowed`）には入れない。理由のキー・文（`FAR_TRIP_RULE_ID`「遠方（出張）の日はほかの訪問を入れません」・`TRAVEL_TOO_FAR_RULE_ID`「移動が間に合わない（片道 約N分）」）は `matching/travel` に置き、evaluate の explain（担当なしの理由）と採点（守れない条件）が使う。つながない組（バスで行けない。ADR-0116）を含む列も `scheduleRoute`（strict）・`routeCost` で不可（可否には入れない）。担当なしの理由 `NO_TRANSIT_RULE_ID`「バスで行けない」は、どの位置に入れても来る・出る区間がつながらないとき（`staffCause`）。手で入れた担当は守れない条件。見分けと案内は `lib/travelReasons`
+- 遠方（出張。ADR-0096）：`place.farTrip` の〈利用者さん〉の訪問は `ProblemVisit.solo`。`scheduleRoute`（strict）・`routeCost` は遠方の訪問とほかの〈利用者さん〉の訪問が同じ列なら不可（`soloBroken`）、列の最初の遠方の訪問は家を出る時刻を勤務の開始に縛らない。可否（`allowed`）には入れない。理由のキー・文（`FAR_TRIP_RULE_ID`「遠方（出張）の日はほかの訪問を入れません」・`TRAVEL_TOO_FAR_RULE_ID`「移動が間に合わない（片道 約N分）」）は `matching/travel` に置き、evaluate の explain（担当なしの理由）と採点（守れない条件）が使う。つながない組（公共交通で行けない。ADR-0116）を含む列も `scheduleRoute`（strict）・`routeCost` で不可（可否には入れない）。担当なしの理由 `NO_TRANSIT_RULE_ID`「公共交通で行けない」は、どの位置に入れても来る・出る区間がつながらないとき（`staffCause`）。手で入れた担当は守れない条件。見分けと案内は `lib/travelReasons`
 - 問題に入れない訪問：取り消し、休み（`leaveOn`）の〈利用者さん〉の訪問。AI で組む（担当を組む・比較）・空き状況・振り直しはどれも compile を通る
 - いつもの担当（`continuity`）：訪問の `pattern` の繰り返しの `usualStaffId`（単発の訪問は無し）
 - 機能の入り切り：`compat` が切なら相性（値・条件・×）を、`allowedStaff` が切なら `allowedStaffIds` を読まない。切ったときの問題はデータが空のときと同じ。休み・欠勤・希望休・最終勤務日・繰り返しは常に読む
@@ -293,7 +293,7 @@ flowchart LR
   - [ ] 欠勤・種類・担当を限る・休み・最終勤務日の可否と理由が上のとおり。それが無い問題は変わらない。限った人が休みの日は infeasible に原因（テスト）
   - [ ] `compat`・`allowedStaff` を切った問題、stay の減点が上のとおり（テスト）
   - [ ] 移動時間（片道・分）の行列・遠方（出張）の列の不可と家を出る時刻・担当なしの理由（`travelTooFar`・`farTrip`）が上のとおり（テスト `matching/travel.test.ts`）
-  - [ ] 手段の組ごとの行列（同じ組の人は共有）・バスで行けない組の計り方（自転車・車・なし）・つながない組の不可と理由（`noTransit`）・印の無い古い表が上のとおり（テスト `matching/transitFallback.test.ts`）
+  - [ ] 手段の組ごとの行列（同じ組の人は共有）・公共交通で行けない組の計り方（自転車・車・なし）・つながない組の不可と理由（`noTransit`）・印の無い古い表が上のとおり（テスト `matching/transitFallback.test.ts`）
 
 ### solver（最適化・Web Worker）
 - 責務：`Problem` を受け、時間の約束・稼働時間帯・可否を破らずに `移動分 + 待ち分×係数 + 割当費用 + 均等の費用 + 落とした訪問の点` を最小にする割当と順番を返す。焼きなまし。決定的な乱数（seed）と**反復回数**で止める（時刻で止めない。PRD D10）
@@ -376,16 +376,16 @@ flowchart LR
   - [ ] `splitPattern`・`removePattern` が上のとおり（テスト）。seed の20人・1か月の計算が1秒以内
 
 ### transit（公共交通の所要の表。ADR-0115・ADR-0116）
-- 責務：GTFS-JP の zip から、地点×地点の公共交通の所要（停留所までの徒歩・待ち・乗車・乗換の徒歩を含む）と「バスで行けない」組を計算する。通信しない純粋な計算（取るのは `lib/transitTable`）
+- 責務：GTFS-JP の zip から、地点×地点の公共交通の所要（停留所までの徒歩・待ち・乗車・乗換の徒歩を含む）と「公共交通で行けない」組を計算する。通信しない純粋な計算（取るのは `lib/transitTable`）
 - 持つデータ（持ち主）：なし
 - 結果の置き場所：画面が store の `update` で `DemoData.transit` に書く
-- 中身：`zip`（標準の `DecompressionStream('deflate-raw')` で開く）→ `csv`・`gtfs`（stops・trips・stop_times・calendar・calendar_dates・feed_info。乗り降りできるのは pickup_type・drop_off_type が 0・空の停車だけ）→ `calendar`（代表日：作った日から4週の平日で走る便のあるフィードが多い日）→ `network`（地点→停留所の徒歩 1000m・乗換の徒歩 300m まで）→ `profile`（Connection Scan の profile 版。目的地ごとに1回）→ `table`（`buildTransitTable`。09:00〜17:00 に10分おきに出たときの所要の平均。直接歩くほうが早ければ歩き。経路が無く歩いて20分を超える出発は「行けない」、半分を超えて行けない組は `unreachable`）・`marks`（バスで行けない組の bit 列の base64）・`grid`（地点の格子索引）
+- 中身：`zip`（標準の `DecompressionStream('deflate-raw')` で開く）→ `csv`・`gtfs`（stops・trips・stop_times・calendar・calendar_dates・feed_info。乗り降りできるのは pickup_type・drop_off_type が 0・空の停車だけ）→ `calendar`（代表日：作った日から4週の平日で走る便のあるフィードが多い日）→ `network`（地点→停留所の徒歩 1000m・乗換の徒歩 300m まで）→ `profile`（Connection Scan の profile 版。目的地ごとに1回）→ `table`（`buildTransitTable`。09:00〜17:00 に10分おきに出たときの所要の平均。直接歩くほうが早ければ歩き。経路が無く歩いて20分を超える出発は「行けない」、半分を超えて行けない組は `unreachable`）・`marks`（公共交通で行けない組の bit 列の base64）・`grid`（地点の格子索引）
 - 提供するAPI：`buildTransitTable`・`feedNearPoints`・`pairSeconds`・`transitSeconds`・`nearestTransit`（`transit/index.ts`）
 - 時間帯ごとの所要（ADR-0132）：`buildTransitTable` に `bands`（既定 `TRANSIT_BANDS_DEFAULT`＝朝 07:00〜10:00・日中 10:00〜16:00・夕 16:00〜19:00）を渡すと `TransitTable.bands` も作る（行き先は本体の `near` と共通）。移動の診断（`lib/transitBands`）で見るだけで、移動の行列は本体の平均のまま
 - 実際の便の表（ADR-0133。PRD D503）：`scripts/build-seed-rides.ts`（`scripts/lib/rideTable.ts` の `buildRideTable`。期限から逆にたどる Connection Scan）で `seed/ridesKyoto.json` を作り、画面は `transit/rides` の `decodeRides`・`lib/rides` で引く。担当表の計算には使わない
 - 移動の行列への反映（`matching/transit` の `transitModelOf`、`matching/travel`）：公共交通の人の区間は、表に組があればその所要、`unreachable` ならその人の `transitFallback`（自転車＝直線距離の見積もり・車＝車の区間・なし＝つながない `TravelMatrix.blocked`）、表に無い遠い組は直線距離の見積もりと表の一番遠い組の大きいほう。距離（交通費）は直線距離の見積もりのまま
 - 依存するもの：contracts（`TransitTable`・`TRANSIT_WALK_MAX_MIN` ほか）だけ。React・store・画面を import しない（`code-rules.json`）
-- 配置：`src/transit/`。デモの初期データには京都市営バスの表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。前の豊岡市の表は地点が合わないので外した
+- 配置：`src/transit/`。デモの初期データには京都市営バス・地下鉄の表（`seed/transitKyoto.json`。ODPT の GTFS から `scripts/build-seed-transit.ts` で作る。取り寄せ先 odpt）を入れる。京都市オープンデータの地下鉄の時刻表（`scripts/lib/kyotoSubway.ts`。取り寄せ先 kyotoCity。ADR-0134）と1つの網で計算する。前の豊岡市の表は地点が合わないので外した
 - 完了の条件：
   - [ ] zip・GTFS の読み取り、所要の平均・歩きとの比較・行けない組の判定が上のとおり（テスト `transit/*.test.ts`）
   - [ ] 同じ zip・地点・代表日から同じ表（`Date.now`・乱数を使わない）
@@ -619,9 +619,9 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 | 担当を限る・希望休・印刷 | compile が可否で外す、欠勤のメモで見分ける、印刷専用の経路 | 0014 |
 | 退職・拘束・段階 | 最終勤務日＋一括振り直し、上限は注意だけ、段階が正 | 0015 |
 | 車の移動時間 | 押したときに OSRM の道路の所要の表を取り、地点ごとに近い50件を残す | 0101 |
-| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（担当表の計算は日中の平均1つ。朝・日中・夕の時間帯ごとは移動の診断で見るだけ。デモの地点は実際の便も見せる） | 0115・0132・0133 |
-| バスで行けない組 | 表に bit 列で印し、〈スタッフ〉ごとの代わりの手段で計る。移動の行列は手段の組ごと | 0116 |
-| 車が要る訪問 | 今の担当表の区間（手段は問わない）をバスと車（駐車込み）で比べ、◎ 差15分以内・△ 超える・× 行けない に分けて地区・訪問先ごとに数える。車は比べの基準だけで、車に替えた合計は出さない | 0131 |
+| 公共交通の移動時間 | GTFS-JP を端末に取り込み、端末で乗り継ぎを探して所要の表を作る（担当表の計算は日中の平均1つ。朝・日中・夕の時間帯ごとは移動の診断で見るだけ。デモの地点は実際の便も見せる） | 0115・0132・0133・0134 |
+| 公共交通で行けない組 | 表に bit 列で印し、〈スタッフ〉ごとの代わりの手段で計る。移動の行列は手段の組ごと | 0116 |
+| 車が要る訪問 | 今の担当表の区間（手段は問わない）を公共交通と車（駐車込み）で比べ、◎ 差15分以内・△ 超える・× 行けない に分けて地区・訪問先ごとに数える。車は比べの基準だけで、車に替えた合計は出さない | 0131 |
 | 位置の無い人・遠方 | 位置が無くても組む（移動は30分とみる）。遠方は手で決めた片道の分数 | 0093・0096 |
 | 住所から位置 | 押したときだけ外部の検索。名簿の読み込みの続きで位置の無い人を自動で置く | 0016・0094 |
 | 新しい〈スタッフ〉の既定の勤務 | 単発の予約なら毎日 7:00〜22:00、ほかは月〜金 9:00〜18:00（`lib/staffDefaultHours`） | 0095 |
@@ -647,7 +647,7 @@ Worker 内の例外は `error` で返し、内部の文言は出さない（「A
 |---|---|
 | 時間帯ごとの所要を担当表の計算に入れるか・最終便の判定（ADR-0115・0132） | 事業所で日中の平均では合わない組が出たら（時間帯ごとの所要は移動の診断で、デモの実際の便は日の予定で見られる。ADR-0133） |
 | 幹線（全但バス・神姫バス・JR）の取り込み（ADR-0115） | GTFSデータリポジトリに幹線の GTFS が公開されたら |
-| 「バスで行けない」の閾値（20分・出発の半分）を事業所ごとに変えるか（ADR-0116） | 事業所から求められたら |
+| 「公共交通で行けない」の閾値（20分・出発の半分）を事業所ごとに変えるか（ADR-0116） | 事業所から求められたら |
 | 時間の約束を緩める条件を足すか | 「少し遅れてもよい」訪問の話が出たら |
 | 空き状況の余白（前後15分）・週の数（4週） | 空き状況の反応から |
 | 連絡文のひな形・「変更を減らす」の既定（3） | 欠勤の振り直しの反応から |

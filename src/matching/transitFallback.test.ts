@@ -1,4 +1,4 @@
-// 人ごとの移動の行列と、バスで行けないときの手段（PRD D452。ADR-0116）：手段の組ごとの行列・バスで行けない組の計り方・つながない組の可否と理由
+// 人ごとの移動の行列と、公共交通で行けないときの手段（PRD D452。ADR-0116）：手段の組ごとの行列・公共交通で行けない組の計り方・つながない組の可否と理由
 import { describe, expect, it } from 'vitest';
 import { ROAD_TRAVEL_DEFAULT, type Staff, type TransitTable } from '../contracts/documents';
 import { estimateLeg } from '../domain/geo';
@@ -13,7 +13,7 @@ const HOME = { lat: 34.69, lng: 135.19 };
 const A = { lat: 34.7, lng: 135.2 };
 const B = { lat: 34.75, lng: 135.25 };
 
-/** HOME → A・A → HOME は便あり。B との組はどれもバスで行けない（印あり） */
+/** HOME → A・A → HOME は便あり。B との組はどれも公共交通で行けない（印あり） */
 const table: TransitTable = {
   at: 0,
   date: '2026-11-18',
@@ -41,7 +41,7 @@ const data = (people: Staff[], t: TransitTable | null = table) =>
 const pts = (n: number) => ({ a: n, b: n + 1 });
 
 describe('手段の組ごとの行列（同じ組の人は共有）', () => {
-  it('移動手段と、公共交通ならバスで行けないときの手段の組ごとに1つ。無い transitFallback は NONE', () => {
+  it('移動手段と、公共交通なら行けないときの手段の組ごとに1つ。無い transitFallback は NONE', () => {
     const p = compile(
       data([
         transit('n'),
@@ -70,7 +70,7 @@ describe('手段の組ごとの行列（同じ組の人は共有）', () => {
   });
 });
 
-describe('バスで行けない組の計り方', () => {
+describe('公共交通で行けない組の計り方', () => {
   const p = compile(data([transit('n'), transit('bi', 'BICYCLE'), transit('dr', 'DRIVE')]), DATE);
   const { a, b } = pts(3);
 
@@ -80,7 +80,7 @@ describe('バスで行けない組の計り方', () => {
     expect(travelOf(p, 2).minutes[a]![b]).toBe(estimateLeg(A, B, 'DRIVE').seconds / 60);
     expect(travelOf(p, 1).blocked).toBeNull();
     expect(travelOf(p, 2).blocked).toBeNull();
-    // バスで行ける組は表のまま
+    // 公共交通で行ける組は表のまま
     expect(travelOf(p, 1).minutes[0]![a]).toBe(25);
   });
 
@@ -121,7 +121,7 @@ describe('バスで行けない組の計り方', () => {
 });
 
 describe('つながない組の可否と理由', () => {
-  it('つながない区間を含む列は strict で不可・費用は Infinity。手で入れた担当は必須の違反（バスで行けない）', () => {
+  it('つながない区間を含む列は strict で不可・費用は Infinity。手で入れた担当は必須の違反（公共交通で行けない）', () => {
     const p = compile(data([transit('n'), transit('bi', 'BICYCLE')]), DATE);
     expect(scheduleRoute(p, 0, [0, 1], 'strict')).toBeNull();
     expect(routeCost(p, 0, [0, 1])).toBe(Number.POSITIVE_INFINITY);
@@ -140,7 +140,7 @@ describe('つながない組の可否と理由', () => {
     expect(score(p, { bi: ['v1', 'v2'] }).hardViolations).toEqual([]);
   });
 
-  it('担当なしの理由に「バスで行けない」（どの位置に入れても B との区間がつながらない）', () => {
+  it('担当なしの理由に「公共交通で行けない」（どの位置に入れても B との区間がつながらない）', () => {
     const p = compile(data([transit('n')]), DATE);
     const e = explain(p, { n: ['v1'] }).find((x) => x.visitId === 'v2')!;
     expect(e.staffId).toBeNull();

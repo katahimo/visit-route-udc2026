@@ -76,7 +76,7 @@ export function readStaff(ctx: BookCtx, staffSheet: Sheet): Staff[] {
     const travelMode = mText === null ? null : lookup(travelModeLabels, mText);
     if (mText !== null && travelMode === null)
       r.err(C.travelMode, `「${Object.values(travelModeLabels).join('」「')}」のどれかで書いてください`);
-    // バスで行けないときの手段（ADR-0116）：列が無い古いブック・空は無し（なし）
+    // 公共交通で行けないときの手段（ADR-0116）：列が無い古いブック・空は無し（なし）
     const transitFallback = readTransitFallback(r, STAFF_TRANSIT_FALLBACK_COL);
     const workDays = parseWorkDays(r.text(C.workDays));
     if (workDays === null) r.err(C.workDays, '曜日は「月火水木金」のように書いてください');

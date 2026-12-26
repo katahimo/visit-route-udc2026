@@ -27,10 +27,9 @@ export type DayRides = { hops: (Ride | null)[]; back: Ride | null };
 export type RideStop = { start: number; end: number; clientId: string; place: ClientPlace | undefined };
 
 /** 便の表を使えるか（今の所要の表が、便の表と同じ時刻表から作ったものか） */
-export const usesRideTable = (data: Pick<DemoData, 'transit'>, t: Pick<RideTable, 'feedId' | 'feedVersion'>): boolean =>
-  data.transit?.feeds.length === 1 &&
-  data.transit.feeds[0]!.feedId === t.feedId &&
-  data.transit.feeds[0]!.feedVersion === t.feedVersion;
+export const usesRideTable = (data: Pick<DemoData, 'transit'>, t: Pick<RideTable, 'feeds'>): boolean =>
+  data.transit?.feeds.length === t.feeds.length &&
+  t.feeds.every((f) => data.transit!.feeds.some((g) => g.feedId === f.feedId && g.feedVersion === f.feedVersion));
 
 /** 出る時刻からの徒歩・待ち・乗車の区間 */
 function partsOf(t: RideTrip): RidePart[] {
@@ -121,6 +120,12 @@ export function dayRides(
   const last = stops.at(-1);
   return { hops, back: last && !fixed(last) ? hop(last.place, staff.home, last.end, null) : null };
 }
+
+/** 便の時刻の出どころ「京都市営バスの時刻表（2026-12-17公開）」（時刻表が2つ以上なら「と」でつなぐ） */
+export const rideSourceText = (transit: DemoData['transit']): string =>
+  (transit?.feeds ?? [])
+    .map((f) => `${f.feedName.replace(/時刻表.*$/, '')}の時刻表（${f.publishedAt}公開）`)
+    .join('と');
 
 /** 「9:59 市バス５ 四条河原町 → 10:12 祇園」 */
 export const rideLegText = (l: RideLeg): string =>

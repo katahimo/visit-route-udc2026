@@ -16,7 +16,7 @@
 | 全体図・コンポーネントの責務・データの持ち主 | [design.md](design.md) §3・§4 |
 | 型・データの版・エラー・費用（契約） | [design.md](design.md) §5 → [design/contracts.md](design/contracts.md)。正は `src/contracts/` |
 | 画面の仕様（ルート・部品・文言・data-testid） | [design/pages.md](design/pages.md) → 画面別の `design/pages-*.md` |
-| 公共交通（GTFS）の移動時間・バスで行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D456・ADR-0115〜0119 |
+| 公共交通（GTFS）の移動時間・公共交通で行けない組・移動の診断 | [design.md](design.md) §4「transit」・[prd/contact.md](prd/contact.md) の D451〜D456・ADR-0115〜0119 |
 | UDC2026 の過去の受賞作・兵庫県の現状の調査と応募の筋書き | [udc2026.md](udc2026.md) |
 | なぜその案にしたか | [adr/](adr/)（下の一覧） |
 | まだ決まっていないこと | [design.md](design.md) §8・[prd.md](prd.md) §8 |
@@ -38,7 +38,7 @@
 | [pages-month.md](design/pages-month.md) | 月の予定・まとめて確定・希望休・印刷 |
 | [pages-week.md](design/pages-week.md) | 週の予定 |
 | [pages-vacancy.md](design/pages-vacancy.md) | 空き状況・問い合わせの試算・案内文 |
-| [pages-transit.md](design/pages-transit.md) | 移動の診断（バスで行き来できる範囲・地区ごとの集計） |
+| [pages-transit.md](design/pages-transit.md) | 移動の診断（公共交通で行き来できる範囲・地区ごとの集計） |
 | [pages-basics.md](design/pages-basics.md) | 予定と相性の表（〈利用者さん〉のタブ） |
 | [pages-clients.md](design/pages-clients.md) | 〈利用者さん〉・〈スタッフ〉の一覧と画面・住所・名簿・絞り込み |
 | [pages-compat.md](design/pages-compat.md) | 相性の表 |
@@ -165,7 +165,7 @@
 | [0113](adr/0113-backup-before-rebuild.md) | 今のデータがあるときは、控えを書き出すまで作り直せない（最初の2問・例外の画面） |
 | [0114](adr/0114-screen-feedback.md) | 画面への意見をボタンで残し（その画面を撮る）、パスワードで閉じた1つのファイルにまとめて送ってもらう |
 | [0115](adr/0115-transit-gtfs-table.md) | 公共交通の移動時間を GTFSデータリポジトリの時刻表から端末の中で計算する（送るのは都道府県とフィードの ID だけ） |
-| [0116](adr/0116-transit-unreachable-fallback.md) | バスで行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
+| [0116](adr/0116-transit-unreachable-fallback.md) | 公共交通で行けない組を表に印し、〈スタッフ〉ごとのバスで行けないときの手段で計る（移動の行列を人ごとに） |
 | [0117](adr/0117-transit-diagnosis-page.md) | 移動の診断の画面と、地区ごとの集計（名前なし）の要約・CSV |
 | [0118](adr/0118-kyoto-odpt-parking-car-vs-bus.md) | デモの舞台を京都市へ・車の駐車の分・バスと車の比べ・ODPT の出典の通知 |
 | [0119](adr/0119-parking-permit-list.md) | 車で回る訪問を警察署ごとにまとめ、駐車許可の一覧表の形で書き出す |
@@ -179,6 +179,11 @@
 | [0127](adr/0127-release-backup-and-setting-set-steps.md) | 更新のときに前のデータを1世代の控えへ自動で残し（データの画面から戻せる）、設定のひな形のリンクを ①控え ②変わる設定 ③適用 の手順の画面にする（更新の知らせは出さない） |
 | [0128](adr/0128-web-manual-from-markdown.md) | 操作説明は取扱説明書の md から作る Web 版にし、スライドは消す |
 | [0129](adr/0129-keep-other-columns-in-memo.md) | 訪問看護の記録のソフトの名簿は、名簿の欄に無い列もメモに残す（〈スタッフ〉にメモを足す） |
+| [0130](adr/0130-first-run-by-industry-and-web-manuals.md) | 最初の2問の問2を業種の4つ（ベビーシッター・家事代行・訪問介護・訪問看護）にし、業種ごとの Web 取説をメニューから開く |
+| [0131](adr/0131-visits-that-need-a-car.md) | 今の担当表の区間を、公共交通で回れる・車が要るに分ける |
+| [0132](adr/0132-transit-time-bands-for-diagnosis.md) | 公共交通の所要の表に時間帯ごとの所要を足し、移動の診断でだけ見る |
+| [0133](adr/0133-real-departures-for-demo.md) | 実際の便の時刻を、デモの地点の組だけ表にして持つ |
+| [0134](adr/0134-kyoto-subway-city-open-data.md) | 地下鉄の時刻表は京都市オープンデータの CSV（CC BY 4.0）から作る |
 
 ## 文書の保ち方
 

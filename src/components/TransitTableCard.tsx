@@ -46,7 +46,7 @@ export function TransitTableCard() {
         {t.table && <span className="feature-badge">時刻表から</span>}
       </h2>
       <p className="sub">
-        移動手段が「公共交通」の人の移動時間を、バスの時刻表（GTFS-JP）から、停留所までの徒歩・待ち・乗換を含めて計算します。
+        移動手段が「公共交通」の人の移動時間を、バスなどの時刻表（GTFS-JP）から、停留所までの徒歩・待ち・乗換を含めて計算します。
         時刻表は GTFSデータリポジトリから取り込み、計算はこの端末の中で行います。送るのは都道府県と時刻表の ID
         だけで、自宅・訪問先の位置や名前は送りません。
       </p>
@@ -54,7 +54,7 @@ export function TransitTableCard() {
         移動（分）＝ 平日日中に10分おきに出たときの「着く時刻 −
         出る時刻」の平均（歩いたほうが早ければ歩き。便が無く歩くと
         {TRANSIT_WALK_MAX_MIN}
-        分を超える出発は行けないとし、半分を超えて行けない組は「バスで行けない」。予約の要る便は除く）
+        分を超える出発は行けないとし、半分を超えて行けない組は「公共交通で行けない」。予約の要る便は除く）
       </p>
       <div className="row road-settings">
         <label className="road-setting" htmlFor={prefId}>

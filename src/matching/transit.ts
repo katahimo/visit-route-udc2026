@@ -5,7 +5,7 @@ import { nearIndexOf, roadPointKey } from './roads';
 
 /** 公共交通の区間の移動の見方：表を引く関数（所要は秒） */
 export type TransitModel = {
-  /** 表にある組の所要（秒）。表に無い地点・残していない組・バスで行けない組は null */
+  /** 表にある組の所要（秒）。表に無い地点・残していない組・公共交通で行けない組は null */
   lookup: (a: LatLng, b: LatLng) => number | null;
   /**
    * 出発の地点が表にあるとき、残した組のうち一番長い所要（秒）。表に残さなかった遠い組の下限に使う
@@ -13,7 +13,7 @@ export type TransitModel = {
    */
   farthest: (a: LatLng) => number | null;
   /**
-   * 表で「バスで行けない」と印を付けた組か（ADR-0116）。印の無い古い表・表に無い地点は false（今までどおり遠い組として見積もる）
+   * 表で「公共交通で行けない」と印を付けた組か（ADR-0116）。印の無い古い表・表に無い地点は false（今までどおり遠い組として見積もる）
    */
   unreachable: (a: LatLng, b: LatLng) => boolean;
 };

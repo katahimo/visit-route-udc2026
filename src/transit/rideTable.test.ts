@@ -15,7 +15,7 @@ const STOPS = [
 ];
 const ridesOf = (trips: TestTrip[], kind = 0): RideTrip[] => {
   const table = buildRideTable(gtfsFeed(STOPS, trips), {
-    feedId: 'F',
+    feeds: [{ feedId: 'F', feedVersion: '1' }],
     points: [O, DEST],
     wanted: (from) => from === 0,
     services: [new Set(['WK']), new Set(['SA'])],

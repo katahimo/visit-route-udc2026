@@ -4,6 +4,7 @@ import { createDemoData } from '../seed';
 import { encodeMarks } from '../transit/marks';
 import {
   APP_CONTACT_EMAIL,
+  KYOTO_SUBWAY_CREDIT,
   odptNoticeLines,
   PREFECTURES,
   transitFeedText,
@@ -42,7 +43,7 @@ describe('transitView（PRD D451）', () => {
     expect(text).toContain('11月18日（水）の 09:00〜17:00');
     expect(text).toContain('表に無い地点が1あります');
   });
-  it('バスで行けない組を数えて出す（印の無い古い表は出さない）', () => {
+  it('公共交通で行けない組を数えて出す（印の無い古い表は出さない）', () => {
     const marked = {
       ...table,
       near: [[], []],
@@ -51,8 +52,8 @@ describe('transitView（PRD D451）', () => {
     };
     expect(transitUnreachableCount(marked)).toBe(2);
     expect(transitUnreachableCount(table)).toBe(0);
-    expect(transitStatusText(marked, marked.points, () => '')).toContain('バスで行けない組が2あります');
-    expect(transitStatusText(table, table.points, () => '')).not.toContain('バスで行けない');
+    expect(transitStatusText(marked, marked.points, () => '')).toContain('公共交通で行けない組が2あります');
+    expect(transitStatusText(table, table.points, () => '')).not.toContain('公共交通で行けない');
   });
   it('進み具合の文', () => {
     expect(transitProgressText({ phase: 'list', done: 0, total: 1 })).toBe('時刻表の一覧を取っています');
@@ -65,7 +66,7 @@ describe('transitView（PRD D451）', () => {
 });
 
 describe('取り寄せ先と利用者への通知（PRD D455。ADR-0118）', () => {
-  const feed = (source?: 'gtfsData' | 'odpt') => ({
+  const feed = (source?: 'gtfsData' | 'odpt' | 'kyotoCity') => ({
     orgId: 'o',
     feedId: source ?? 'none',
     orgName: '事業者',
@@ -76,6 +77,7 @@ describe('取り寄せ先と利用者への通知（PRD D455。ADR-0118）', () 
   it('フィードの source が無ければ GTFSデータリポジトリ。重なりなしで決まった順', () => {
     expect(transitSourcesOf({ feeds: [feed()] })).toEqual(['gtfsData']);
     expect(transitSourcesOf({ feeds: [feed('odpt'), feed(), feed('odpt')] })).toEqual(['gtfsData', 'odpt']);
+    expect(transitSourcesOf({ feeds: [feed('kyotoCity'), feed('odpt')] })).toEqual(['odpt', 'kyotoCity']);
     expect(transitSourcesOf({ feeds: [] })).toEqual([]);
   });
   it('通知の文：出典・保証しない・事業者へ問い合わせない。問い合わせ先は決めてあれば足す', () => {
@@ -85,6 +87,9 @@ describe('取り寄せ先と利用者への通知（PRD D455。ADR-0118）', () 
     expect(lines[1]).toContain('保証されません');
     expect(lines[2]).toContain('直接問い合わせないでください');
     expect(odptNoticeLines('info@example.com').at(-1)).toBe('本アプリへのお問い合わせ：info@example.com');
+  });
+  it('地下鉄の時刻表の出典は、ライセンスと加工したことを書く（CC BY 4.0）', () => {
+    expect(KYOTO_SUBWAY_CREDIT).toMatch(/京都市、CC BY 4\.0）を加工.+国土数値情報.+を加工/);
   });
   it('初期データの表が公共交通オープンデータセンターのデータを使うなら、問い合わせ先のメールを決めてある（利用者への通知に要る）', () => {
     const t = createDemoData('2026-11-16').transit;

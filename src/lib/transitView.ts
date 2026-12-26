@@ -75,11 +75,11 @@ export function transitStatusText(
     `${transitDateText(table.date)}の ${table.from}〜${table.to} に10分おきに出たときの平均（徒歩・待ち・乗換を含む）`;
   const no = transitUnreachableCount(table);
   const noText =
-    no > 0 ? `。バスで行けない組が${no}あります（その区間は人ごとのバスで行けないときの手段で計ります）` : '';
+    no > 0 ? `。公共交通で行けない組が${no}あります（その区間は人ごとの公共交通で行けないときの手段で計ります）` : '';
   return missing > 0 ? `${head}${noText}。表に無い地点が${missing}あります（作り直すと入ります）` : `${head}${noText}`;
 }
 
-/** 表で「バスで行けない」と印を付けた組（向きのある組）の数（ADR-0116。印の無い古い表は 0） */
+/** 表で「公共交通で行けない」と印を付けた組（向きのある組）の数（ADR-0116。印の無い古い表は 0） */
 export function transitUnreachableCount(table: TransitTable): number {
   let n = 0;
   for (const code of table.unreachable ?? []) {
@@ -114,6 +114,7 @@ export function transitFeedText(feed: TransitTable['feeds'][number]): string {
 export const TRANSIT_SOURCE_INFO: Record<TransitSource, { name: string; url: string }> = {
   gtfsData: { name: 'GTFSデータリポジトリ', url: 'https://gtfs-data.jp/' },
   odpt: { name: '公共交通オープンデータセンター', url: 'https://www.odpt.org/' },
+  kyotoCity: { name: '京都市オープンデータ', url: 'https://data.city.kyoto.lg.jp/dataset/00692/' },
 };
 
 /** 表に使った取り寄せ先（重なりなし。フィードの source が無ければ gtfsData。並びは TRANSIT_SOURCES の順） */
@@ -121,6 +122,10 @@ export function transitSourcesOf(table: Pick<TransitTable, 'feeds'>): TransitSou
   const used = new Set(table.feeds.map((f) => f.source ?? 'gtfsData'));
   return TRANSIT_SOURCES.filter((s) => used.has(s));
 }
+
+/** 京都市営地下鉄の時刻表を使うときの出典（CC BY 4.0：加工したことを書く。駅の位置も。ADR-0134） */
+export const KYOTO_SUBWAY_CREDIT =
+  '地下鉄は「京都市営地下鉄時刻表」（京都市、CC BY 4.0）を加工して作成。駅の位置は「国土数値情報（鉄道データ）」（国土交通省、CC BY 4.0）を加工して作成';
 
 /**
  * アプリの問い合わせ先のメール（公共交通オープンデータ基本ライセンスの利用者への通知で出す。PRD D455）。

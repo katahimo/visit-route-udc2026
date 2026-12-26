@@ -54,7 +54,7 @@ export const FIRST_RUN_START_CHOICES: readonly FirstRunChoice<FirstRunStart>[] =
     value: 'demo',
     label: 'デモで試す',
     description:
-      '京都市の架空データと京都市営バスの時刻表が入った状態で試します（移動の診断・車が要る訪問の仕分け・駐車許可の一覧表も確認できます）',
+      '京都市の架空データと京都市営バス・地下鉄の時刻表が入った状態で試します（移動の診断・車が要る訪問の仕分け・駐車許可の一覧表も確認できます）',
   },
   {
     value: 'own',
@@ -97,7 +97,7 @@ const USE_DEFS: Record<FirstRunUse, UseDef> = {
       '定期の訪問にスタッフを配置。バスの移動診断・勤務の見込み（拘束・稼働）・交通費・契約の段階も扱う（ひな形：定期＋勤務・契約）',
     template: 'laborContract',
     terms: DEFAULT_TERMS.nursing,
-    badge: '京都市営バスGTFSデモ',
+    badge: '京都の市バス・地下鉄デモ',
   },
   nursing: {
     label: '訪問看護',

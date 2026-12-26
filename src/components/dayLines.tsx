@@ -101,7 +101,7 @@ export function DayLines({
         {hasBus && (
           <span className="load-legend-item" data-testid="dayline-bus-legend">
             <BarSwatch level="st-bus" />
-            バス（系統と時刻は下の「バスの乗り継ぎ」）
+            乗車（路線と時刻は下の「公共交通の乗り継ぎ」）
           </span>
         )}
         <span>薄い灰は勤務外。押すとその{staffTerm}の列へ、訪問の所を押すとその訪問へ</span>

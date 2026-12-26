@@ -28,7 +28,7 @@
 src/
   contracts/   … 型と Worker メッセージ（境界の契約）
   store/       … localStorage・JSON入出力・版の確かめ（データの持ち主。古い版は移さず初期データで始める。ADR-0053）
-  seed/        … デモの初期データ（京都市の架空の事業所。公共交通の表 transitKyoto.json は ODPT の京都市営バスから scripts/build-seed-transit.ts で作る）・単発のデモ・空のデータ
+  seed/        … デモの初期データ（京都市の架空の事業所。公共交通の表 transitKyoto.json は ODPT の京都市営バスと京都市オープンデータの地下鉄から scripts/build-seed-transit.ts で作る）・単発のデモ・空のデータ
   domain/      … 日付・時刻・距離・稼働時間帯などの純粋関数（PoC本体から写したものは先頭に写した元のコミットがある）
   transit/     … GTFS-JP の読み取り・乗り継ぎの探索・公共交通の所要の表（純粋関数。取得は lib/transitTable。ADR-0115・ADR-0116）
   matching/    … 項目・条件 → Problem（可否・費用表・手段の組ごとの移動の行列）と理由
@@ -45,7 +45,7 @@ src/
 .github/workflows/deploy.yml … main は test → build → Cloudflare Workers（wrangler。ADR-0071）。PR に「preview」のラベルで確認用 URL、手動で本番を前の版に戻す（ADR-0120）
 .github/workflows/e2e.yml … 速い検査（lint・型・check:code・check:prd・vitest）は PR の push ごと。e2e（4つに分けて並列）は PR に「e2e」のラベルを付けたとき・手動・週1回の夜間、perf は手動・夜間だけ（ADR-0029・ADR-0104）。Playwright の版を上げるときはイメージの版も上げる
 e2e/ … @playwright/test の spec（scripts/e2e-*.cjs の段を test.step で回す。ADR-0041）
-scripts/ … e2e のスクリプト（e2e-*.cjs）と共通の部品（lib/）・デモの公共交通の表を作る build-seed-transit.ts（ODPT の京都市営バス。元の zip は .odpt/ に置きコミットしない）
+scripts/ … e2e のスクリプト（e2e-*.cjs）と共通の部品（lib/）・デモの公共交通の表を作る build-seed-transit.ts（ODPT の京都市営バス。元の zip は .odpt/ に置きコミットしない。地下鉄は data/kyoto-subway/ の CSV。ADR-0134）
 tools/anonymize/ … 事業所から受け取った予約・顧客情報をデモ用に匿名化する Python（元のファイルと出力はコミットしない）
 gas/ … メールの予約送信の Google Apps Script のひな型（Code.gs）と手順（README.md）。やりとりの正は src/contracts/mailSchedule.ts（ADR-0069）
 code-rules.json・code-rules.baseline.json … コードの検査（npm run check:code）の決まりと、今ある違反の基準

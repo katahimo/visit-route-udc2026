@@ -8,7 +8,7 @@ import { type DayMailTravel, dayByStaff, dayMailText, type MailVisit, mailTo } f
 import { usesTimetable, withTravel } from './mailTravel';
 import type { BuiltMail } from './mailto';
 import type { PrintDay } from './monthPrint';
-import { dayRides } from './rides';
+import { dayRides, rideSourceText } from './rides';
 
 /** 担当ごとの1行（components/mailParts の MailRow に、予約送信で預ける件名・全文（text。ADR-0069）を足した形） */
 export type DayMailRow = {
@@ -36,9 +36,8 @@ function travelFor(
     place: v.client?.place,
   }));
   const rides = dayRides(table, data, date, staff, stops);
-  const feed = data.transit?.feeds[0];
-  if (!feed || (rides.back === null && rides.hops.every((r) => r === null))) return { averaged };
-  return { averaged, rides: { ...rides, source: `${feed.orgName}の時刻表（${feed.publishedAt}版）` } };
+  if (rides.back === null && rides.hops.every((r) => r === null)) return { averaged };
+  return { averaged, rides: { ...rides, source: rideSourceText(data.transit) } };
 }
 
 /**

@@ -515,12 +515,22 @@ async function roster(page, dlg) {
   const askedLedger = dlg.messages.length;
   // 2人だけの名簿なので追加・更新で読む（既定の総入れ替えだとほかの人が終了になる。PRD D441）
   await page.getByTestId('roster-mode-merge').check();
+  // 住所の検索の偽の応答はすぐ返り、名簿の知らせが位置の知らせに数十ミリ秒で置き換わるので、出た知らせを記録して見る
+  await page.evaluate(() => {
+    window.__toasts = [];
+    new MutationObserver(() => {
+      const t = document.querySelector('.toast')?.textContent;
+      if (t) window.__toasts.push(t);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await page.getByTestId('roster-file-input').setInputFiles({
     name: 'ledger.tsv',
     mimeType: 'text/tab-separated-values',
     buffer: Buffer.from(`${ledger}\r\n`, 'utf8'),
   });
-  await page.locator('.toast').filter({ hasText: '名簿を読み込みました' }).waitFor({ timeout: 20000 });
+  await page.waitForFunction(() => window.__toasts.some((t) => t.includes('名簿を読み込みました')), null, {
+    timeout: 20000,
+  });
   const got = await waitStored(page, (d) => d.clients.some((c) => c.displayName === '台帳 花子'));
   const hanako = got.clients.find((c) => c.displayName === '台帳 花子');
   const taro = got.clients.find((c) => c.displayName === '台帳 太郎');

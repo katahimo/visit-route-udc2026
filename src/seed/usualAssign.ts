@@ -1,5 +1,5 @@
 // 初期データの繰り返しの担当（いつもの担当）の決め方（PRD D322。ADR-0053・ADR-0116）。
-// 移動は、計算と同じ問題（matching の compile：その人の手段の行列・公共交通の所要の表・バスで行けない組）と
+// 移動は、計算と同じ問題（matching の compile：その人の手段の行列・公共交通の所要の表・公共交通で行けない組）と
 // 時刻の規則（matching の scheduleRoute）で確かめる。直線距離の見積もりで決めると、計算では間に合わない・つなげない組が入るため
 import type { DemoData } from '../contracts/data';
 import type { Pattern } from '../contracts/documents';
@@ -50,7 +50,7 @@ function apart(p: Pattern, q: Pattern): boolean {
 /**
  * sid が p をいつもの担当として持てるか：p の曜日のどれでも、その人がその回を担当でき（compile の可否）、
  * 同じ曜日に持つほかの繰り返しと間があき、それらと p を開始の順に回るルートが時刻の規則（scheduleRoute の strict。
- * 自宅からの移動・その人の手段の行列・バスで行けない組）を満たす
+ * 自宅からの移動・その人の手段の行列・公共交通で行けない組）を満たす
  */
 function canHold(days: Map<number, WeekdayProblem>, sid: string, p: Pattern, held: readonly Pattern[]): boolean {
   return p.weekdays.every((w) => {

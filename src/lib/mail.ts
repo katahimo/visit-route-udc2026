@@ -113,7 +113,7 @@ const rideLines = (r: Ride, from: string): string[] => [
 export type DayMailTravel = {
   /** 移動の目安が時刻表からの平均か（乗る便は道順で確かめると添える） */
   averaged: boolean;
-  /** 実際の便での行き方と、その時刻表の名前（「京都市交通局の時刻表（2026-12-01版）」）。無ければ目安だけ */
+  /** 実際の便での行き方と、その時刻表の名前（「京都市営バスの時刻表（2026-12-01公開）」）。無ければ目安だけ */
   rides?: DayRides & { source: string };
 };
 
@@ -219,10 +219,7 @@ export function dayMailText(
       : { trip: [], notes: [], tripNotes: [], modeNotes: [], legs: [], back: null, shortLegs: [], shortBack: null };
   const rides = travel.rides;
   const travelNote = rides
-    ? [
-        `※バスの時刻は${rides.source}によるもので、遅れは入っていません。出発の前に「道順」で運行を確かめてください。`,
-        '',
-      ]
+    ? [`※便の時刻は${rides.source}によるもので、遅れは入っていません。出発の前に「道順」で運行を確かめてください。`, '']
     : travel.averaged && visits.some((v) => v.travel)
       ? [
           '※移動の時間は、時刻表から求めた平均の目安です。乗る便の時刻は、出発の前に「道順」を開いて確かめてください。',

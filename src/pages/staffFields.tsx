@@ -104,7 +104,7 @@ export function StaffBasicFields({
             ))}
           </select>
         </label>
-        {/* バスで行けないときの手段（公共交通の人だけ。PRD D452。ADR-0116） */}
+        {/* 公共交通で行けないときの手段（公共交通の人だけ。PRD D452。ADR-0116） */}
         {form.travelMode === 'TRANSIT' && (
           <label>
             {TRANSIT_FALLBACK_TERM}

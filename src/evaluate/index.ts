@@ -113,7 +113,7 @@ function scorePlaced(problem: Problem, p: Placed): PlanScore {
     }
     for (const x of t.violations)
       hardViolations.push({ visitId: x.visitId, staffId, kind: x.kind, label: TIME_LABEL[x.kind] });
-    // バスで行けない区間（つながない組。ADR-0116）：その区間の行き先の訪問（自宅へ帰る区間は最後の訪問）を違反にする
+    // 公共交通で行けない区間（つながない組。ADR-0116）：その区間の行き先の訪問（自宅へ帰る区間は最後の訪問）を違反にする
     const seq = p.seqs[s]!;
     for (const k of new Set(blockedLegs(problem, s, seq).map((k) => Math.min(k, seq.length - 1))))
       hardViolations.push({
@@ -235,7 +235,7 @@ function whyUnassigned(problem: Problem, p: Placed, v: number): Reason[] {
 }
 
 /**
- * 可の担当 s の今の列に、入っていない訪問 v が入らない（入る）原因の1つ：遠方（出張）の日・バスで行けない・移動が間に合わない・件数の上限・
+ * 可の担当 s の今の列に、入っていない訪問 v が入らない（入る）原因の1つ：遠方（出張）の日・公共交通で行けない・移動が間に合わない・件数の上限・
  * 入れられるが外れた（cost）・時間が合わない（time。重なる訪問の時刻）。文は「名前：…」
  */
 function staffCause(problem: Problem, p: Placed, v: number, s: number): Reason {
@@ -297,7 +297,7 @@ export function unplacedCauses(
 }
 
 /**
- * 列 seq のどの位置に訪問 v を入れても、v に来る区間か v から出る区間がつながない組（バスで行けない）になるか（ADR-0116）
+ * 列 seq のどの位置に訪問 v を入れても、v に来る区間か v から出る区間がつながない組（公共交通で行けない）になるか（ADR-0116）
  */
 function noTransitBlocks(problem: Problem, s: number, seq: readonly number[], v: number): boolean {
   if (!travelOf(problem, s).blocked) return false;

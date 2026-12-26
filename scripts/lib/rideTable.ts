@@ -143,7 +143,7 @@ function encode(
 }
 
 export type RideBuild = {
-  feedId: string;
+  feeds: RideTable['feeds'];
   points: readonly LatLng[];
   /** 求める組（出発地・行き先の番号） */
   wanted: (from: number, to: number) => boolean;
@@ -188,8 +188,7 @@ export function buildRideTable(feed: GtfsFeedData, o: RideBuild): RideTable {
     return cells.map((c) => [...c].join(';'));
   });
   return {
-    feedId: o.feedId,
-    feedVersion: feed.version ?? '',
+    feeds: o.feeds,
     points: o.points.map((p) => ({ lat: p.lat, lng: p.lng })),
     routes: routes.list,
     stops: stops.list,

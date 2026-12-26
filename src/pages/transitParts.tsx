@@ -34,14 +34,14 @@ export function TransitTiles({ d, clientTerm }: { d: TransitDiagnosis; clientTer
   return (
     <div className="transit-tiles" data-testid="transit-tiles">
       <div className="transit-tile">
-        <span className="transit-tile-label">バスで行き来できない組</span>
+        <span className="transit-tile-label">公共交通で行き来できない組</span>
         <strong className="transit-tile-num">{percentText(d.pairs > 0 ? d.blockedPairs / d.pairs : null)}</strong>
         <span className="sub">
           訪問先・自宅の {d.pairs} 組のうち {d.blockedPairs} 組
         </span>
       </div>
       <div className="transit-tile" data-testid="transit-tile-car">
-        <span className="transit-tile-label">バスが車より速い組</span>
+        <span className="transit-tile-label">公共交通が車より速い組</span>
         <strong className="transit-tile-num">{percentText(d.pairs > 0 ? d.busWinPairs / d.pairs : null)}</strong>
         <span className="sub">
           車は駐車・玄関まで {d.parkMinutes} 分を含む（{d.pairs} 組のうち {d.busWinPairs} 組）
@@ -53,11 +53,11 @@ export function TransitTiles({ d, clientTerm }: { d: TransitDiagnosis; clientTer
         <span className="sub">待ち・停留所までの徒歩を含む（{d.ratioPairs} 組の中央値）</span>
       </div>
       <div className="transit-tile">
-        <span className="transit-tile-label">バスではほぼ行けない{clientTerm}</span>
+        <span className="transit-tile-label">公共交通ではほぼ行けない{clientTerm}</span>
         <strong className="transit-tile-num">
           {none} / {clients.length}
         </strong>
-        <span className="sub">ほかの訪問先・自宅の3割未満にしかバスで行けない</span>
+        <span className="sub">ほかの訪問先・自宅の3割未満にしか公共交通で行けない</span>
       </div>
     </div>
   );
@@ -77,7 +77,7 @@ function mapPoints(places: readonly ReachPlace[]): MapPoint[] {
 export function TransitMap({ places, staffTerm }: { places: readonly ReachPlace[]; staffTerm: string }) {
   return (
     <section className="card stack" data-testid="transit-map">
-      <SectionTitle icon={MapPinned}>バスで行き来できる範囲</SectionTitle>
+      <SectionTitle icon={MapPinned}>公共交通で行き来できる範囲</SectionTitle>
       <RouteMap points={mapPoints(places)} height={360} />
       <ul className="transit-legend">
         {LEVELS.map((l) => (
@@ -105,7 +105,7 @@ export function BandTable({ b }: { b: TransitBands }) {
   return (
     <section className="card stack" data-testid="transit-bands">
       <SectionTitle icon={Clock} aside={<span className="sub">担当表の計算は平均のまま</span>}>
-        時間帯ごとのバス
+        時間帯ごとの公共交通
       </SectionTitle>
       <div className="table-scroll">
         <table className="transit-table">
@@ -114,7 +114,7 @@ export function BandTable({ b }: { b: TransitBands }) {
               <th scope="col">時間帯</th>
               <th scope="col">出発</th>
               <th scope="col" className="num">
-                バスで行き来できない組
+                公共交通で行き来できない組
               </th>
               <th scope="col" className="num">
                 時刻表の所要 ÷ 直線距離の見積もり
@@ -206,13 +206,13 @@ export function AreaTable({ areas, actions }: { areas: readonly AreaReach[]; act
                 訪問先
               </th>
               <th scope="col" className="num">
-                バスではほぼ行けない
+                公共交通ではほぼ行けない
               </th>
               <th scope="col" className="num">
-                バスで行き来できる割合
+                公共交通で行き来できる割合
               </th>
               <th scope="col" className="num">
-                バスが車より速い割合
+                公共交通が車より速い割合
               </th>
             </tr>
           </thead>
@@ -257,15 +257,15 @@ export function PlaceTable({
               <th scope="col">名前</th>
               {modeOf && <th scope="col">移動手段</th>}
               <th scope="col">地区</th>
-              <th scope="col">バスでの行きやすさ</th>
+              <th scope="col">公共交通での行きやすさ</th>
               <th scope="col" className="num">
                 行き来できる地点
               </th>
               <th scope="col" className="num">
-                近い地点へのバスの平均
+                近い地点への公共交通の平均
               </th>
               <th scope="col" className="num">
-                バスが車より速い地点
+                公共交通が車より速い地点
               </th>
             </tr>
           </thead>
@@ -301,8 +301,8 @@ export function TransitSource({ table }: { table: TransitTable }) {
     <section className="card stack sub" data-testid="transit-source">
       <p>
         {table.date} の {table.from}〜{table.to}{' '}
-        に10分おきに出たときの、停留所までの徒歩・待ち・乗車・乗換を含む所要の平均で計りました。
-        出発の半分を超えて、便が無く歩くと20分を超える組を「バスで行き来できない」としています。予約の要る便（デマンド型）は含めません。
+        に10分おきに出たときの、停留所・駅までの徒歩・待ち・乗車・乗換を含む所要の平均で計りました。
+        出発の半分を超えて、便が無く歩くと20分を超える組を「公共交通で行き来できない」としています。予約の要る便（デマンド型）は含めません。
         使った時刻表に無い路線（ほかの事業者のバス・鉄道など）は含みません。
       </p>
       <TransitFeedList table={table} />

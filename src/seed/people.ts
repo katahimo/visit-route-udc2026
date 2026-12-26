@@ -72,7 +72,7 @@ export type StaffSeed = {
   workDays: number[];
   /** 移動手段（都市部らしく公共交通・自転車が多い。公共交通の人の自宅は市バスの停留所の近く） */
   travelMode: TravelMode;
-  /** バスで行けないときの手段（公共交通の人だけ。PRD D452。無ければ なし） */
+  /** 公共交通で行けないときの手段（公共交通の人だけ。PRD D452。無ければ なし） */
   transitFallback?: TransitFallback;
   shift: [string, string];
   traits: Traits;

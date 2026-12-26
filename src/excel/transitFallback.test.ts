@@ -1,4 +1,4 @@
-// 〈スタッフ〉の「バスで行けないときの手段」の列（PRD D452。ADR-0116）：書き出しの位置・読み込み・古いブック・名簿の読み込みで消えない
+// 〈スタッフ〉の「公共交通で行けないときの手段」の列（PRD D452。ADR-0116）：書き出しの位置・読み込み・古いブック・名簿の読み込みで消えない
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import type { DemoData, ImportError, RosterImportResult } from '../contracts/data';
@@ -7,7 +7,7 @@ import { base, col, editAndImport, fail, ok, sheet, toBuffer } from './excel.tes
 import { exportRosterCsv, exportRosterWorkbook, importRoster, importWorkbook } from './index';
 import { personSheetNames } from './text';
 
-const COL = 'バスで行けないときの手段';
+const COL = '公共交通で行けないときの手段';
 const rok = (r: RosterImportResult | ImportError): RosterImportResult => {
   if ('code' in r) throw new Error(`読み込めなかった：${r.message}`);
   return r;
@@ -22,6 +22,26 @@ function data(): DemoData {
 }
 
 describe('全体のブック', () => {
+  it('前の見出し「バスで行けないときの手段」の古いブックも読める（ADR-0134）', async () => {
+    const d = data();
+    const back = ok(
+      await editAndImport(d, (wb) => {
+        const ws = sheet(wb, personSheetNames(d.org.terms).staff);
+        ws.getRow(1).getCell(col(ws, COL)).value = 'バスで行けないときの手段';
+      }),
+    );
+    expect(back.staff).toEqual(d.staff);
+  });
+
+  it('前と今の見出しが両方あれば、今の名前を添えて止める', async () => {
+    const d = data();
+    const r = await editAndImport(d, (wb) => {
+      const ws = sheet(wb, personSheetNames(d.org.terms).staff);
+      ws.getRow(1).getCell(ws.columnCount + 1).value = 'バスで行けないときの手段';
+    });
+    expect(fail(r)).toContain('（今の名前は『公共交通で行けないときの手段』）');
+  });
+
   it('「移動手段」の次の列に書き、読み込むと変わらない（無しは空）', async () => {
     const d = data();
     const wb = new ExcelJS.Workbook();

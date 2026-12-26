@@ -44,7 +44,7 @@ describe('reachLevelOf・medianOf', () => {
   });
 });
 
-/** 3地点の小さな表：0↔1 は 20分、2 は 0・1 とバスで行き来できない */
+/** 3地点の小さな表：0↔1 は 20分、2 は 0・1 と公共交通で行き来できない */
 function tinyData() {
   const data = createDemoData('2026-11-16');
   const pts = [
@@ -91,7 +91,7 @@ describe('diagnoseTransit', () => {
     expect(d.ratioMedian).toBeCloseTo(1.7, 1);
     expect(d.areas.map((x) => x.area).sort()).toEqual(['豊岡市中央町', '豊岡市城崎町'].sort());
   });
-  it('バスと車（駐車込み）を比べる：駐車の分が無ければ車が速く、駐車に15分かかればバスが速い（PRD D454）', () => {
+  it('公共交通と車（駐車込み）を比べる：駐車の分が無ければ車が速く、駐車に15分かかればバスが速い（PRD D454）', () => {
     const { data } = tinyData();
     // 0↔1 の車：直線 約2.2km × 1.3 ÷ 25km/h ≒ 6.9分。バスは 20分
     const noPark = diagnoseTransit({
@@ -107,7 +107,7 @@ describe('diagnoseTransit', () => {
     expect(park.busWinPairs).toBe(1);
     expect(park.parkMinutes).toBe(15);
     expect(park.places[0]!.busWins).toBe(1);
-    // バスで行けない組は車の勝ち
+    // 公共交通で行けない組は車の勝ち
     expect(park.places[2]!.busWins).toBe(0);
     expect(park.areas.find((x) => x.area === '豊岡市中央町')!.busWinRate).toBe(0.5);
   });
@@ -126,7 +126,7 @@ describe('diagnoseTransit', () => {
     })!;
     const csv = areaReachCsv(d.areas);
     expect(csv.split('\r\n')[0]).toBe(
-      '地区,訪問先の数,バスではほぼ行けない訪問先の数,バスで行き来できる割合（%）,バスが車（駐車込み）より速い割合（%）',
+      '地区,訪問先の数,公共交通ではほぼ行けない訪問先の数,公共交通で行き来できる割合（%）,公共交通が車（駐車込み）より速い割合（%）',
     );
     expect(csv).toContain('豊岡市中央町,1,0,50,50');
     const text = diagnosisSummary(d, table, 'テスト事業所');
@@ -137,15 +137,15 @@ describe('diagnoseTransit', () => {
   });
 });
 
-describe('デモの京都市営バスの表（PRD D453）', () => {
-  it('周辺部の訪問先で地区の差が出る：岩倉・醍醐はバスではほぼ行けず、ほかは行きやすい', () => {
+describe('デモの京都市営バス・地下鉄の表（PRD D453）', () => {
+  it('周辺部の訪問先で地区の差が出る：岩倉は公共交通ではほぼ行けず、東西線の醍醐とほかは行きやすい', () => {
     const d = diagnoseTransit(createDemoData('2026-12-16'))!;
     const level = (id: string) => d.places.find((p) => p.id === id)?.level;
     expect(level('c24')).toBe('none');
-    expect(level('c25')).toBe('none');
+    expect(level('c25')).toBe('good');
     expect(level('c1')).toBe('good');
     expect(level('c22')).toBe('good');
     const none = d.areas.filter((a) => a.none > 0).map((a) => a.area);
-    expect(none.sort()).toEqual(['京都市伏見区', '京都市左京区'].sort());
+    expect(none.sort()).toEqual(['京都市左京区']);
   });
 });

@@ -1,12 +1,12 @@
 // 移動の診断（PRD D453。ADR-0117）を本物のブラウザで確かめる：
-// メニューの「移動の診断」から開く。京都市のデモデータは京都市営バスの表を持つ（ADR-0118）が、バスで行けない組が無いので、
-// デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉はバスで行けない）に入れ替える。
-// 数字の札4つ（バスで行き来できない組の割合・バスが車（駐車込み）より速い組・時刻表の所要 ÷ 直線距離の見積もり・バスではほぼ行けない訪問先）・
+// メニューの「移動の診断」から開く。京都市のデモデータは市営バス・地下鉄の表を持つ（ADR-0134）が、数字を決めて確かめるため、
+// デモの地点からテスト用の表（所要は距離から作る・1人目の〈利用者さん〉は公共交通で行けない）に入れ替える。
+// 数字の札4つ（公共交通で行き来できない組の割合・公共交通が車（駐車込み）より速い組・時刻表の所要 ÷ 直線距離の見積もり・公共交通ではほぼ行けない訪問先）・
 // 車が要る訪問（PRD D499。今の担当表の区間の ◎△× の割合と地区ごとの内訳）・地図の凡例・地区ごとの表・〈利用者さん〉と〈スタッフ〉の自宅の表・出典（公共交通オープンデータセンターの利用者への通知）が出る。
 // ［要約をコピー］の文に〈利用者さん〉の名前が入らない。［CSV を書き出す］で地区ごとの CSV（名前を含まない）を保存する。
 // 表を消すと、管理者設定へのボタンだけの空の画面になる。390px で横にはみ出さない。
 // 駐車許可の申請の下ごしらえ（PRD D456）：表を消しても出る。車で回る訪問を〈スタッフ〉×管轄の警察署（京都市の区 → 〈区〉警察署）で数え、
-// 表が無いときはバスで行けない区間の車を数えていないと知らせる。Excel に控えのシートと警察署ごとの一覧表（別紙の形・名前なし）。期間の誤りで書き出せない。
+// 表が無いときは公共交通で行けない区間の車を数えていないと知らせる。Excel に控えのシートと警察署ごとの一覧表（別紙の形・名前なし）。期間の誤りで書き出せない。
 //
 // 使い方：npm run build && npx vite preview --port 4183 のあとで node scripts/e2e-transit.cjs
 // 環境変数は scripts/lib/env.cjs（PLAYWRIGHT・CHROMIUM・BASE・OUT_DIR・FAKE_NOW）
@@ -18,7 +18,7 @@ const { goTo } = require('./lib/ui.cjs');
 
 /**
  * テスト用の公共交通の所要の表を入れて読み直す：地点は利用中の〈スタッフ〉の自宅と終了でない〈利用者さん〉の場所（小数5桁）。
- * 所要は 直線距離 × 1.3 ÷ 15km/h ＋ 待ち 10分、1人目の〈利用者さん〉の地点はどこともバスで行けない。フィードは公共交通オープンデータセンター
+ * 所要は 直線距離 × 1.3 ÷ 15km/h ＋ 待ち 10分、1人目の〈利用者さん〉の地点はどことも公共交通で行けない。フィードは公共交通オープンデータセンター
  */
 async function injectTable(page) {
   await page.evaluate((k) => {
@@ -107,14 +107,14 @@ async function view(page) {
   await page.getByTestId('transit-page').waitFor({ timeout: 30000 });
   check(/#\/transit/.test(page.url()), 'メニューの「移動の診断」で #/transit へ', page.url());
   const tiles = await page.getByTestId('transit-tiles').innerText();
-  check(/バスで行き来できない組/.test(tiles) && /\d+%/.test(tiles), '札：バスで行き来できない組の割合', tiles);
+  check(/公共交通で行き来できない組/.test(tiles) && /\d+%/.test(tiles), '札：公共交通で行き来できない組の割合', tiles);
   check(/約[\d.]+倍/.test(tiles), '札：時刻表の所要 ÷ 直線距離の見積もり', tiles);
   check(
-    /バスが車より速い組/.test(tiles) && /駐車・玄関まで 12 分を含む/.test(tiles),
-    '札：バスが車（駐車込み）より速い組（デモは駐車 12分）',
+    /公共交通が車より速い組/.test(tiles) && /駐車・玄関まで 12 分を含む/.test(tiles),
+    '札：公共交通が車（駐車込み）より速い組（デモは駐車 12分）',
     tiles,
   );
-  check(/\d+ \/ \d+/.test(tiles), '札：バスではほぼ行けない訪問先の数', tiles);
+  check(/\d+ \/ \d+/.test(tiles), '札：公共交通ではほぼ行けない訪問先の数', tiles);
   // 車が要る訪問（PRD D499）：今の担当表の区間を ◎△× に分けた数と割合・地区ごとの内訳・注記。全員車の合計は出さない
   const need = page.getByTestId('car-need');
   const levels = [];
@@ -136,10 +136,14 @@ async function view(page) {
   check(!/全員車/.test(needText), '車が要る訪問：全員車の合計の見せ方をしない');
   check(
     (await page.getByTestId('transit-bands').count()) === 0,
-    '時間帯ごとの所要の無い表では時間帯ごとのバスを出さない',
+    '時間帯ごとの所要の無い表では時間帯ごとの公共交通を出さない',
   );
   const legend = await page.locator('.transit-legend').innerText();
-  check(/バスで行きやすい/.test(legend) && /バスではほぼ行けない/.test(legend), '凡例：段の名前を文字で出す', legend);
+  check(
+    /公共交通で行きやすい/.test(legend) && /公共交通ではほぼ行けない/.test(legend),
+    '凡例：段の名前を文字で出す',
+    legend,
+  );
   const areaRows = await page.locator('[data-testid="transit-areas"] tbody tr').count();
   check(areaRows > 0, '地区ごとの表に行がある', areaRows);
   const clientRows = await page.locator('[data-testid="transit-client-table"] tbody tr').count();
@@ -150,7 +154,7 @@ async function view(page) {
     clientRows,
   );
   const first = await page.locator('[data-testid="transit-client-table"] tbody tr').first().innerText();
-  check(/バスではほぼ行けない/.test(first), '〈利用者さん〉の表は届きにくい順', first);
+  check(/公共交通ではほぼ行けない/.test(first), '〈利用者さん〉の表は届きにくい順', first);
   check((await page.locator('[data-testid="transit-staff-table"] tbody tr').count()) > 0, '〈スタッフ〉の自宅の表');
   const src = await page.getByTestId('transit-source').innerText();
   check(
@@ -167,7 +171,7 @@ async function view(page) {
   await page.screenshot({ path: path.join(OUT_DIR, 'transit-1280.png'), fullPage: true });
 }
 
-// ---- 時間帯ごとのバス（PRD D500）：デモの表（京都市営バス）は朝・日中・夕の所要を持つ ----
+// ---- 時間帯ごとの公共交通（PRD D500）：デモの表（京都市営バス・地下鉄）は朝・日中・夕の所要を持つ ----
 async function bands(page) {
   await open(page, '/transit');
   const card = page.getByTestId('transit-bands');
@@ -200,7 +204,7 @@ async function share(page) {
   await settle(page, 300);
   const text = await page.evaluate(() => navigator.clipboard.readText());
   const d = await stored(page);
-  check(/訪問のための移動の診断/.test(text) && /はバスで行き来できません/.test(text), '要約をコピーした', text);
+  check(/訪問のための移動の診断/.test(text) && /は公共交通で行き来できません/.test(text), '要約をコピーした', text);
   check(
     d.clients.every((c) => !text.includes(c.displayName)) && d.staff.every((s) => !text.includes(s.name)),
     '要約に名前を入れない',
@@ -244,7 +248,7 @@ async function permit(page) {
   );
   check(
     (await page.getByTestId('permit-no-table').count()) === 1,
-    '表が無いとき、バスで行けない区間の車は数えていないと知らせる',
+    '表が無いとき、公共交通で行けない区間の車は数えていないと知らせる',
   );
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('permit-download').click()]);
   const file = path.join(OUT_DIR, download.suggestedFilename());

@@ -339,7 +339,7 @@ export function readStaffRows(ctx: RosterCtx, rows: Row[], match: (r: Row) => Ma
     const email = pick(ctx, r, STAFF_EMAIL_COL, () => readEmail(r, STAFF_EMAIL_COL) ?? '', cur?.email ?? '');
     // アイコン（ADR-0050）：列が無ければ今の値のまま
     const icon = pick(ctx, r, STAFF_ICON_COL, () => readStaffIcon(r, STAFF_ICON_COL) ?? '', cur?.icon ?? '');
-    // バスで行けないときの手段（ADR-0116）：列が無ければ今の値のまま、空なら無し（なし）
+    // 公共交通で行けないときの手段（ADR-0116）：列が無ければ今の値のまま、空なら無し（なし）
     const transitFallback = pick(
       ctx,
       r,

@@ -11,7 +11,7 @@ const A = { lat: 34.7, lng: 135.2 };
 const B = { lat: 34.75, lng: 135.25 };
 const YM = DATE.slice(0, 7);
 
-/** HOME ↔ A は便あり（25分・27分）。B との組はどれもバスで行けない */
+/** HOME ↔ A は便あり（25分・27分）。B との組はどれも公共交通で行けない */
 const table: TransitTable = {
   at: 0,
   date: DATE,

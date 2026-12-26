@@ -280,7 +280,7 @@ export function menuSections(
     },
     // 空き状況は予定の次の上の段の項目（入切とも。PRD D400・D401。ADR-0078）
     { key: 'vacancy', to: '/vacancy', label: '空き状況', short: '空き状況', icon: 'vacancy' },
-    // 移動の診断（PRD D453。ADR-0117）：時刻表から、訪問先と自宅がバスでどれだけ行き来できるか
+    // 移動の診断（PRD D453。ADR-0117）：時刻表から、訪問先と自宅が公共交通でどれだけ行き来できるか
     { key: 'transit', to: '/transit', label: '移動の診断', short: '移動', icon: 'transit' },
     person('clients', terms.client),
     person('staff', terms.staff),

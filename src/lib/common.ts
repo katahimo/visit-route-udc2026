@@ -21,8 +21,8 @@ export const TRAVEL_MODE_LABELS: Record<TravelMode, string> = {
   WALK: '徒歩',
   TRANSIT: '公共交通',
 };
-/** バスで行けないときの手段（移動手段が公共交通の人だけ。PRD D452。ADR-0116）の項目名と選択肢 */
-export const TRANSIT_FALLBACK_TERM = 'バスで行けないときの手段';
+/** 公共交通で行けないときの手段（移動手段が公共交通の人だけ。PRD D452。ADR-0116）の項目名と選択肢 */
+export const TRANSIT_FALLBACK_TERM = '公共交通で行けないときの手段';
 export const TRANSIT_FALLBACK_LABELS: Record<TransitFallback, string> = {
   NONE: 'なし',
   BICYCLE: '自転車',
