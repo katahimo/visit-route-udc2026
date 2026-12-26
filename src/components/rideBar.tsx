@@ -1,6 +1,7 @@
 // 1つの区間の行き方の帯（PRD D503）：徒歩・待ち・乗車を色と文字で分け、下に乗る便を出す
 import { clockTime } from '../lib/dateText';
 import { type Ride, type RidePart, rideLegText, rideTimeText } from '../lib/rides';
+import './barMarks.css';
 import './rideBar.css';
 
 export const RIDE_WORD: Record<RidePart['kind'], string> = { walk: '徒歩', wait: '待ち', ride: '乗車' };

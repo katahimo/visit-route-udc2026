@@ -7,6 +7,8 @@
   /* 〈スタッフ〉の状態 */
   --bar-visit: #2f63b0;
   --bar-travel: #e0761c;
+  /* 移動のうちバスに乗っている所（「バスの乗り継ぎ」の乗車と同じ紺。rideBar.css） */
+  --bar-bus: #2a5062;
   --bar-free: #c6e5cf;
   --bar-noplan: #f7f3ef;
   --bar-noplan-line: #a3968b;
@@ -48,6 +50,12 @@
   top: 25%;
   bottom: 25%;
   background: var(--bar-travel);
+}
+/* バスに乗っている所：移動と同じ高さ半分で、色を分ける */
+.bar-seg.is-st-bus {
+  top: 25%;
+  bottom: 25%;
+  background: var(--bar-bus);
 }
 /* 空き（勤務内）：淡い緑の無地（訪問の濃い青と並べてはっきり差が出る。枠は付けない＝1時間ごとに格子に見えないように。
    勤務外の地（不透明な灰）・月の確定済み・案ありのマスの緑の地より少し濃い緑で見分ける） */

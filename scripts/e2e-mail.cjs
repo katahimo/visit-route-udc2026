@@ -296,6 +296,11 @@ const steps = sharedPage({
           '公共交通の人の文に、乗る便の時刻・系統・停留所が入る',
         );
         check((await page.getByTestId('ride-hop').count()) > 0, '日の予定に「バスの乗り継ぎ」の区間が出る');
+        // 担当ごとの1日の横棒のバス（PRD D504）。畳んでいても DOM にあるかで見る
+        check(
+          (await page.locator('[data-testid="dayline"] .is-st-bus[title*="市バス"]').count()) > 0,
+          '担当ごとの1日の横棒に、バスの区間と系統が入る',
+        );
         await page.getByTestId('day-chat-share').click();
         await settle(page, 200);
         const chat = await page.evaluate(() => window.__shared[1]);

@@ -180,7 +180,7 @@
 #### 担当ごとの1日（`components/dayLines.tsx`）
 
 - `DayLines`：1人1行（名前・横棒・件数）。横棒は `components/workBars` の `PartsBar`（塗りは [pages-bars.md](pages-bars.md)）
-- 計算は `lib/dayLine.ts`：`dayLines(problem, routes, staffIds)`（勤務の時間帯（欠勤を差し引く）・件数・区間（`spanParts` に自宅からの移動を足す）・訪問・移動・待ち・空きの分）、`dayLineRange(lines)`（8〜20時。はみ出せば1時間単位で広げる）、`dayLineText(line)`（title・読み上げ）
+- 計算は `lib/dayLine.ts`：`dayLines(problem, routes, staffIds)`（勤務の時間帯（欠勤を差し引く）・件数・区間（`spanParts` に自宅からの移動を足す）・訪問・移動・待ち・空きの分）、`dayLineRange(lines)`（8〜20時。はみ出せば1時間単位で広げる）、`dayLineText(line)`（title・読み上げ）。`dayLines` の `rides`（`useDayRides`）がある人は、移動・待ちを便の時刻に置き換え、バスの区間に `bus`（便）を付ける（PRD D504）
 - 行のボタンを押すとその人を選び（`focusOn`。列を強調・地図を絞る）、その人の列（`.route-col` の data-staff）へ巻いて列の見出しにフォーカス（一覧なら時間軸に切り替えてから）。選んでいる人の行をもう一度押すと外す（巻かない。列の見出し・凡例と同じ。PRD D457）
 - 横棒の訪問の所をマウス・タッチで押すと（`PartsBar` が data-visit-id に書く）その訪問を選び（`togglePick`。選んだままなら `focusOn` で絞り直す）、列の中のカード（data-visit）へ巻く。キーボード・訪問の外を押したときは人を選ぶ
 - `detailName` で行のボタンの外の右に名前の i

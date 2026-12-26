@@ -4,6 +4,7 @@
 import './dayLines.css';
 import { type MouseEvent, useState } from 'react';
 import { type DayLine, dayLineText } from '../lib/dayLine';
+import { BarSwatch } from './loadBar';
 import { PersonInfo } from './PersonPopover';
 import { StaffMarkById } from './StaffMark';
 import { StaffLegend } from './staffBar';
@@ -52,6 +53,7 @@ export function DayLines({
   const [open, setOpen] = useState(false);
   if (lines.length === 0) return null;
   const len = Math.max(1, range.end - range.start);
+  const hasBus = lines.some((x) => x.parts.some((p) => p.bus));
   const body = (
     <div className={`daylines-body${detailName ? ' has-info' : ''}`}>
       <div className="daylines-row daylines-head" aria-hidden="true">
@@ -96,6 +98,12 @@ export function DayLines({
           states={['visit', 'travel', 'free', 'rest']}
           labels={{ free: '待ち・空き（勤務内）', rest: '休み（欠勤）' }}
         />
+        {hasBus && (
+          <span className="load-legend-item" data-testid="dayline-bus-legend">
+            <BarSwatch level="st-bus" />
+            バス（系統と時刻は下の「バスの乗り継ぎ」）
+          </span>
+        )}
         <span>薄い灰は勤務外。押すとその{staffTerm}の列へ、訪問の所を押すとその訪問へ</span>
       </p>
     </div>

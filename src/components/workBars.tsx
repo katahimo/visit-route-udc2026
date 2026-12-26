@@ -4,6 +4,7 @@
 import './barMarks.css';
 import './workBars.css';
 import { clockTime } from '../lib/dateText';
+import { rideLegText } from '../lib/rides';
 import type { Span } from '../lib/spans';
 import type { RoutePart } from '../lib/staffBar';
 import type { WorkStat } from '../lib/workload';
@@ -11,6 +12,10 @@ import type { WorkStat } from '../lib/workload';
 /** 内訳の種類 → 3段バーの状態の塗り（待ちは勤務内の空き） */
 const PART_LEVEL: Record<RoutePart['kind'], string> = { visit: 'st-visit', travel: 'st-travel', wait: 'st-free' };
 const PART_LABEL: Record<RoutePart['kind'], string> = { visit: '訪問', travel: '移動', wait: '空き時間（待ち）' };
+
+/** 区間の title。バスは「9:59 市バス５ 四条河原町 → 10:12 祇園」（PRD D504） */
+const partTitle = (x: RoutePart): string =>
+  x.bus ? `バス ${rideLegText(x.bus)}` : `${clockTime(x.start)}〜${clockTime(x.end)} ${PART_LABEL[x.kind]}`;
 
 /** 軸の中の正時（0時からの分）。両端は含まない（1時間の隙間の位置） */
 function hoursInside(range: { start: number; end: number }): number[] {
@@ -53,6 +58,7 @@ export function SpanBar({ stat, range }: { stat: WorkStat; range: { start: numbe
  * 時間軸の上の区間の横棒（稼働の見込みの SpanBar と、日の画面の担当ごとの1日（PRD D84）で共通）。
  * parts を訪問・移動・待ちの塗り（components/barMarks.css の .bar-seg）で描く。shift（勤務の時間帯）があれば、その下地を空きで塗り、
  * rest（欠勤の時間）は休み（勤務外は棒の地の薄い灰）。区間は下地の上に描く（欠勤の時間に残った訪問も訪問で見える）。
+ * バスに乗っている区間（bus）は移動と同じ高さで色を分け、title に便を出す。
  * 訪問の区間に visitId があれば data-visit-id に書く（押した訪問を引く。担当ごとの1日）。frame があれば拘束の枠。読み上げは使う側の文で出すので、棒は隠す
  */
 export function PartsBar({
@@ -94,10 +100,10 @@ export function PartsBar({
       {parts.map((x) => (
         <span
           key={`${x.kind}-${x.start}`}
-          className={`work-part bar-seg is-${PART_LEVEL[x.kind]}`}
+          className={`work-part bar-seg is-${x.bus ? 'st-bus' : PART_LEVEL[x.kind]}`}
           style={at(x)}
           data-visit-id={x.visitId}
-          title={`${clockTime(x.start)}〜${clockTime(x.end)} ${PART_LABEL[x.kind]}`}
+          title={partTitle(x)}
         />
       ))}
       {/* 1時間ごとの区切り：境界の前後 1px の隙間（3段バーの .bar-hours と同じ。両端には描かない。PRD D85） */}

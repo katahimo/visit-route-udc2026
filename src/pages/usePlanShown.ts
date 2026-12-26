@@ -14,6 +14,7 @@ import { linkIfOn } from '../lib/links';
 import { typeOf } from '../lib/patternText';
 import type { ReassignMarks } from '../lib/planReassign';
 import { droppedRowsOf, hardRowsOf, unplacedReasons } from '../lib/planView';
+import type { DayRides } from '../lib/rides';
 import { buildRouteMap } from '../lib/routeView';
 import { spansOf } from '../lib/spans';
 import { canSelectVisit } from '../lib/visitSelect';
@@ -95,13 +96,15 @@ export function useDayRows(d: PlanData, compact: boolean): DayListRow[] {
   }, [compact, m.allVisits, m.leaveVisits, explained, owner, staffById, clientById, looks, data]);
 }
 
-/** 担当ごとの1日（PRD D84）：今の担当の並びから。列と同じ人・同じ順 */
-export function useStaffLines(d: PlanData) {
+/** 担当ごとの1日（PRD D84）：今の担当の並びから。列と同じ人・同じ順。rides は実際の便での行き方（PRD D504） */
+export function useStaffLines(d: PlanData, rides: ReadonlyMap<string, DayRides>) {
   const { problem, hasPlan, routes, columns, slotsOf } = d;
   const lines = useMemo(
     () =>
-      problem && hasPlan ? dayLines(problem, routes, columns, (sid) => spansOf(slotsOf.get(sid)?.baseSlots ?? [])) : [],
-    [problem, hasPlan, routes, columns, slotsOf],
+      problem && hasPlan
+        ? dayLines(problem, routes, columns, (sid) => spansOf(slotsOf.get(sid)?.baseSlots ?? []), rides)
+        : [],
+    [problem, hasPlan, routes, columns, slotsOf, rides],
   );
   const range = useMemo(() => dayLineRange(lines), [lines]);
   return { lines, range };

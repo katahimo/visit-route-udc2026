@@ -7,6 +7,7 @@ import { scheduleRoute } from '../matching';
 import { BAR_END, BAR_START } from './barRows';
 import { own } from './common';
 import { clockTime } from './dateText';
+import type { DayRides, Ride } from './rides';
 import type { Span } from './spans';
 import { type RoutePart, spanParts } from './staffBar';
 
@@ -74,16 +75,53 @@ function withVisitIds(parts: RoutePart[], stops: readonly { visitId: string }[])
   return parts.map((p) => (p.kind === 'visit' ? { ...p, visitId: stops[k++]?.visitId } : p));
 }
 
+/** 1つの行き方 → 横棒の区間。バスに乗る所は bus に便を入れ、徒歩とバス停での待ちは1つの移動にまとめる */
+function ridePartsOf(ride: Ride): RoutePart[] {
+  const out: RoutePart[] = [];
+  let at = ride.leave;
+  for (const leg of ride.legs) {
+    if (leg.dep > at) out.push({ kind: 'travel', start: at, end: leg.dep });
+    out.push({ kind: 'travel', start: leg.dep, end: leg.arr, bus: leg });
+    at = leg.arr;
+  }
+  if (ride.arrive > at) out.push({ kind: 'travel', start: at, end: ride.arrive });
+  return out;
+}
+
+/**
+ * 訪問へ来る移動・待ちを、実際の便の時刻に置き換える（PRD D504。時間軸の withRides と同じ時刻）。
+ * 出るまでと、早く着いて始めるまでは待ち。行き方の無い区間はそのまま。hops は訪問の順
+ */
+function withRideParts(parts: RoutePart[], hops: readonly (Ride | null)[]): RoutePart[] {
+  let k = 0;
+  let prevEnd: number | null = null;
+  return parts.flatMap((p) => {
+    const ride = hops[k];
+    if (p.kind !== 'visit') return ride ? [] : [p];
+    const from = prevEnd;
+    k += 1;
+    prevEnd = p.end;
+    if (!ride) return [p];
+    return [
+      ...(from !== null && ride.leave > from ? [{ kind: 'wait' as const, start: from, end: ride.leave }] : []),
+      ...ridePartsOf(ride),
+      ...(p.start > ride.arrive ? [{ kind: 'wait' as const, start: ride.arrive, end: p.start }] : []),
+      p,
+    ];
+  });
+}
+
 /**
  * 担当ごとの1日（staffIds の順。問題にいない人は勤務なし・件数0）。routes は今の担当の列（担当 → 訪問ID）。
  * baseOf はその人の欠勤を差し引く前の稼働時間帯（分。無ければ欠勤の時間を出さない）。欠勤の時間に残った訪問は訪問で出す。
- * 時刻は lenient の scheduleRoute（日の画面の時間軸と同じ）
+ * 時刻は lenient の scheduleRoute（日の画面の時間軸と同じ）。rides（実際の便での行き方）がある人の移動は、便の時刻で出す
  */
 export function dayLines(
   problem: Problem,
   routes: Readonly<Record<string, readonly string[]>>,
   staffIds: readonly string[],
   baseOf?: (staffId: string) => readonly Span[],
+  rides?: ReadonlyMap<string, DayRides>,
 ): DayLine[] {
   const vIndex = new Map(problem.visits.map((v, i) => [v.id, i]));
   return staffIds.map((sid) => {
@@ -94,12 +132,14 @@ export function dayLines(
     const t = si >= 0 && seq.length > 0 ? scheduleRoute(problem, si, seq, 'lenient') : null;
     const stops = t?.stops ?? [];
     const first = stops[0];
-    const parts: RoutePart[] = [
+    const planned: RoutePart[] = [
       ...(first && first.travelIn > 0
         ? [{ kind: 'travel' as const, start: first.start - first.travelIn, end: first.start }]
         : []),
       ...withVisitIds(spanParts(stops), stops),
     ];
+    const hops = rides?.get(sid)?.hops;
+    const parts = hops?.length === stops.length ? withRideParts(planned, hops) : planned;
     const of = (kind: RoutePart['kind']) => sum(parts.filter((p) => p.kind === kind));
     return {
       staffId: sid,
@@ -137,7 +177,7 @@ const len = (m: number) => {
 
 /**
  * title・読み上げの文。例「4件・勤務 8:00〜18:00・訪問 9:00〜15:30（訪問 3時間・移動 40分・待ち 1時間）・空き 5時間」。
- * 勤務の無い人は「勤務なし」、訪問の無い人は「訪問なし」
+ * バスに乗る日は「移動 40分・バス 2本（市バス５、市バス46。帰りを除く）」と系統を添える（横棒は帰りの移動を描かない）。勤務の無い人は「勤務なし」、訪問の無い人は「訪問なし」
  */
 export function dayLineText(x: DayLine): string {
   const shift =
@@ -148,10 +188,12 @@ export function dayLineText(x: DayLine): string {
   const visits = x.parts.filter((p) => p.kind === 'visit');
   const from = Math.min(...visits.map((p) => p.start));
   const to = Math.max(...visits.map((p) => p.end));
+  const buses = x.parts.flatMap((p) => (p.bus ? [p.bus.route] : []));
   const inner = [
     `訪問 ${len(x.visit)}`,
     `移動 ${len(x.travel)}`,
-    ...(x.wait > 0 ? [`空き時間（待ち） ${len(x.wait)}`] : []),
+    ...(buses.length > 0 ? [`バス ${buses.length}本（${[...new Set(buses)].join('、')}。帰りを除く）`] : []),
+    ...(Math.round(x.wait) > 0 ? [`空き時間（待ち） ${len(x.wait)}`] : []),
   ].join('・');
   return `${x.count}件・${shift}・訪問 ${clockTime(from)}〜${clockTime(to)}（${inner}）・空き ${len(x.free)}`;
 }
