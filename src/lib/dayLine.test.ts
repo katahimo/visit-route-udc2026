@@ -64,10 +64,40 @@ describe('dayLines（担当ごとの1日。PRD D84）', () => {
     // ほかの区間は変わらない
     expect(a.parts[0]).toEqual(plain.parts[0]);
     expect(a.parts.slice(-3)).toEqual(plain.parts.slice(-3));
-    expect(dayLineText(a)).toContain('・バス 1本（市バス５）');
+    expect(dayLineText(a)).toContain('・バス 1本（市バス５。帰りを除く）');
     expect(dayLineText(plain)).not.toContain('バス');
     // 訪問の数と合わない行き方は使わない
     expect(line([ride]).parts).toEqual(plain.parts);
+  });
+
+  it('実際の便：自宅からの乗換はバスごとに分け、遅れる便は訪問に重なったまま出す。1分に満たない待ちは文に出さない', () => {
+    const p = compile(data(), DATE);
+    const leg = (route: string, dep: number, arr: number) => ({ walk: 3, route, from: '甲', to: '乙', dep, arr });
+    const first: Ride = {
+      leave: 500,
+      arrive: 539.8,
+      late: 0,
+      legs: [leg('市バス５', 505, 515), leg('市バス46', 520, 535)],
+      parts: [],
+    };
+    const late: Ride = { leave: 600, arrive: 663, late: 3, legs: [leg('市バス５', 610, 655)], parts: [] };
+    const rides = new Map([['s1', { hops: [first, late], back: null }]]);
+    const a = dayLines(p, { s1: ['v1', 'v2'] }, ['s1'], undefined, rides)[0]!;
+    expect(a.parts.map((x) => [x.bus?.route ?? x.kind, x.start, x.end])).toEqual([
+      ['travel', 500, 505],
+      ['市バス５', 505, 515],
+      ['travel', 515, 520],
+      ['市バス46', 520, 535],
+      ['travel', 535, 539.8],
+      ['wait', 539.8, 540],
+      ['visit', 540, 600],
+      ['travel', 600, 610],
+      ['市バス５', 610, 655],
+      ['travel', 655, 663],
+      ['visit', 660, 720],
+    ]);
+    expect(dayLineText(a)).toContain('・バス 3本（市バス５、市バス46。帰りを除く）');
+    expect(dayLineText(a)).not.toContain('待ち');
   });
 
   it('欠勤の時間は rest（休みの模様）。欠勤の時間に残った訪問は区間（訪問）のまま', () => {
