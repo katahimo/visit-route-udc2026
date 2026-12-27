@@ -3,7 +3,7 @@
 import './routeTimeline.css';
 import './rideBar.css';
 import { Bus, Car, House, TriangleAlert } from 'lucide-react';
-import type { CSSProperties, DragEvent, KeyboardEvent, ReactNode } from 'react';
+import { type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode, useId } from 'react';
 import { minutesToHhmm } from '../domain/time';
 import { r0 } from '../lib/common';
 import { clockTime } from '../lib/dateText';
@@ -81,7 +81,7 @@ const MIN_BAND_PX = 26;
 
 /**
  * 担当ごとの時間軸。列は CSS の subgrid で見出しの行と時間の行をそろえる（見出しの高さが列ごとに違っても目盛りがずれない）。
- * legOn・onLeg は区間のボタン（押すと地図でその区間を強調）
+ * legOn・onLeg は区間のボタン（押すと地図でその区間を強調。実際の便がある区間は乗る便の吹き出しも。buttonId は吹き出しを出す位置）
  */
 export function RouteTimeline({
   columns,
@@ -91,7 +91,7 @@ export function RouteTimeline({
 }: {
   columns: TimelineColumn[];
   legOn: (leg: LegSpan) => boolean;
-  onLeg: (leg: LegSpan) => void;
+  onLeg: (leg: LegSpan, buttonId: string) => void;
   px?: number;
 }) {
   const range = timeRange(columns.flatMap((c) => [...c.baseSlots, ...c.bands, ...c.legs]));
@@ -187,8 +187,9 @@ function Leg({
   range: Span;
   px: number;
   on: boolean;
-  onLeg: (leg: LegSpan) => void;
+  onLeg: (leg: LegSpan, buttonId: string) => void;
 }) {
+  const buttonId = useId();
   const box = boxOf(leg, range, px);
   const m = r0(leg.minutes);
   if (leg.kind === 'wait') {
@@ -222,11 +223,13 @@ function Leg({
       <div className={classes} style={box} data-testid="tl-leg">
         <button
           type="button"
+          id={buttonId}
+          data-ride-leg={leg.parts && leg.kind !== 'toHome' ? leg.visitId : undefined}
           className={`tl-leg-btn leg-btn ${on ? 'is-on' : ''}`}
           aria-pressed={on}
-          title={`${words}\n${on ? '地図の区間の強調をやめる' : '地図でこの区間を強調する'}`}
+          title={`${words}\n${leg.parts ? '乗る便を出し、地図でこの区間を強調する' : on ? '地図の区間の強調をやめる' : '地図でこの区間を強調する'}`}
           data-testid={leg.kind === 'toHome' ? 'home-leg' : undefined}
-          onClick={() => onLeg(leg)}
+          onClick={() => onLeg(leg, buttonId)}
         >
           {!short && <Icon size={11} aria-hidden="true" />}
           <span className={short ? 'sr-only' : undefined}>{short ? words : text}</span>

@@ -448,14 +448,14 @@ flowchart LR
 - 提供するAPI：`lib/features.ts` の `FEATURES`・`FEATURE_GROUPS`・`isOn`（依存先が切なら切）・`isSwitchOn`・`featureOfLocation(pathname, search)`・`featureOfHref`・`isHrefOn`（土台は null。パスは小文字・末尾の `/` を落とす）・`TEMPLATES`（`oneOff` 単発の予約／`basic` 定期の訪問（基本）／`laborContract` 定期＋勤務・契約／`monthlyField` 定期＋月の予定・現場共有／`all` すべての機能。名前・例・説明・入れる機能。ADR-0092）・`applyTemplate`・`matchTemplate`（違えば `custom`）・`templateDiff`・`templateBasicDelta`（基本との差）・`turnOffImpact(data, id, today)`・`withFeature`。画面から読むのは `components/useFeature.ts` の `useFeatures()`・`useFeature(id)`（`isOn` で依存も見る。欄・ボタンを出すかを部品の中で決める）
 - 表の `doParams`：`sudden` は `/plan?do=absence`
 - `turnOffImpact`（PRD D215）は計算に効くものだけ：相性は利用中の〈利用者さん〉×休止でない〈スタッフ〉、担当を限るは限った人に休止でない人がいる利用中の〈利用者さん〉、休み・希望休・欠勤は今日以降、空き状況は仮押さえの〈利用者さん〉
-- 出し分け：`menuSections(terms, today, features)`、`app/App.tsx` のルート（切った URL は予定の画面（`homePath`）へ移し、知らせと `#/settings` へのリンク）、`lib/commandPalette`・`lib/attentionBand`・`lib/links`（切なら null）、画面の欄・ボタン（`useFeature`）。`rules` を切っても AI で組むのは点数の基準のプリセットの重み（`data.rules` はいつも基準にそろっている）。事実の表示（休みの人に N・振り直しの差・連絡の一覧）は残し、入力・操作の入口だけ隠す
+- 出し分け：`menuSections(terms, today, features)`、`app/App.tsx` のルート（切った URL は日の予定（`SCHEDULE_DEFAULT`）へ移し、知らせと `#/settings` へのリンク）、`lib/commandPalette`・`lib/attentionBand`・`lib/links`（切なら null）、画面の欄・ボタン（`useFeature`）。`rules` を切っても AI で組むのは点数の基準のプリセットの重み（`data.rules` はいつも基準にそろっている）。事実の表示（休みの人に N・振り直しの差・連絡の一覧）は残し、入力・操作の入口だけ隠す
 - 管理者設定 `pages/SettingsPage.tsx`（`#/settings`。だれでも開ける。入切とも同じ見せ方）：ひな形（`TemplatesCard`。適用は `templateDiff` の確認）・グループごとのスイッチ（`featureRows`。データがあれば切る前に `turnOffImpact` の確認）・メールの予約送信。文は `lib/settingsView`（`featureRowText`・`currentTemplateName`）。画面の細部は [design/pages-data.md](design/pages-data.md)「管理者設定」
 - 依存するもの：contracts、store（読むだけ）
 - 配置：`src/lib/features.ts`・`src/components/useFeature.ts`・`src/components/FeatureOffNotice.tsx`（切った URL を開いたときの知らせ）・`src/pages/SettingsPage.tsx`
 - 完了の条件：
   - [ ] `org.features` の無いデータで画面・計算が変わらない（テスト）
   - [ ] メニュー・パレット・要対応の帯・links の行き先が土台か表の機能に属する。依存（`vacancy`→`vacancyNotice`、`workload`→`fare`）、ひな形と `matchTemplate`（テスト）
-  - [ ] 切った URL は予定の画面（`homePath`）へ移り知らせ。設定と土台は切れない（e2e `scripts/e2e-features.cjs`：ひな形5通り・390px・印刷）
+  - [ ] 切った URL は日の予定（`SCHEDULE_DEFAULT`）へ移り知らせ。設定と土台は切れない（e2e `scripts/e2e-features.cjs`：ひな形5通り・390px・印刷）
 
 ### pages（画面）
 関連 ADR：0039・0042・0051・0054〜0057・0063・0072〜0074・0077・0078・0100。関連 PRD：D248・D249・D258・D301〜D305・D327〜D343・D355・D356・D372〜D404・D435。

@@ -15,11 +15,11 @@ import { dayContactWords, withFirstNotes } from '../lib/contacts';
 import { activeDayVisits } from '../lib/dayPlan';
 import { servedPairsBefore } from '../lib/firstVisit';
 import { contactMailText, mailTo, mdw } from '../lib/mail';
-import { useDayRides } from './planRides';
 import { usePlanData } from './usePlanData';
 import { usePlanDrag } from './usePlanDrag';
 import { useCancelPanel, useConfirmDay, usePlanEdits, useWriteWith } from './usePlanEdits';
 import { colHeadOf, usePlanNav } from './usePlanNav';
+import { useDayRides, useHopPaths, useRideHops, useRidePop } from './usePlanRides';
 import { useDayRows, usePlanMap, useStaffLines } from './usePlanShown';
 import { usePlanView } from './usePlanView';
 import { reassignShown, useReassignFlow } from './useReassignFlow';
@@ -172,11 +172,13 @@ export function usePlanPage() {
     onCopied: contact.onCopied,
     colHeadOf,
   });
-  const map = usePlanMap(d, sel, flow.marks);
   const dayRows = useDayRows(d, v.compact);
   /** 実際の便での行き方（〈スタッフ〉ごと。PRD D503） */
   const rides = useDayRides(date, d);
   const staffLines = useStaffLines(d, rides);
+  const rideHops = useRideHops(d, rides);
+  const map = usePlanMap(d, sel, flow.marks, useHopPaths(d, rideHops, sel.focusStaff));
+  const ridePop = useRidePop(rideHops, sel);
   return {
     date,
     setDate,
@@ -200,6 +202,8 @@ export function usePlanPage() {
     map,
     dayRows,
     rides,
+    rideHops,
+    ridePop,
     staffLines,
   };
 }

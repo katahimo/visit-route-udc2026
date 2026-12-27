@@ -1,7 +1,7 @@
 import { ArrowDownToLine, Map as MapIcon, Maximize2, X } from 'lucide-react';
 import { type RefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { scrollBehavior } from '../lib/motion';
-import type { MapLine, MapPoint } from '../lib/routeView';
+import type { MapLine, MapPoint, MapStop } from '../lib/routeView';
 import { mapDockOpenKey, navOpenMemory } from '../store';
 import { useFloatingEdge } from './floating';
 import { RouteMap } from './RouteMap';
@@ -17,12 +17,14 @@ export function MapDock({
   target,
   points,
   lines,
+  stops,
   title,
 }: {
   /** ページの中の地図のカード（見えているあいだは浮かせない） */
   target: RefObject<HTMLElement | null>;
   points: MapPoint[];
   lines: MapLine[];
+  stops?: MapStop[];
   title: string;
 }) {
   const [inView, setInView] = useState(true);
@@ -92,7 +94,7 @@ export function MapDock({
           aria-controls={panelId}
         />
       </div>
-      <RouteMap points={points} lines={lines} height={260} />
+      <RouteMap points={points} lines={lines} stops={stops} height={260} />
       <span className="map-dock-note sub">
         <Maximize2 size={12} aria-hidden="true" />
         カードを押すと、ここに強調して出ます

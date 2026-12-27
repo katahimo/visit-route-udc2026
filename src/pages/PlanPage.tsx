@@ -14,6 +14,7 @@ import './schedule.css';
 import { PlanBands } from './planBands';
 import { PlanHelp } from './planHeader';
 import { NotInProblemCard, PlanDetails, PlanDocks, PlanMain, PlanNavRow, PlanPanels } from './planLayout';
+import { RideLateBand } from './planRides';
 import { PlanToolbar } from './planToolbar';
 import { usePlanPage } from './usePlanPage';
 
@@ -88,6 +89,7 @@ export default function PlanPage() {
             showList: () => v.setView('list'),
           }}
         />
+        <RideLateBand p={p} />
         {/* キーで動かした先の読み上げと、繰り返しの回の範囲を選び直す小さな帯（PRD D333） */}
         <KeyMoveBand onMoved={nav.onKeyMoved} />
 

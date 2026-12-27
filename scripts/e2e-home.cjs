@@ -1,5 +1,5 @@
 // ホームは無い・要対応の帯（PRD D401・D404）を本物のブラウザで確かめる（エキスパート機能が入）：
-// 起動（#/・#/home・知らない URL）で予定の画面（繰り返しを使うなら月）へ移りホームの画面は出ない・ほかの画面の URL（人の画面など）はそのまま・
+// 起動（#/・#/home・知らない URL）で日の予定へ移りホームの画面は出ない・ほかの画面の URL（人の画面など）はそのまま・
 // #/schedule は日の予定へ、予定の上の帯（担当なし・間に合わない・重なり・休みの人のほか 未確定 N日。組み方の標準が無い・
 // 基本情報が変わったは無い（ADR-0100）。文の並び・数・押した先（未確定は1日だけならその日の日の予定・2日以上なら月の右の欄）・無ければ出さない）、
 // 初期データ（保存した訪問は空で、今日からの日は繰り返しの担当のまま・まだ伝えていない）、月の画面の ?do=attention・?do=unconfirmed で右の欄、
@@ -83,16 +83,16 @@ async function bandShown(page, ms = 8000) {
   return !!(await until(async () => (await page.getByTestId('attention-band').count()) > 0, ms));
 }
 
-/** 起動・ホーム・知らない URL は予定の画面へ（ホームの画面は出ない。PRD D401） */
+/** 起動・ホーム・知らない URL は日の予定へ（ホームの画面は出ない。PRD D401） */
 async function start(page) {
   await reset(page);
   await open(page, '/');
-  check(/^#\/month/.test(hashOf(page)), '起動（#/）で予定の画面（月。繰り返しを使う）へ', hashOf(page));
+  check(/^#\/plan/.test(hashOf(page)), '起動（#/）で日の予定へ', hashOf(page));
   await open(page, '/home');
-  check(/^#\/month/.test(hashOf(page)), '#/home も予定の画面へ（ホームは無い）', hashOf(page));
+  check(/^#\/plan/.test(hashOf(page)), '#/home も日の予定へ（ホームは無い）', hashOf(page));
   check((await page.getByTestId('home-tasks').count()) === 0, 'ホームの「今日やること」は出ない');
   await open(page, '/nowhere');
-  check(/^#\/month/.test(hashOf(page)), '知らない URL も予定の画面へ', hashOf(page));
+  check(/^#\/plan/.test(hashOf(page)), '知らない URL も日の予定へ', hashOf(page));
   await open(page, '/staff/s1', '[data-testid="person-view"]');
   check(hashOf(page).startsWith('#/staff/s1'), 'ほかの画面の URL（人の画面）はそのまま', hashOf(page));
   await open(page, '/schedule', '.app-header');

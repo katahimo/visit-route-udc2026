@@ -232,18 +232,23 @@ export function usePlanNav(x: { date: string; setDate: (d: string) => void; d: P
     if ((window.history.state as { usr?: unknown } | null)?.usr)
       window.history.replaceState({ ...window.history.state, usr: null }, '');
     const sid = d.owner.get(id);
+    const scrollToVisit = () =>
+      requestAnimationFrame(() =>
+        document.querySelector(`[data-visit="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }),
+      );
     if (band) {
       // 要対応の帯から（PRD D403）：担当のある訪問はその人の列で選んで巻く（選んだままなら絞り直してフォーカス。一覧なら時間軸へ）、
-      // 担当なしの訪問は担当の列に無く選べないので欄（受けられる人）を開く（同じ日を見ていても画面が変わる）
+      // 担当なしの訪問は担当の列に無く選べないので、その札へ巻いて欄（受けられる人）を開く（同じ日を見ていても画面が変わる）
       if (sid) go.goToStaff(sid, id);
-      else openVisit(id);
+      else {
+        openVisit(id);
+        scrollToVisit();
+      }
       return;
     }
     const x = { id, set: PLAN_SET };
     if (sid && !sel.isPicked(x)) sel.togglePick(x);
-    requestAnimationFrame(() =>
-      document.querySelector(`[data-visit="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }),
-    );
+    scrollToVisit();
   }, [d.hasPlan, d.owner, wantTick]);
   /** キーで動かしたあと（日付を移ったらその日へ、フォーカスは動かした帯） */
   const onKeyMoved = (r: { date: string; visitId: string }) => {

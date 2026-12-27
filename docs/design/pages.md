@@ -7,7 +7,7 @@
 ### 責務・持つデータ・依存
 
 - 責務：管理者の画面（予定・稼働時間帯・〈スタッフ〉・訪問先・月・週・担当を組む・提案を比べる・空き状況・勤務の見込み・項目・条件（重みのスライダー 0〜5・必須の切り替え。）・訪問の種類・相性の表・データ・管理者設定（移動時間の見積もり方・公共交通の時刻表）・〈スタッフ〉の今日の順番を見る画面（D16。表示だけ））
-- 最初に開く画面：予定の画面（繰り返しを使うなら月、使わないなら週。`lib/nav` の `homePath`）。`#/home`・`#/`・知らない URL・切った機能の URL もここへ移る
+- 最初に開く画面：日の予定（`lib/nav` の `SCHEDULE_DEFAULT`。ADR-0135）。`#/home`・`#/`・知らない URL・切った機能の URL もここへ移る
 - 持つデータ（持ち主）：画面の一時状態のみ。`DemoData` を書き換えるのは store だけで、画面は `update(fn)` を通す
 - 提供するAPI：なし（ルートは下の表）
 - 依存するもの：store・matching・solver（Worker）・evaluate・reassign・patterns・vacancy・features、Leaflet（`components/LeafletMap`・`RouteMap`）
@@ -43,7 +43,7 @@
 | `#/data` | `pages/DataPage.tsx` | データ（控え・Excel・初期状態に戻す） | [pages-data.md](pages-data.md) |
 | `#/settings` | `pages/SettingsPage.tsx` | 管理者設定（ひな形と機能の入・切・移動時間の見積もり方（ADR-0101）。だれでも開ける。ADR-0092） | [pages-data.md](pages-data.md) |
 | `#/start` | `pages/StartGuidePage.tsx` | 登録の案内（自分のデータで始めたあとの3段。`?step=`） | [pages-common.md](pages-common.md) |
-| `*`（`#/` を含む） | （`Navigate`） | 予定の画面（`homePath`。月か週）へ（replace）。`#/home` も同じ | — |
+| `*`（`#/` を含む） | （`Navigate`） | 日の予定（`SCHEDULE_DEFAULT`）へ（replace）。`#/home` も同じ | — |
 
 ルートの URL は変えない（古いリンクを壊さない）。メニューの並び・タブは [pages-nav.md](pages-nav.md)。
 
@@ -181,7 +181,7 @@
 機能の表・ひな形・判定（`lib/features.ts` の `FEATURES`・`isOn`・`featureOfLocation`・`featureOfHref`・`TEMPLATES`・`applyTemplate`・`matchTemplate`・`templateDiff`・`turnOffImpact`）は design.md の「features」。画面での出し分け：
 
 - `components/useFeature.ts` の `useFeature(id): boolean`（`org.features` を読むだけ。依存も見る）。欄・ボタンを出すかは部品の中で `useFeature` を見て決める
-- URL は機能の表から引く：`menuSections`（下のタブもここから）・`screenSections`（上の帯の名前・パレットの画面）・`settingsTabs`（設定のタブ）、`app/App.tsx` のルート（切った機能の URL（`?do=` も）は予定の画面（`homePath`）へ移し（replace。`state.featureOff`）、知らせ（トースト）と `#/settings` へのリンク。管理者設定と土台の画面は開ける）、`lib/commandPalette.ts` の操作、`lib/attentionBand.ts` の帯の種類、`lib/links.ts`、画面の中の欄・ボタン（`useFeature`）。切った機能の URL を開いたときの知らせは `components/FeatureOffNotice`
+- URL は機能の表から引く：`menuSections`（下のタブもここから）・`screenSections`（上の帯の名前・パレットの画面）・`settingsTabs`（設定のタブ）、`app/App.tsx` のルート（切った機能の URL（`?do=` も）は日の予定（`SCHEDULE_DEFAULT`）へ移し（replace。`state.featureOff`）、知らせ（トースト）と `#/settings` へのリンク。管理者設定と土台の画面は開ける）、`lib/commandPalette.ts` の操作、`lib/attentionBand.ts` の帯の種類、`lib/links.ts`、画面の中の欄・ボタン（`useFeature`）。切った機能の URL を開いたときの知らせは `components/FeatureOffNotice`
 - `rules` が切なら、条件の重みの画面は開けず、担当を組むは点数の基準のプリセットの重み（`scoreRulesOf`）で作る
 - 切っても事実の表示（月の「休みの人に N」・すでに振り直した案の差の欄・帯・連絡の一覧）は残し、隠すのは入力・操作の入口だけ
 - `clientTraits`（〈利用者さん〉の特性）・`timeWindow`（時間の決め方）は見せ方の好み（ADR-0122）：切ると欄を隠すだけで、特性と幅の繰り返し・訪問は今どおり効く。`timeWindow` が切でも幅で入れてあるものを直すときは選ぶ欄を出す（黙ってちょうどにしない）

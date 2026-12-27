@@ -21,7 +21,7 @@
 
 - 判定は `lib/nav` の `menuSections`（`expert` の入切だけで分ける）。項目の `key`：`schedule`・`vacancy`・`clients`・`staff`・（入）`arrange`・`settings`。名前は 予定・空き状況・`terms.client`・`terms.staff`・組む・設定。`to`＝`scheduleHref(last.schedule)`・`/vacancy`・`/clients`・`/staff`・`/arrange`（子つき）・`settingsHref`。今の画面の印（`match`）：予定は 月・週・日（切はさらに比較・担当を組む）、空き状況は空き状況、〈利用者さん〉・〈スタッフ〉は `lib/peopleTabs` の `peopleMatch(side, last.people)`（一覧と人のタブの画面。相性は来た側の1つ。予定と相性は入切とも〈利用者さん〉）、組むは `ARRANGE_PATHS`（`/rules`・`/arrange`・`/compare`）、設定は設定のタブ。〈利用者さん〉・〈スタッフ〉の画面（`/clients/:id`・`/staff/:id`）は `activeNavPath` で一覧に当てる。切った機能の項目は出さない
 - 下のタブ：`bottomTabs(groups, features)`。並びは `bottomTabKeys(features)`：入は 予定・〈利用者さん〉・〈スタッフ〉・組む（設定・空き状況は引き出しとパレット）、切は 予定・空き状況・〈利用者さん〉・〈スタッフ〉（設定は引き出しとパレット。空き状況（`vacancy`）が切なら空き状況の代わりに設定。ADR-0080）。そのあとに画面のボタンの「探す」「メニュー」
-- 起動先：`homePath(features)`＝`startGuidePlanPath(features)`（繰り返しを使うなら `/month`、使わないなら `/week`）。`#/home`・`#/`・知らない URL・切った機能の URL（知らせ `FeatureOffNotice` を上に出す）はここへ移す（`Navigate replace`。`App.tsx`）
+- 起動先：日の予定（`SCHEDULE_DEFAULT`＝`/plan`。ADR-0135）。`#/home`・`#/`・知らない URL・切った機能の URL（知らせ `FeatureOffNotice` を上に出す）はここへ移す（`Navigate replace`。`App.tsx`）
 - 画面の一覧（`screenSections`。パレットの画面・上の帯の名前）：予定（月・週・日・空き状況。切はさらに担当を組む）／見出しなしの人のグループ（先頭が予定と相性、続けて〈利用者さん〉・〈スタッフ〉・相性・勤務時間（シフト）・勤務の見込み）／組む（入だけ。条件の重み・担当を組む）／設定
 - 要対応の帯（`components/attentionBand.tsx`・`attentionBand.css`・フック `useAttentionBand`。data-testid `attention-band`）：月・週・日の予定のナビの行のすぐ下に1本（入切とも。無ければ出さない。印刷で出さない）。担当なしがあれば文のあとに「（担当なしの理由：勤務時間外 6・勤務日外 5）」（`attention-band-why`。帯の担当なしの訪問ごとの主な型の件数。日ごとの問題と今の列で `lib/unassignedReason` の `unassignedAcross`・`reasonBreakdown`。日ごとの結果は `createUnassignedMemo` で覚え、画面を移っても同じ問題・同じ列なら計算し直さない。PRD D430）
   - 判定は `lib/attentionBand` の `attentionBand(statuses, today, startOf, expert)`（`expert` は入か）（純粋関数。テストあり）。見る日は `bandDays(today)`＝今日〜翌月末（自動の組みの範囲 `autoRange` と同じ）
@@ -61,7 +61,7 @@
 - `isActiveNav(item, pathname)`：操作の項目はいつも false。ほかは `match`（無ければ `to`）に今の画面が入るか
 - `tabLabel(item)`：`short`、無ければ `label`。`tabClick(item, pathname)`：今の画面そのものなら `stay`、ほかは `go`
 - `navTitleParts(groups, pathname)`：上の帯の名前のグループの見出しと項目名（「組む・条件の重み」など。`.m-screen-group`・`.m-screen-item` の inline-block で、入りきらなければ項目名を次の行へ）。見出しの無いグループと予定のグループは項目名だけ。一覧に無い画面は null
-- `homePath(features)`・`bottomTabKeys(features)`・`bottomTabs(groups, features)`：上の節
+- `bottomTabKeys(features)`・`bottomTabs(groups, features)`：上の節
 - `NAV_OPEN_DEFAULT`（`{ arrange: true }`）。`MenuBadges`・`LastViews`・`MenuItem` の型もここ
 - 画面の見出し（`PageHeader` の h1）は画面の一覧の項目名と同じ（月の予定・週の予定・日の予定・勤務時間（シフト）・勤務の見込みほか。`fare` の入り切りで変えない）。本文・行き先の文の画面名もこれにそろえる（人の稼働時間・Excel のシート名・［月｜週｜日］は変えない）。「今日」は画面の呼び名に使わない
 

@@ -5,7 +5,7 @@ import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testk
 import { decodeRides, type RideTable } from '../transit/rides';
 import { dayMailRows } from './dayMail';
 import { MAILTO_LIMIT } from './mailto';
-import { chooseRide, dayRides, rideSourceText } from './rides';
+import { chooseRide, dayRides, lateRides, rideCounts, rideHops, rideSourceText } from './rides';
 import { type LegSpan, withRides } from './timeline';
 
 const HOME = { lat: 35.0, lng: 135.7 };
@@ -102,6 +102,31 @@ describe('dayRides', () => {
     const more = data({ transit: { ...transit, feeds: [...transit.feeds, { ...transit.feeds[0]!, feedId: 'G' }] } });
     expect(dayRides(table, more, DATE, more.staff[0]!, stops(more))).toEqual(none);
     expect(rideSourceText(more.transit)).toBe('バスの時刻表（2026-10-01公開）とバスの時刻表（2026-10-01公開）');
+  });
+});
+
+describe('rideHops・rideCounts（画面に出す区間）', () => {
+  const leg = { walk: 5, route: '市バス５', from: '甲', to: '乙', dep: 545, arr: 565 };
+  const ride = (late: number) => ({ leave: 540, arrive: 570, late, legs: [leg], parts: [] });
+  const nameOf = (id: string) => `${id}様`;
+  it('行き方のある区間だけを訪問の順に並べ、最後に自宅まで。キーは地図の区間と同じ', () => {
+    const hops = rideHops(
+      's1',
+      ['v1', 'v2', 'v3'],
+      { hops: [ride(0), null, ride(4)], back: ride(0) },
+      nameOf,
+      () => 570,
+    );
+    expect(hops.map((h) => [h.key, h.from, h.to])).toEqual([
+      ['v1', '自宅', 'v1様（9:30開始）'],
+      ['v3', 'v2様', 'v3様（9:30開始）'],
+      ['home:s1', 'v3様', '自宅'],
+    ]);
+    expect(rideCounts(hops)).toEqual({ boards: 3, late: 1 });
+    expect(lateRides(new Map([['s1', hops]])).map((x) => [x.staffId, x.hop.key])).toEqual([['s1', 'v3']]);
+  });
+  it('開始の時刻が分からない訪問の区間は出さない。帰りが無ければ自宅までを足さない', () => {
+    expect(rideHops('s1', ['v1'], { hops: [ride(0)], back: null }, nameOf, () => undefined)).toEqual([]);
   });
 });
 

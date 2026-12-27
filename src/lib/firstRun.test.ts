@@ -3,7 +3,6 @@ import { demoDataSchema } from '../contracts/data';
 import { createInitialData } from '../seed/plans';
 import { isOn, matchTemplate } from './features';
 import {
-  bookingOfUse,
   createFirstRunData,
   FIRST_RUN_DEFAULT_USE,
   FIRST_RUN_ENTRY,
@@ -26,24 +25,21 @@ const answers: FirstRunAnswer[] = FIRST_RUN_USES.flatMap((use) => [
   { start: 'own' as const, use },
 ]);
 
-describe('firstRunSetup（PRD D379：業種 → 呼び名・ひな形・最初の画面。ADR-0130）', () => {
-  it('ベビーシッター＝お客様／シッター・ひな形「単発の予約」・週の予定', () => {
+describe('firstRunSetup（PRD D379：業種 → 呼び名・ひな形。ADR-0130）', () => {
+  it('ベビーシッター＝お客様／シッター・ひな形「単発の予約」', () => {
     const s = firstRunSetup('sitter');
     expect(s.terms).toEqual({ client: 'お客様', staff: 'シッター' });
     expect(matchTemplate(s.features)).toBe('oneOff');
     expect(isOn(s.features, 'patterns')).toBe(false);
-    expect(s.firstPath).toBe('/week');
-    expect(bookingOfUse('sitter')).toBe('oneOff');
   });
 
-  it('家事代行＝お客様／スタッフ・ひな形「基本」・月の予定', () => {
+  it('家事代行＝お客様／スタッフ・ひな形「基本」', () => {
     const s = firstRunSetup('housekeeping');
     expect(s.terms).toEqual({ client: 'お客様', staff: 'スタッフ' });
     expect(matchTemplate(s.features)).toBe('basic');
-    expect(s.firstPath).toBe('/month');
   });
 
-  it('訪問介護＝定期＋勤務・契約、訪問看護＝定期＋月の予定・現場共有。どちらも利用者さん／スタッフ・月の予定', () => {
+  it('訪問介護＝定期＋勤務・契約、訪問看護＝定期＋月の予定・現場共有。どちらも利用者さん／スタッフ', () => {
     for (const [u, t] of [
       ['care', 'laborContract'],
       ['nursing', 'monthlyField'],
@@ -52,8 +48,6 @@ describe('firstRunSetup（PRD D379：業種 → 呼び名・ひな形・最初�
       expect(s.terms).toEqual({ client: '利用者さん', staff: 'スタッフ' });
       expect(matchTemplate(s.features)).toBe(t);
       expect(s.industry).toBe(u);
-      expect(s.firstPath).toBe('/month');
-      expect(bookingOfUse(u)).toBe('regular');
     }
   });
 
@@ -130,9 +124,9 @@ describe('createFirstRunData（答え → データ）', () => {
 });
 
 describe('firstRunLanding（最初に開く画面）', () => {
-  it('デモ＝単発は週・定期は月。自分のデータ＝登録の案内', () => {
-    expect(firstRunLanding({ start: 'demo', use: 'sitter' })).toBe('/week');
-    expect(firstRunLanding({ start: 'demo', use: 'care' })).toBe('/month');
+  it('デモ＝日の予定。自分のデータ＝登録の案内', () => {
+    expect(firstRunLanding({ start: 'demo', use: 'sitter' })).toBe('/plan');
+    expect(firstRunLanding({ start: 'demo', use: 'care' })).toBe('/plan');
     expect(firstRunLanding({ start: 'own', use: 'sitter' })).toBe(START_GUIDE_PATH);
     expect(firstRunLanding({ start: 'own', use: 'care' })).toBe(START_GUIDE_PATH);
   });

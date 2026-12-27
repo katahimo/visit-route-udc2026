@@ -203,6 +203,13 @@ p.plan-band.error {
   }
 }
 /* 本体（時間軸・順番・一覧）と地図。地図は本体の下に全幅で置く（比較の画面と同じ。PRD D300） */
+/* 吹き出しから移ったとき、貼り付く見出しと日付の行に隠さない */
+.plan-rides {
+  scroll-margin-top: calc(var(--header-h) + 72px);
+}
+.plan-rides:focus {
+  outline: none;
+}
 .plan-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

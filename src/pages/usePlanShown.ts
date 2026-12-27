@@ -20,9 +20,15 @@ import { spansOf } from '../lib/spans';
 import { canSelectVisit } from '../lib/visitSelect';
 import type { PlanData } from './usePlanData';
 import { PLAN_SET } from './usePlanNav';
+import type { useHopPaths } from './usePlanRides';
 
 /** 地図：今の担当の並び（担当ごとの色の実線） */
-export function usePlanMap(d: PlanData, sel: ReturnType<typeof useRouteSelection>, marks: ReassignMarks) {
+export function usePlanMap(
+  d: PlanData,
+  sel: ReturnType<typeof useRouteSelection>,
+  marks: ReassignMarks,
+  pathOf: ReturnType<typeof useHopPaths>,
+) {
   const { hasPlan, columns, routes, staffById, colorOfStaff, visitById, clientById } = d;
   const { focusStaff } = sel;
   return useMemo(
@@ -39,8 +45,9 @@ export function usePlanMap(d: PlanData, sel: ReturnType<typeof useRouteSelection
             picked: sel.picked,
             focusLeg: sel.focusLeg,
             emphasize: marks.emphasize,
+            pathOf,
           })
-        : { points: [], lines: [] },
+        : { points: [], lines: [], stops: [] },
     [
       hasPlan,
       columns,
@@ -53,6 +60,7 @@ export function usePlanMap(d: PlanData, sel: ReturnType<typeof useRouteSelection
       sel.picked,
       sel.focusLeg,
       marks,
+      pathOf,
     ],
   );
 }

@@ -2,7 +2,7 @@
 // マウスを重ねて出すツールチップにはしない。body の直下に浮かせて出し（表の横スクロールで切れない）、画面の端で切れない位置に置く。
 // 右の欄（aria-modal）の中の名前から開くときは欄の中に出す（モーダルの外に置くと読み上げで中身をたどれない。PRD D200）
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import './detailPopover.css';
 
@@ -35,45 +35,19 @@ export function popoverPlace(
 const focusTarget = (el: HTMLElement | null, selector?: string): HTMLElement | null =>
   (selector ? el?.querySelector<HTMLElement>(selector) : null) ?? el;
 
-/**
- * 吹き出し（role="dialog"。名前は見出し titleId）。閉じ方：Esc（吹き出しの中で押したとき）・外を押す・Tab で外へ出る・
- * ボタンをもう一度押す（呼ぶ側）・閉じるボタン。閉じたらフォーカスを押したボタン（anchorId の要素）に戻す
- * （ボタンが消えていれば戻さない）。開いたら吹き出しへフォーカスを移す（中の文を読める）。
- * ボタンは要素ではなく ID で受け、使うたびに引く（絞り込みで描き直されても古い要素を指さない）
- */
-export function DetailPopover({
-  id,
-  anchorId,
-  title,
-  titleId,
-  onClose,
-  children,
-  testId,
-  focusSelector,
-}: {
-  id: string;
-  /** 押したボタンの id（位置を合わせ、閉じたらフォーカスを戻す） */
-  anchorId: string;
-  title: ReactNode;
-  titleId: string;
-  onClose: () => void;
-  children: ReactNode;
-  testId?: string;
-  /** 開いたときにフォーカスする中の要素（CSS の選択子。無ければ吹き出しそのもの。相性の選ぶ欄は今の相性のボタン） */
-  focusSelector?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const latest = useRef(onClose);
-  latest.current = onClose;
-  const anchorEl = () => document.getElementById(anchorId);
-
+/** 吹き出しを要素（placeId。消えていれば anchorId のボタン）に合わせて置き続ける */
+function usePopoverPlace(
+  ref: RefObject<HTMLDivElement | null>,
+  placeId: string,
+  anchorId: string,
+  latest: RefObject<() => void>,
+) {
   // 位置：開いたとき・画面の大きさ・スクロール（表の横スクロールも。吹き出しの中のスクロールは除く）・中身の大きさが変わったとき
-  // biome-ignore lint/correctness/useExhaustiveDependencies: anchorEl は anchorId だけで決まる
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const put = () => {
-      const a = anchorEl();
+      const a = document.getElementById(placeId) ?? document.getElementById(anchorId);
       if (!a) return;
       // 欄の中を巻いて名前が欄の見える範囲から出たら閉じる（見出しや「編集する」に重ねない。PRD D200）
       const box = a.closest('.drawer-body')?.getBoundingClientRect();
@@ -109,7 +83,45 @@ export function DetailPopover({
       window.removeEventListener('resize', put);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [anchorId]);
+  }, [anchorId, placeId, ref, latest]);
+}
+
+/**
+ * 吹き出し（role="dialog"。名前は見出し titleId）。閉じ方：Esc（吹き出しの中で押したとき）・外を押す・Tab で外へ出る・
+ * ボタンをもう一度押す（呼ぶ側）・閉じるボタン。閉じたらフォーカスを押したボタン（anchorId の要素）に戻す
+ * （ボタンが消えていれば戻さない）。開いたら吹き出しへフォーカスを移す（中の文を読める）。
+ * ボタンは要素ではなく ID で受け、使うたびに引く（絞り込みで描き直されても古い要素を指さない）
+ */
+export function DetailPopover({
+  id,
+  anchorId,
+  placeId = anchorId,
+  title,
+  titleId,
+  onClose,
+  children,
+  testId,
+  focusSelector,
+}: {
+  id: string;
+  /** 押したボタンの id（位置を合わせ、閉じたらフォーカスを戻す） */
+  anchorId: string;
+  /** 位置を合わせる要素の id（ボタンの中の一部に合わせるとき。無ければボタン） */
+  placeId?: string;
+  title: ReactNode;
+  titleId: string;
+  onClose: () => void;
+  children: ReactNode;
+  testId?: string;
+  /** 開いたときにフォーカスする中の要素（CSS の選択子。無ければ吹き出しそのもの。相性の選ぶ欄は今の相性のボタン） */
+  focusSelector?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  const anchorEl = () => document.getElementById(anchorId);
+
+  usePopoverPlace(ref, placeId, anchorId, latest);
 
   // フォーカス：開いたら吹き出しへ、閉じたら（外したら）押したボタンへ
   // biome-ignore lint/correctness/useExhaustiveDependencies: anchorEl は anchorId だけで決まる

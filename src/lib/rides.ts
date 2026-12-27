@@ -14,6 +14,8 @@ import {
 } from '../transit/rides';
 import { hasLocation } from './common';
 import { clockTime } from './dateText';
+import { HOME_LABEL } from './mapsLink';
+import { homeLegKey } from './routeView';
 
 /** 全部歩くときの上限（分） */
 const WALK_ONLY_MAX_MIN = 60;
@@ -120,6 +122,39 @@ export function dayRides(
   const last = stops.at(-1);
   return { hops, back: last && !fixed(last) ? hop(last.place, staff.home, last.end, null) : null };
 }
+
+/** 画面に出す1つの区間。key は地図の区間のキーと同じ（来る区間は行き先の訪問 ID、自宅までは homeLegKey） */
+export type RideHop = { key: string; from: string; to: string; ride: Ride };
+
+/** 1人の区間の一覧（訪問の順、最後に自宅まで）。行き方の無い区間は入れない。startOf は訪問の開始（分） */
+export function rideHops(
+  staffId: string,
+  visitIds: readonly string[],
+  rides: DayRides,
+  nameOf: (visitId: string) => string,
+  startOf: (visitId: string) => number | undefined,
+): RideHop[] {
+  const hops = visitIds.flatMap((id, i) => {
+    const ride = rides.hops[i];
+    const start = startOf(id);
+    if (!ride || start === undefined) return [];
+    const from = i === 0 ? HOME_LABEL : nameOf(visitIds[i - 1]!);
+    return [{ key: id, from, to: `${nameOf(id)}（${clockTime(start)}開始）`, ride }];
+  });
+  const last = visitIds.at(-1);
+  if (!rides.back || last === undefined) return hops;
+  return [...hops, { key: homeLegKey(staffId), from: nameOf(last), to: HOME_LABEL, ride: rides.back }];
+}
+
+/** 1人の1日のまとめ：乗車の本数（帰りを含む）と、間に合う便の無い区間の数 */
+export const rideCounts = (hops: readonly RideHop[]): { boards: number; late: number } => ({
+  boards: hops.reduce((n, h) => n + h.ride.legs.length, 0),
+  late: hops.filter((h) => h.ride.late > 0).length,
+});
+
+/** 間に合う便の無い区間（〈スタッフ〉の順・訪問の順） */
+export const lateRides = (byStaff: ReadonlyMap<string, readonly RideHop[]>): { staffId: string; hop: RideHop }[] =>
+  [...byStaff].flatMap(([staffId, hops]) => hops.filter((h) => h.ride.late > 0).map((hop) => ({ staffId, hop })));
 
 /** 便の時刻の出どころ「京都市営バスの時刻表（2026-12-17公開）」（時刻表が2つ以上なら「と」でつなぐ） */
 export const rideSourceText = (transit: DemoData['transit']): string =>

@@ -4,7 +4,7 @@
 
 ### 起動の画面（ホームは置かない。PRD D401・D404）
 
-`#/home`・起動（`#/`）・知らない URL は予定の画面（`lib/nav` の `homePath(features)`＝月か週）へ移す（`Navigate replace`。`App.tsx`）。今日やることは予定の上の要対応の帯（[pages-nav.md](pages-nav.md) の「要対応の帯」）と「その他 ▾」が受け持つ。月の後半の日 15 は `lib/scheduleMode` の `LATE_MONTH_FROM_DAY`。
+`#/home`・起動（`#/`）・知らない URL は日の予定（`lib/nav` の `SCHEDULE_DEFAULT`）へ移す（`Navigate replace`。`App.tsx`）。今日やることは予定の上の要対応の帯（[pages-nav.md](pages-nav.md) の「要対応の帯」）と「その他 ▾」が受け持つ。月の後半の日 15 は `lib/scheduleMode` の `LATE_MONTH_FROM_DAY`。
 
 ### 日の状態の共通フック（`components/useDayStatuses.ts`。計算と日ごとの覚えは `lib/dayStatuses.ts` の `createDayStatusMemo`）
 
