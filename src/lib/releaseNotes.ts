@@ -8,6 +8,10 @@ export type ReleaseNote = { id: string; items: readonly string[] };
 /** 更新の一覧（新しい順。先頭が今の版） */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    id: '2026-12-27-2',
+    items: ['画面を下へ送ってから訪問の詳細などの欄を開くと、左のメニューが上へずれて一部が隠れるのを直しました'],
+  },
+  {
     id: '2026-12-27',
     items: [
       'デモを始めたとき・アプリを開き直したときの最初の画面を、日の予定にしました',

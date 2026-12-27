@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { createInertLock } from '../lib/inertLock';
 import { createScrollLock } from '../lib/scrollLock';
 
-/** 画面全体で1つのロック（html と body の overflow） */
-const shared = createScrollLock(() =>
-  typeof document === 'undefined' ? [] : [document.documentElement.style, document.body.style],
-);
+/**
+ * 画面全体で1つのロック（html の overflow だけ）。body も hidden にすると body が巻く枠になり、
+ * 下へ巻いてから開いたときに sticky の左のメニュー・上の帯がずれる
+ */
+const shared = createScrollLock(() => (typeof document === 'undefined' ? [] : [document.documentElement.style]));
 
 /**
  * 開いているあいだ裏の画面を巻かない（右の欄 SidePanel・スマホのメニューの引き出し。PRD D133）。

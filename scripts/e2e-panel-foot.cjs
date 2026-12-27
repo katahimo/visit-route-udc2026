@@ -488,6 +488,20 @@ async function visitPanel(page, w) {
     (await page.evaluate(() => getComputedStyle(document.documentElement).overflow)) === 'hidden',
     `${w}・欄が開いている間は裏の画面を巻かない`,
   );
+  // 下へ巻いた所で開いていても、左のメニュー（広い画面）と上の帯は画面の上端に付いたまま（ページの終わりの小数の丸めで 1px 未満はずれる）
+  const stuck = await page.evaluate(() => {
+    const y0 = window.scrollY;
+    window.scrollTo(0, 200);
+    const top = (sel) => document.querySelector(sel).getBoundingClientRect().top;
+    const r = { y: window.scrollY, nav: top('.side-nav'), header: top('.app-header') };
+    window.scrollTo(0, y0);
+    return r;
+  });
+  check(
+    stuck.y > 0 && Math.abs(stuck.nav) < 1 && Math.abs(stuck.header) < 1,
+    `${w}・下へ巻いて欄を開いても、左のメニューと上の帯がずれない`,
+    stuck,
+  );
   await toastWhileOpen(page, w);
   await page.keyboard.press('Escape');
   await drawer(page).waitFor({ state: 'detached' });

@@ -141,7 +141,7 @@ async function drawerOpenClose(page) {
   await settle(page, 300);
   const y1 = await page.evaluate(() => window.scrollY);
   check(
-    y1 === y0 && (await page.evaluate(() => getComputedStyle(document.body).overflow)) === 'hidden',
+    y1 === y0 && (await page.evaluate(() => getComputedStyle(document.documentElement).overflow)) === 'hidden',
     '開いているあいだ裏の画面を巻かない',
     { y0, y1 },
   );
@@ -165,7 +165,7 @@ async function drawerOpenClose(page) {
     (await isFocused(btn)) && (await btn.getAttribute('aria-expanded')) === 'false',
     'Esc で閉じてフォーカスが「メニュー」へ',
   );
-  check((await page.evaluate(() => document.body.style.overflow)) === '', '閉じたら裏の画面を巻ける');
+  check((await page.evaluate(() => document.documentElement.style.overflow)) === '', '閉じたら裏の画面を巻ける');
 
   // 外を押す
   await btn.click();
@@ -429,11 +429,10 @@ async function wideWhileOpen(page) {
   const st = await page.evaluate(() => ({
     focus: document.activeElement?.closest('.side-nav') ? document.activeElement.getAttribute('aria-current') : null,
     html: document.documentElement.style.overflow,
-    body: document.body.style.overflow,
     inert: document.getElementById('root').inert,
   }));
   check(
-    st.focus === 'page' && st.html === '' && st.body === '' && !st.inert,
+    st.focus === 'page' && st.html === '' && !st.inert,
     '開いたまま広い画面へ戻すと閉じ、フォーカスは左のメニューの今の項目へ',
     st,
   );
@@ -446,8 +445,7 @@ async function lockWithPanel(page) {
   await open(page, '/clients/c1', '[data-testid="pcal-visit"]');
   await page.getByTestId('pcal-visit').first().click();
   await page.locator('.drawer').waitFor();
-  const lock = () =>
-    page.evaluate(() => [document.documentElement.style.overflow, document.body.style.overflow].join(','));
+  const lock = () => page.evaluate(() => document.documentElement.style.overflow);
   const a = await lock();
   // 欄の後ろの「メニュー」をスクリプトで押して、欄の上に引き出しを重ねる
   await page.evaluate(() => document.querySelector('[data-testid="menu-btn"]').click());
@@ -460,7 +458,7 @@ async function lockWithPanel(page) {
   await page.locator('.drawer').waitFor({ state: 'detached' });
   const d = await lock();
   check(
-    a === 'hidden,hidden' && b === 'hidden,hidden' && c === 'hidden,hidden' && d === ',',
+    a === 'hidden' && b === 'hidden' && c === 'hidden' && d === '',
     '右の欄と引き出しが重なっても、最後の1つが閉じるまで裏を巻かない',
     { a, b, c, d },
   );

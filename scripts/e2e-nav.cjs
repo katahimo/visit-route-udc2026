@@ -376,7 +376,8 @@ async function keyboard(page) {
     'パレット：開くと入力欄（combobox・aria-controls が listbox）へフォーカス',
   );
   check(
-    (await rootInert(page)) && (await page.evaluate(() => getComputedStyle(document.body).overflow)) === 'hidden',
+    (await rootInert(page)) &&
+      (await page.evaluate(() => getComputedStyle(document.documentElement).overflow)) === 'hidden',
     'パレット：裏は inert・巻かない',
   );
   check(
@@ -445,7 +446,7 @@ async function keyboard(page) {
   await page.waitForURL(/#\/workload/);
   await palette(page).waitFor({ state: 'detached' });
   check(
-    !(await rootInert(page)) && (await page.evaluate(() => document.body.style.overflow)) === '',
+    !(await rootInert(page)) && (await page.evaluate(() => document.documentElement.style.overflow)) === '',
     'Enter で移り、閉じたら inert とロックを戻す',
     hashOf(page),
   );
