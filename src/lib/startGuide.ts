@@ -70,6 +70,6 @@ export function guideBackHref(search: string): string | null {
   return v === '1' || v === '2' || v === '3' ? startGuideHref(Number(v)) : null;
 }
 
-/** ③の「予定の画面へ」で開く予定の画面：繰り返しを使う（定期）なら月、使わない（単発）なら週（最初に開く画面と同じ。lib/firstRun） */
+/** ③の「予定の画面へ」で開く予定の画面：繰り返しを使う（定期）なら月、使わない（単発）なら週 */
 export const startGuidePlanPath = (features: Features): '/month' | '/week' =>
   isOn(features, 'patterns') ? '/month' : '/week';

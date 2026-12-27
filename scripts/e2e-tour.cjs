@@ -143,14 +143,14 @@ async function firstRun(b) {
   await page.reload();
   await page.getByTestId('first-run').waitFor({ timeout: 30000 });
   check((await stored2(page)) === null, '読み直しても、答えるまではデータを書かず、また2問');
-  // デモ・訪問介護：今の初期データ。呼び名は利用者さん／スタッフ・ひな形は定期＋勤務・契約・最初は月の予定
+  // デモ・訪問介護：今の初期データ。呼び名は利用者さん／スタッフ・ひな形は定期＋勤務・契約・最初は日の予定
   await page.getByTestId('first-run-start-demo').check();
   await page.getByTestId('first-run-use-care').check();
   await page.getByTestId('first-run-submit').click();
   await answered(page);
   await page.locator('.app-main h1').first().waitFor({ timeout: 30000 });
   await until(async () => (await stored2(page)) !== null, 10000);
-  check(/#\/month/.test(hashOf(page)), 'デモ・定期：最初に開く画面は月の予定', hashOf(page));
+  check(/#\/plan/.test(hashOf(page)), 'デモ・定期：最初に開く画面は日の予定', hashOf(page));
   // メニューの下に業種の取扱説明書（Web 版）へのリンク（別のタブ。ADR-0130）
   const manual = page.locator('.side-nav [data-testid="nav-manual"]');
   check(
@@ -236,7 +236,7 @@ async function firstRun(b) {
   const a = await newPage(b, { human: true, start: 'all' });
   await a.page.goto(`${BASE}#/home`);
   await a.page.getByTestId('sched-nav').waitFor({ timeout: 30000 });
-  check(/^#\/month/.test(hashOf(a.page)), '印「all」：#/home は予定（月）へ移る', hashOf(a.page));
+  check(/^#\/plan/.test(hashOf(a.page)), '印「all」：#/home は日の予定へ移る', hashOf(a.page));
   const ad = await stored2(a.page);
   check(
     (await a.page.getByTestId('first-run').count()) === 0 &&
@@ -254,7 +254,7 @@ async function firstRun(b) {
   await a.ctx.close();
 }
 
-// デモ・単発：架空の単発の予約（今日から2週間分・繰り返しなし）。お客様／シッター・単発のみ・最初は週の予定
+// デモ・単発：架空の単発の予約（今日から2週間分・繰り返しなし）。お客様／シッター・単発のみ・最初は日の予定
 async function firstRunOneOff(b) {
   const { ctx, page } = await askingPage(b);
   await page.goto(`${BASE}#/`);
@@ -266,7 +266,7 @@ async function firstRunOneOff(b) {
   await page.locator('.app-main h1').first().waitFor({ timeout: 30000 });
   await until(async () => (await stored2(page)) !== null, 10000);
   const d = await stored2(page);
-  check(/#\/week/.test(hashOf(page)), 'デモ・単発：最初に開く画面は週の予定', hashOf(page));
+  check(/#\/plan/.test(hashOf(page)), 'デモ・単発：最初に開く画面は日の予定', hashOf(page));
   check(
     d.org.terms.client === 'お客様' && d.org.terms.staff === 'シッター',
     'デモ・単発：呼び名はお客様／シッター',
@@ -290,7 +290,7 @@ async function firstRunOneOff(b) {
   );
   check(
     (await page.locator('.app-main').innerText()).includes('お客様') || d.clients.length > 0,
-    'デモ・単発：週の予定が出る',
+    'デモ・単発：予定が出る',
   );
   for (const [hash, label] of [
     [`/plan?date=${TODAY}`, '日の予定'],
@@ -945,7 +945,7 @@ async function dataProtect(b) {
   await page.getByTestId('first-run-start-demo').check();
   await backupIfAsked(page);
   await page.getByTestId('first-run-submit').click();
-  await page.waitForURL(/#\/month/);
+  await page.waitForURL(/#\/plan/);
   await settle(page, 800);
   check((await stored(page)).seed !== 424242, 'デモで作り直した（印が消えた）');
   // 戻るで最初の設定（データの画面の項目）→「閉じる」で印を外す → 別の画面へ移ってから戻っても2問は出ない（PRD D381・D438）

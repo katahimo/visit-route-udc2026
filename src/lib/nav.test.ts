@@ -6,7 +6,6 @@ import {
   activeNavPath,
   bottomTabKeys,
   bottomTabs,
-  homePath,
   isActiveNav,
   isNavAction,
   isScheduleView,
@@ -360,12 +359,6 @@ describe('エキスパート機能が切のメニュー（PRD D400。ADR-0073・
     expect(bottomTabs(g2, noVacancy).map((t) => t.key)).toEqual(['schedule', 'clients', 'staff', 'settings']);
     expect(bottomTabs(g2, noVacancy).map(tabLabel)).toEqual(['予定', '利用者さん', 'スタッフ', '設定']);
     expect(bottomTabKeys({ expert: true, vacancy: false })).toEqual(['schedule', 'clients', 'staff', 'arrange']);
-  });
-  it('homePath：入切とも予定の画面（繰り返しを使うなら月、使わないなら週。最初に開く画面と同じ）。ホームは無い（PRD D401）', () => {
-    expect(homePath({})).toBe('/month');
-    expect(homePath(applyTemplate('all'))).toBe('/month');
-    expect(homePath(applyTemplate('basic'))).toBe('/month');
-    expect(homePath(applyTemplate('oneOff'))).toBe('/week');
   });
   it('画面の一覧：ホームは無く、担当を組む・空き状況は予定のグループ、基本情報の区分名は無く〈利用者さん〉・〈スタッフ〉は呼び名そのまま', () => {
     const s = screenSections(terms, off);

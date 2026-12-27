@@ -54,11 +54,15 @@ export function SpanBar({ stat, range }: { stat: WorkStat; range: { start: numbe
   );
 }
 
+/** 横棒の上の押せる範囲（棒の高さいっぱいの透明な当たり）。domId は吹き出しの位置を合わせる要素の id */
+export type BarHit = Span & { key: string; domId: string; title: string };
+
 /**
  * 時間軸の上の区間の横棒（稼働の見込みの SpanBar と、日の画面の担当ごとの1日（PRD D84）で共通）。
  * parts を訪問・移動・待ちの塗り（components/barMarks.css の .bar-seg）で描く。shift（勤務の時間帯）があれば、その下地を空きで塗り、
  * rest（欠勤の時間）は休み（勤務外は棒の地の薄い灰）。区間は下地の上に描く（欠勤の時間に残った訪問も訪問で見える）。
  * バスに乗っている区間（bus）は移動と同じ高さで色を分け、title に便を出す。
+ * hits（実際の便の移動）は区間の上に重ね、data-ride-key に書く（押した移動を引く。担当ごとの1日）。
  * 訪問の区間に visitId があれば data-visit-id に書く（押した訪問を引く。担当ごとの1日）。frame があれば拘束の枠。読み上げは使う側の文で出すので、棒は隠す
  */
 export function PartsBar({
@@ -66,6 +70,7 @@ export function PartsBar({
   range,
   shift,
   rest,
+  hits,
   frame,
   className = '',
 }: {
@@ -74,6 +79,7 @@ export function PartsBar({
   shift?: readonly Span[];
   /** 欠勤の時間（休みの淡い灰。PRD D84 のレビュー・D85） */
   rest?: readonly Span[];
+  hits?: readonly BarHit[];
   frame?: Span;
   className?: string;
 }) {
@@ -104,6 +110,16 @@ export function PartsBar({
           style={at(x)}
           data-visit-id={x.visitId}
           title={partTitle(x)}
+        />
+      ))}
+      {hits?.map((x) => (
+        <span
+          key={`hit-${x.key}`}
+          id={x.domId}
+          className="work-part bar-seg work-hit"
+          style={at(x)}
+          data-ride-key={x.key}
+          title={x.title}
         />
       ))}
       {/* 1時間ごとの区切り：境界の前後 1px の隙間（3段バーの .bar-hours と同じ。両端には描かない。PRD D85） */}

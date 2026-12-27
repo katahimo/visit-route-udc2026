@@ -295,7 +295,18 @@ const steps = sharedPage({
           all.some((t) => /\d+:\d\d (市バス|地下鉄).+ → \d+:\d\d /.test(t)),
           '公共交通の人の文に、乗る便の時刻・系統・停留所が入る',
         );
-        check((await page.getByTestId('ride-hop').count()) > 0, '日の予定に「公共交通の乗り継ぎ」の区間が出る');
+        // 乗り継ぎのカードは選んだ人だけ（PRD D503。ADR-0135）
+        const pick = page.getByTestId('ride-pick');
+        check((await pick.count()) > 1, '乗り継ぎのカード：公共交通の人が2人以上並ぶ', await pick.count());
+        check((await page.getByTestId('ride-hop').count()) === 0, '乗り継ぎのカード：選ぶ前は区間を出さない');
+        await pick.first().evaluate((b) => b.click());
+        const hops = page.getByTestId('ride-hop');
+        await hops.first().waitFor();
+        const title = await page.getByTestId('plan-rides').locator('h2, h3').first().innerText();
+        const picked = await page.locator('[data-testid="ride-pick"][aria-pressed="true"]').count();
+        check(picked === 1 && title.includes('：'), '乗り継ぎのカード：選んだ1人の区間だけが出る', { picked, title });
+        await pick.first().evaluate((b) => b.click());
+        await hops.first().waitFor({ state: 'detached' });
         // 担当ごとの1日の横棒のバス（PRD D504）。畳んでいても DOM にあるかで見る
         check(
           (await page.locator('[data-testid="dayline"] .is-st-bus[title*="市バス"]').count()) > 0,

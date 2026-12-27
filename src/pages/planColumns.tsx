@@ -333,7 +333,12 @@ export function PlanBoard({ p }: { p: PlanCtx }) {
           <RouteTimeline
             columns={columns.map((sid) => timelineCol(p, sid))}
             legOn={(leg) => sel.isLeg(legSel(p, leg))}
-            onLeg={(leg) => sel.toggleLeg(legSel(p, leg))}
+            onLeg={(leg, buttonId) => {
+              const x = legSel(p, leg);
+              const staffId = owner.get(leg.visitId);
+              if (leg.parts && staffId) p.ridePop.press({ staffId, key: x.id, anchorId: buttonId });
+              else sel.toggleLeg(x);
+            }}
           />
           {/* 未割当が0件のときのドラッグの受け口は時間軸の下に出す（時間軸の位置を変えない） */}
           {unassigned.length === 0 && dragging !== null && owner.has(dragging) && noneCol(p)}

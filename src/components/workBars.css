@@ -36,3 +36,12 @@
   bottom: -3px;
   border: 2.5px solid var(--warn);
 }
+/* 押せる移動（実際の便。担当ごとの1日）：棒の高さいっぱいの透明な当たり。乗せると枠を出す */
+.work-hit {
+  z-index: 3;
+  border-radius: 3px;
+}
+.work-hit:hover {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}

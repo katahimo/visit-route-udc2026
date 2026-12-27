@@ -146,10 +146,10 @@ const scheduleKidsFor = () => [];
 const settingsKidsFor = () => [];
 /** 下のタブ（「探す」「メニュー」はボタン。入は 予定・〈利用者さん〉・〈スタッフ〉・組む、切は tabsNoExpert。PRD D400・D401） */
 const tabsFor = (on) => (on.includes('expert') ? ['予定', '利用者さん', 'スタッフ', '組む'] : tabsNoExpert(on));
-/** 起動・#/home の URL の行き先（入切とも予定の画面：繰り返しを使うなら月、使わないなら週。ADR-0073・ADR-0074） */
-const homeHashFor = (on) => (on.includes('patterns') ? '#/month' : '#/week');
+/** 起動・#/home の URL の行き先（どのひな形でも日の予定。ADR-0135） */
+const HOME_HASH = '#/plan';
 /** 起動の画面を開く（予定の上のナビの行を待つ） */
-const openHome = (page, on) => open(page, homeHashFor(on).slice(1), '[data-testid="sched-nav"]');
+const openHome = (page) => open(page, HOME_HASH.slice(1), '[data-testid="sched-nav"]');
 
 /** 切った機能の URL（ひな形ごとに、予定の画面へ移るもの・移らないもの） */
 const ROUTES = [
@@ -278,7 +278,7 @@ module.exports = {
   SETTINGS_TABS,
   settingsTabsFor,
   settingsKidsFor,
-  homeHashFor,
+  HOME_HASH,
   openHome,
   menuFor,
   scheduleKidsFor,

@@ -75,6 +75,40 @@ async function selectRelease(page) {
   check((await focused()) === null, '選んでいる人の行をもう一度押すと外れる', await focused());
 }
 
+// ---- 担当ごとの1日の横棒・時間軸の移動 → 乗る便の吹き出し（PRD D504。ADR-0135） ----
+async function ridePop(page) {
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await freshPlan(page);
+  const lines = await reveal(page, 'daylines');
+  const pop = page.getByTestId('ride-pop');
+  const pressed = page.locator('[data-testid="ride-pick"][aria-pressed="true"]');
+  const hit = lines.locator('.work-hit').first();
+  await hit.waitFor({ timeout: 30000 });
+  const sid = await hit.evaluate((el) => el.closest('[data-staff]').dataset.staff);
+  await hit.click();
+  await pop.waitFor();
+  check(
+    /\d+:\d\dに出発 → \d+:\d\d着/.test(await pop.innerText()),
+    '横棒の移動を押すと、出る・着く時刻の吹き出しが出る',
+  );
+  check((await pressed.getAttribute('data-staff')) === sid, '乗り継ぎのカードも同じ人になる', sid);
+  await page.keyboard.press('Escape');
+  check((await pop.count()) === 0, 'Esc で吹き出しを閉じる');
+  await hit.click();
+  await hit.click();
+  await settle(page, 200);
+  check((await pop.count()) === 0, '同じ移動をもう一度押すと閉じる');
+  check((await page.locator('.tl-leg-btn.is-on').count()) === 0, '閉じると地図の区間の強調も外れる');
+  await page.locator(`.tl-col[data-staff="${sid}"] .tl-leg-btn`).first().click();
+  await pop.waitFor();
+  check(true, '時間軸の移動を押しても吹き出しが出る');
+  await pop.getByTestId('ride-pop-all').click();
+  await settle(page, 600);
+  check((await pop.count()) === 0, '「この人の1日の乗り継ぎを見る」で吹き出しを閉じる');
+  await page.getByTestId('plan-rides').locator('.is-on[data-testid="ride-hop"]').waitFor();
+  check((await pressed.getAttribute('data-staff')) === sid, 'カードに同じ人の1日が出て、押した区間に印が付く');
+}
+
 /** 初期データで日の予定（今日）を開く */
 async function freshPlan(page, hash = '/plan') {
   await page.goto(`${BASE}#/data`);
@@ -713,6 +747,7 @@ const steps = sharedPage({
     ['tabs', tabs],
     ['maps-off', mapsOff],
     ['select-release', selectRelease],
+    ['ride-pop', ridePop],
     ['keyboard', keyboard],
     ['rescope-confirm', rescopeConfirm],
     ['palette', palette],

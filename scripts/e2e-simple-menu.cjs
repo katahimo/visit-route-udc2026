@@ -1,6 +1,6 @@
 // 「基本」のメニュー5つ・要対応の帯（PRD D400・D403。ADR-0073・ADR-0077・ADR-0078）を本物のブラウザで確かめる。
 // 初めて開いたとき（デモ×定期＝「基本」のひな形＝エキスパート機能は切）で、
-// 1 #/home・#/・知らない URL は予定（月）へ移る（ホームの画面は出ない）、
+// 1 #/home・#/・知らない URL は日の予定へ移る（ホームの画面は出ない）、
 // 2 左のメニューは 予定・空き状況・〈利用者さん〉・〈スタッフ〉・設定 の5つ（見出し・子の項目なし。今の画面の印・押して移る）。コマンドパレットの画面にホームが無い、
 // 3 予定（月・週・日）の上に要対応の帯（担当なし N件…。箱で、右に［要対応を組む］（従のボタン。押したあとは e2e-basic-auto）と［見に行く ›］。
 //   見に行くは間に合わない・重なり・休みの人の訪問を先に、無ければ担当なし。日の予定で今日を見たまま押しても変わる）。月・週・日のどれにも出る。訪問が無ければ出さない、
@@ -62,19 +62,19 @@ async function redirects(page) {
   await fresh(page, '/home', NAV_READY, { arranged: false });
   const d = await data(page);
   check(d.org.features.expert === false, '前提：初めて開くとエキスパート機能は切', d.org.features);
-  check(/^#\/month/.test(hash(page)), '#/home は予定（月）へ移る', hash(page));
+  check(/^#\/plan/.test(hash(page)), '#/home は日の予定へ移る', hash(page));
   check((await page.getByTestId('home-tasks').count()) === 0, 'ホームの画面（今日やること）は出ない');
   for (const to of ['/', '/zzz-unknown']) {
     await page.goto('about:blank');
     await page.goto(`${BASE}#${to}`);
     await page.locator(NAV_READY).waitFor({ timeout: 60000 });
-    check(/^#\/month/.test(hash(page)), `#${to} も予定（月）へ移る`, hash(page));
+    check(/^#\/plan/.test(hash(page)), `#${to} も日の予定へ移る`, hash(page));
   }
   // 切った機能の URL（条件の重みは expert 切で開けない）も予定へ移して知らせる
   await page.goto('about:blank');
   await page.goto(`${BASE}#/rules`);
   await page.locator(NAV_READY).waitFor({ timeout: 60000 });
-  check(/^#\/month/.test(hash(page)), '切った機能の URL も予定（月）へ移る', hash(page));
+  check(/^#\/plan/.test(hash(page)), '切った機能の URL も日の予定へ移る', hash(page));
   check((await page.getByTestId('feature-off-notice').count()) === 1, '移った先の予定の上で、切った機能の知らせを出す');
 }
 

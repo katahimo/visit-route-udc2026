@@ -12,12 +12,11 @@ import { asHousekeepingDemo, asNursingDemo, HOUSEKEEPING_VISIT_TYPES } from '../
 import { createOneOffDemoData } from '../seed/oneOff';
 import { createInitialData } from '../seed/plans';
 import { applyTemplate, type TemplateId } from './features';
+import { SCHEDULE_DEFAULT } from './nav';
 import { START_GUIDE_PATH } from './startGuide';
 
 /** 問1：デモで試す／自分のデータで始める */
 export type FirstRunStart = 'demo' | 'own';
-/** 予約のかたち（単発の予約が中心／定期の訪問が中心）。問2の答えから決まる */
-export type FirstRunBooking = 'oneOff' | 'regular';
 /** 問2：業種（ベビーシッター／家事代行／訪問介護／訪問看護。PRD D379。ADR-0130） */
 export type FirstRunUse = 'sitter' | 'housekeeping' | 'care' | 'nursing';
 /** 2問の答え */
@@ -118,9 +117,6 @@ export const FIRST_RUN_USE_CHOICES: readonly FirstRunChoice<FirstRunUse>[] = FIR
   ...(USE_DEFS[value].badge ? { badge: USE_DEFS[value].badge } : {}),
 }));
 
-/** 業種 → 予約のかたち（ベビーシッターだけ単発。ほかは定期） */
-export const bookingOfUse = (use: FirstRunUse): FirstRunBooking => (use === 'sitter' ? 'oneOff' : 'regular');
-
 /** 答えから決まるもの */
 export type FirstRunSetup = {
   /** 呼び名（単発＝お客様／シッター、定期＝利用者さん／スタッフ。org.terms に書く） */
@@ -128,18 +124,15 @@ export type FirstRunSetup = {
   industry: Industry;
   /** 機能のひな形（問2で選んだもの。エキスパート機能は切）を当てた入り切り（20の ID を明示） */
   features: Features;
-  /** 最初に開く予定の画面（単発＝週、定期＝月） */
-  firstPath: '/week' | '/month';
 };
 
-/** 答え（の問2）から、呼び名・ひな形・最初の画面を決める */
+/** 答え（の問2）から、呼び名・ひな形を決める */
 export function firstRunSetup(use: FirstRunUse): FirstRunSetup {
   const def = USE_DEFS[use];
   return {
     terms: { ...def.terms },
     industry: use,
     features: applyTemplate(def.template),
-    firstPath: bookingOfUse(use) === 'oneOff' ? '/week' : '/month',
   };
 }
 
@@ -179,9 +172,9 @@ const OWN_VISIT_TYPES: Record<FirstRunUse, readonly VisitType[]> = {
   nursing: REGULAR_VISIT_TYPES,
 };
 
-/** 2問に答えたあとに最初に開く画面：デモ＝予定の画面（単発＝週、定期＝月）、自分のデータ＝登録の案内 */
+/** 2問に答えたあとに最初に開く画面：デモ＝日の予定、自分のデータ＝登録の案内 */
 export function firstRunLanding(answer: FirstRunAnswer): string {
-  return answer.start === 'own' ? START_GUIDE_PATH : firstRunSetup(answer.use).firstPath;
+  return answer.start === 'own' ? START_GUIDE_PATH : SCHEDULE_DEFAULT;
 }
 
 /** データの画面・登録の案内の「最初の設定をやり直す」（確認のあと2問へ戻り、答えでデータを作り直す。PRD D381。ADR-0092） */

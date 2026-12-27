@@ -14,7 +14,7 @@ import { NARROW_QUERY } from '../components/useMedia';
 import { VisitPanelProvider } from '../components/VisitPanel';
 import { addDays, jstDate } from '../domain/time';
 import { featureLabel, featureOfLocation, isFeatureOffState, isOn } from '../lib/features';
-import { homePath, navTitleParts, tabClick } from '../lib/nav';
+import { navTitleParts, SCHEDULE_DEFAULT, tabClick } from '../lib/nav';
 import ArrangePage from '../pages/ArrangePage';
 import AvailabilityPage from '../pages/AvailabilityPage';
 import BasicsPage from '../pages/BasicsPage';
@@ -66,13 +66,12 @@ export default function App() {
     : dates.includes(data.baseDate)
       ? data.baseDate
       : (dates[0] ?? data.baseDate);
-  // 切った機能の URL（ブックマーク・古いリンク・`?do=`）は予定の画面（ホームは無い。homePath。PRD D213・D400・D401。ADR-0028）へ移し、
+  // 切った機能の URL（ブックマーク・古いリンク・`?do=`）は日の予定（ホームは無い。SCHEDULE_DEFAULT。PRD D213・D400・D401。ADR-0028）へ移し、
   // その上で知らせる。
   // 管理者設定と土台の画面は表に無いので移さない（戻れなくならない）
   const { pathname, search } = useLocation();
   const needed = featureOfLocation(pathname, search);
   const blocked = needed !== null && !isOn(data.org.features, needed) ? needed : null;
-  const home = homePath(data.org.features);
 
   return (
     <DayProvider value={{ date, setDate: setPicked, dates }}>
@@ -91,7 +90,7 @@ export default function App() {
         {/* 訪問の詳細の欄（PRD D301〜D304。ADR-0051）：どの画面・コマンドパレットからでも開ける。欄は画面全体で1つ */}
         <VisitPanelProvider>
           {blocked ? (
-            <Navigate to={home} replace state={{ featureOff: blocked }} />
+            <Navigate to={SCHEDULE_DEFAULT} replace state={{ featureOff: blocked }} />
           ) : (
             <Routes>
               <Route path="/staff-view/:staffId" element={<Guarded element={<StaffViewPage />} />} />
@@ -100,8 +99,8 @@ export default function App() {
               <Route element={<AdminShell />}>
                 {/* 日の予定は #/plan。古いリンクの #/schedule はそこへ */}
                 <Route path="/schedule" element={<Navigate to="/plan" replace />} />
-                {/* ホームは無い（PRD D400・D401。ADR-0073・ADR-0074）：古い #/home・起動したとき（#/・知らない URL）は予定の画面へ */}
-                <Route path="/home" element={<Navigate to={home} replace />} />
+                {/* ホームは無い（PRD D400・D401。ADR-0073・ADR-0074）：古い #/home・起動したとき（#/・知らない URL）は日の予定へ */}
+                <Route path="/home" element={<Navigate to={SCHEDULE_DEFAULT} replace />} />
                 <Route path="/plan" element={<PlanPage />} />
                 <Route path="/month" element={<MonthPage />} />
                 <Route path="/week" element={<WeekPage />} />
@@ -129,7 +128,7 @@ export default function App() {
                 <Route path="/feedback" element={<FeedbackPage />} />
                 {/* 管理者設定（PRD D210。ADR-0028）：機能の入り切り。だれでも開ける・切れない */}
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<Navigate to={home} replace />} />
+                <Route path="*" element={<Navigate to={SCHEDULE_DEFAULT} replace />} />
               </Route>
             </Routes>
           )}
@@ -171,8 +170,8 @@ function AdminShell() {
   const { pathname } = location;
   const navigate = useNavigate();
   /** 切った機能の URL から移ってきたときの、その機能（予定の画面の上に知らせを出す。PRD D213） */
-  const home = homePath(data.org.features);
-  const featureOff = pathname === home && isFeatureOffState(location.state) ? location.state.featureOff : null;
+  const featureOff =
+    pathname === SCHEDULE_DEFAULT && isFeatureOffState(location.state) ? location.state.featureOff : null;
   const { menuOpen, setMenuOpen, paletteOpen, openPalette, closePalette } = useShellOverlays(pathname);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -215,7 +214,7 @@ function AdminShell() {
                       name={featureLabel(featureOff, terms)}
                       onClose={() => {
                         // 知らせを閉じる（URL はそのまま。state だけ消す）。フォーカスは画面の見出しへ
-                        navigate(home, { replace: true, state: null });
+                        navigate(SCHEDULE_DEFAULT, { replace: true, state: null });
                         focusHeading();
                       }}
                     />

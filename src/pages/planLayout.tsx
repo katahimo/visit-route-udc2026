@@ -27,7 +27,7 @@ import { visitNode } from './planCards';
 import { PlanBoard } from './planColumns';
 import { PlanDetailPanel } from './planDetail';
 import { PlanConfirmActions, PlanOneLine } from './planHeader';
-import { PlanRideCard } from './planRides';
+import { PlanRideCard, RidePopover } from './planRides';
 import { AnnealBox, ContactButton, ReassignDock } from './reassignParts';
 import { SuddenPanel } from './SuddenPanel';
 import type { PlanCtx } from './usePlanPage';
@@ -107,6 +107,8 @@ function PlanDayLines({ p }: { p: PlanCtx }) {
       range={p.staffLines.range}
       nameOf={d.staffName}
       onPick={nav.goToStaff}
+      ridesOf={(sid) => p.rideHops.get(sid)}
+      onRide={p.ridePop.press}
       staffTerm={d.terms.staff}
       collapsed={v.narrowOrPrint}
       detailName={(sid) => d.staffById.get(sid)?.name ?? ''}
@@ -291,6 +293,7 @@ export function PlanDocks({ p }: { p: PlanCtx }) {
   const { focusStaff } = sel;
   return (
     <>
+      <RidePopover p={p} />
       <MapDock
         target={p.v.mapCardRef}
         points={p.map.points}

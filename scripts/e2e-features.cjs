@@ -35,7 +35,7 @@ const {
   screensFor,
   settingsTabsFor,
   settingsKidsFor,
-  homeHashFor,
+  HOME_HASH,
   openHome,
   menuFor,
   scheduleKidsFor,
@@ -240,7 +240,7 @@ async function switches(page) {
   await open(page, '/staff');
   await page.goto(`${BASE}#/vacancy`);
   await page.getByTestId('feature-off-notice').waitFor({ timeout: 10000 });
-  check(/^#\/month/.test(hashOf(page)), '切った機能の URL（#/vacancy）は予定の画面（月）へ', hashOf(page));
+  check(/^#\/plan/.test(hashOf(page)), '切った機能の URL（#/vacancy）は日の予定へ', hashOf(page));
   const text = await page.getByTestId('feature-off-notice').innerText();
   check(text.includes('この機能は管理者設定で切っています') && text.includes('空き状況'), '知らせの文', text);
   await page.goBack();
@@ -256,7 +256,7 @@ async function switches(page) {
   await page.getByRole('button', { name: '知らせを閉じる' }).click();
   await settle(page, 300);
   check((await page.getByTestId('feature-off-notice').count()) === 0, '知らせは閉じられる');
-  check(/^#\/month/.test(hashOf(page)), '閉じても URL は予定の画面のまま', hashOf(page));
+  check(/^#\/plan/.test(hashOf(page)), '閉じても URL は日の予定のまま', hashOf(page));
 
   // 入れ直すと戻る（データは消えない）
   await open(page, '/settings', '[data-testid="feature-templates"]');
@@ -273,7 +273,7 @@ async function switches(page) {
 async function checkTemplate(page, t) {
   const on = TEMPLATE_ON[t];
   const label = TEMPLATE_LABEL[t];
-  await openHome(page, on);
+  await openHome(page);
   // 起動の画面（予定）の入口：欠勤・キャンセルを登録は sudden、メニューの空き状況は vacancy に合う（ホームの入口の代わり。PRD D401）
   await settle(page, 300);
   check(
@@ -312,7 +312,7 @@ async function checkTemplate(page, t) {
       st,
     },
   );
-  await openHome(page, on);
+  await openHome(page);
   const pal = await paletteItems(page);
   check(same(pal.screens, screensFor(t)), `${label}：パレットの画面`, pal.screens);
   check(
@@ -322,11 +322,7 @@ async function checkTemplate(page, t) {
     pal.actions,
   );
   // ホームは無く、起動の画面は予定（月・週。PRD D401）
-  check(
-    hashOf(page).startsWith(homeHashFor(on)),
-    `${label}：ホームは無く予定の画面（${homeHashFor(on)}）が開く`,
-    hashOf(page),
-  );
+  check(hashOf(page).startsWith(HOME_HASH), `${label}：ホームは無く予定の画面（${HOME_HASH}）が開く`, hashOf(page));
   check((await page.getByTestId('home-tasks').count()) === 0, `${label}：ホームの「今日やること」は出ない`);
   const settingsFound = await paletteSearch(page, 'かんりしゃせってい');
   check(settingsFound.includes('管理者設定'), `${label}：パレットで「かんりしゃせってい」→ 管理者設定`, settingsFound);
@@ -338,8 +334,8 @@ async function checkTemplate(page, t) {
     const h = hashOf(page);
     const off = !on.includes(r.feature);
     const hasNotice = (await page.getByTestId('feature-off-notice').count()) === 1;
-    // 移る先：入切とも予定の画面（月・週）
-    const home = homeHashFor(on);
+    // 移る先：入切とも日の予定
+    const home = HOME_HASH;
     if (off) check(h.startsWith(home) && hasNotice, `${label}：切った ${r.hash} は予定の画面へ移し知らせる`, h);
     else check(h.startsWith(`#${r.hash.split('?')[0]}`) && !hasNotice, `${label}：入っている ${r.hash} は開ける`, h);
   }
@@ -508,7 +504,7 @@ async function pathVariants(page, dlg, ctx) {
     await page.locator('h1').filter({ hasText: /\S/ }).first().waitFor({ timeout: 30000 });
     await settle(page, 200);
     const hasNotice = (await page.getByTestId('feature-off-notice').count()) === 1;
-    check(/^#\/month/.test(hashOf(page)) && hasNotice, `切った機能の ${h} も予定の画面へ移し知らせる`, hashOf(page));
+    check(/^#\/plan/.test(hashOf(page)) && hasNotice, `切った機能の ${h} も日の予定へ移し知らせる`, hashOf(page));
   }
   // 390px：空き状況を切っても下のタブは6つ（予定・〈利用者さん〉・〈スタッフ〉・組む・探す・メニュー。入の下のタブに空き状況は無い。PRD D401）で、全幅を等分する
   await page.setViewportSize({ width: 390, height: 844 });

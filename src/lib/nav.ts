@@ -6,7 +6,6 @@ import type { Features } from '../contracts/features';
 import { isHrefOn, isOn } from './features';
 import { type PeopleSide, peopleMatch } from './peopleTabs';
 import { planYm } from './scheduleMode';
-import { startGuidePlanPath } from './startGuide';
 import { SUDDEN_DO } from './sudden';
 
 /**
@@ -29,7 +28,10 @@ export const SCHEDULE_PATHS: readonly string[] = ['/month', '/week', '/plan'];
 export const ARRANGE_PATHS: readonly string[] = ['/rules', '/arrange', '/compare'];
 /** メニューの「予定」で開く表示として覚える画面（比較は覚えない） */
 export const SCHEDULE_VIEWS: readonly string[] = ['/month', '/week', '/plan'];
-/** メニューの「予定」の既定（まだどの表示も開いていないとき）：日の予定（PRD D273） */
+/**
+ * 日の予定。メニューの「予定」の既定（まだどの表示も開いていないとき。PRD D273）で、起動したとき（#/・#/home・知らない URL）・
+ * 切った機能の URL から移る先（PRD D213・D400・D401。ADR-0135）
+ */
 export const SCHEDULE_DEFAULT = '/plan';
 
 /** 予定の表示として覚える画面か（古い #/schedule は日の予定） */
@@ -60,12 +62,6 @@ export const bottomTabKeys = (features: Features): readonly string[] => {
     ? ['schedule', 'vacancy', 'clients', 'staff']
     : ['schedule', 'clients', 'staff', 'settings'];
 };
-
-/**
- * 起動したとき（#/・#/home・知らない URL）・切った機能の URL から移る先（PRD D213・D400・D401）：ホームは無いので予定の画面
- * （最初に開く画面と同じ：繰り返しを使うなら月、使わないなら週。lib/startGuide。エキスパート機能の入切に関わらず同じ）
- */
-export const homePath = (features: Features): '/month' | '/week' => startGuidePlanPath(features);
 
 /**
  * 操作の項目か（URL に ?do= を持つ。例：「欠勤・キャンセルを登録」＝ `/plan?date=…&do=absence`。PRD D180・D231）。

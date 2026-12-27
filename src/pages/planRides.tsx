@@ -1,98 +1,148 @@
-// 日の予定の「公共交通の乗り継ぎ」のカード（PRD D503。ADR-0133）：公共交通の〈スタッフ〉ごとに、区間の行き方（実際の便）を帯で出す。
-// 使える便の表が無いデータ・日では出さない
+// 日の予定の「公共交通の乗り継ぎ」（PRD D503・D504。ADR-0133・ADR-0135）：選んでいる〈スタッフ〉1人の区間の行き方（実際の便）のカードと、
+// 横棒・時間軸の移動を押して出す1区間の吹き出し。使える便の表が無いデータ・日では出さない
 
 import { BusFront } from 'lucide-react';
-import { useMemo } from 'react';
+import { useId } from 'react';
+import { DetailPopover } from '../components/DetailPopover';
 import { RideBar, RideLegend } from '../components/rideBar';
 import { StaffMark } from '../components/StaffMark';
 import { SectionTitle } from '../components/ui';
-import { useRideTable } from '../components/useRideTable';
-import { own } from '../lib/common';
-import { clockTime } from '../lib/dateText';
-import { HOME_LABEL } from '../lib/mapsLink';
-import { type DayRides, dayRides, type Ride, rideSourceText } from '../lib/rides';
-import type { usePlanData } from './usePlanData';
+import { scrollBehavior } from '../lib/motion';
+import { type Ride, type RideHop, rideCounts, rideSourceText } from '../lib/rides';
+import { PLAN_SET } from './usePlanNav';
 import type { PlanCtx } from './usePlanPage';
+import '../components/pickChips.css';
 
-/** 〈スタッフ〉ごとの行き方（行き方が1つも無い人は入れない） */
-export function useDayRides(date: string, d: ReturnType<typeof usePlanData>): ReadonlyMap<string, DayRides> {
-  const table = useRideTable(d.data);
-  const { data, routes, columns, explained, staffById, visitById, clientById } = d;
-  return useMemo(() => {
-    const out = new Map<string, DayRides>();
-    if (!table) return out;
-    for (const sid of columns) {
-      const staff = staffById.get(sid);
-      const stops = (own(routes, sid) ?? []).flatMap((id) => {
-        const t = explained.get(id)?.timing;
-        const clientId = visitById.get(id)?.clientId;
-        return t && clientId ? [{ start: t.start, end: t.end, clientId, place: clientById.get(clientId)?.place }] : [];
-      });
-      if (!staff || stops.length !== (own(routes, sid) ?? []).length) continue;
-      const rides = dayRides(table, data, date, staff, stops);
-      if (rides.back || rides.hops.some((r) => r !== null)) out.set(sid, rides);
-    }
-    return out;
-  }, [table, data, date, routes, columns, explained, staffById, visitById, clientById]);
+const CARD_ID = 'plan-rides';
+const minutesOf = (r: Ride) => r.arrive - r.leave;
+
+/** 人を選ぶ行：本数と、間に合う便の無い区間の数。選ぶのは画面全体の選択と同じ（列・地図・横棒と連動） */
+function RidePeople({ p, shownId }: { p: PlanCtx; shownId: string | null }) {
+  const { d, sel, rideHops } = p;
+  return (
+    <fieldset className="pick-chips">
+      <legend className="pick-chips-legend">{d.terms.staff}</legend>
+      {[...rideHops].map(([sid, hops]) => {
+        const on = shownId === sid;
+        const { boards, late } = rideCounts(hops);
+        return (
+          <button
+            key={sid}
+            type="button"
+            className={`pick-chip${on ? ' is-on' : ''}`}
+            aria-pressed={on}
+            onClick={() => sel.focusOn(sel.focusStaff === sid ? null : sid)}
+            data-testid="ride-pick"
+            data-staff={sid}
+          >
+            <span className="pick-chip-check" aria-hidden="true">
+              {on ? '✓' : ''}
+            </span>
+            <StaffMark staff={d.staffById.get(sid)} size="xs" />
+            {d.staffName(sid)}
+            <span className="sub">{boards > 0 ? `乗車${boards}本` : '徒歩'}</span>
+            {late > 0 && <span className="ride-pick-late">遅れ{late}</span>}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
 }
 
-type Hop = { key: string; from: string; to: string; ride: Ride };
-
-/** 1人の区間（行き方の無い区間は出さない） */
-function hopsOf(p: PlanCtx, sid: string, rides: DayRides): Hop[] {
-  const { d } = p;
-  const ids = own(d.routes, sid) ?? [];
-  const nameOf = (id: string) =>
-    `${d.clientById.get(d.visitById.get(id)?.clientId ?? '')?.displayName ?? '（不明）'}様`;
-  const hops = ids.flatMap((id, i) => {
-    const ride = rides.hops[i];
-    const start = d.explained.get(id)?.timing?.start;
-    if (!ride || start === undefined) return [];
-    const from = i === 0 ? HOME_LABEL : nameOf(ids[i - 1]!);
-    return [{ key: id, from, to: `${nameOf(id)}（${clockTime(start)}開始）`, ride }];
-  });
-  const last = ids.at(-1);
-  return rides.back && last ? [...hops, { key: 'back', from: nameOf(last), to: HOME_LABEL, ride: rides.back }] : hops;
+/** 1人の区間の一覧。地図で強調している区間に印を付ける */
+function RideHops({ p, hops }: { p: PlanCtx; hops: readonly RideHop[] }) {
+  const scale = Math.max(...hops.map((h) => minutesOf(h.ride)));
+  return (
+    <ol className="ride-hops">
+      {hops.map((h) => {
+        const on = p.sel.isLeg({ id: h.key, set: PLAN_SET });
+        return (
+          <li key={h.key} className={on ? 'is-on' : undefined} data-testid="ride-hop">
+            <p className="ride-hop-title">
+              {h.from} → {h.to}
+            </p>
+            <RideBar ride={h.ride} scale={scale} />
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function PlanRideCard({ p }: { p: PlanCtx }) {
-  const { d, v, rides } = p;
-  const people = [...rides].map(([sid, r]) => ({ sid, hops: hopsOf(p, sid, r) }));
-  if (people.length === 0) return null;
-  const scale = Math.max(...people.flatMap((x) => x.hops.map((h) => h.ride.arrive - h.ride.leave)));
-  const late = (hops: readonly Hop[]) => hops.filter((h) => h.ride.late > 0).length;
-  const source = rideSourceText(d.data.transit);
+  const { d, sel, rideHops } = p;
+  if (rideHops.size === 0) return null;
+  // 選んでいなくても、乗り継ぎのある人が1人だけならその人を出す
+  const staffId = sel.focusStaff ?? (rideHops.size === 1 ? [...rideHops.keys()][0]! : null);
+  const hops = staffId ? rideHops.get(staffId) : undefined;
   return (
-    <section className="card stack" aria-label="公共交通の乗り継ぎ" data-testid="plan-rides">
-      <SectionTitle icon={BusFront} aside={<RideLegend />}>
-        公共交通の乗り継ぎ（実際の便）
+    <section
+      id={CARD_ID}
+      tabIndex={-1}
+      className="card stack plan-rides"
+      aria-label="公共交通の乗り継ぎ"
+      data-testid="plan-rides"
+    >
+      <SectionTitle icon={BusFront} aside={hops && <RideLegend />}>
+        公共交通の乗り継ぎ{staffId ? `：${d.staffName(staffId)}` : ''}
       </SectionTitle>
-      <p className="sub">
-        次の訪問に間に合う便のうち、いちばん遅く出られるものです。{source}によるもので、遅れは入っていません。
-      </p>
-      <div className="ride-people">
-        {people.map(({ sid, hops }, i) => (
-          <details key={sid} className="ride-staff" open={!v.compact || i === 0} data-testid="ride-staff">
-            <summary>
-              <StaffMark staff={d.staffById.get(sid)} size="sm" /> {d.staffName(sid)}
-              <span className="sub">
-                {' '}
-                乗車・徒歩の移動 {hops.length}回{late(hops) > 0 && `・間に合う便の無い区間 ${late(hops)}`}
-              </span>
-            </summary>
-            <ol className="ride-hops">
-              {hops.map((h) => (
-                <li key={h.key} data-testid="ride-hop">
-                  <p className="ride-hop-title">
-                    {h.from} → {h.to}
-                  </p>
-                  <RideBar ride={h.ride} scale={scale} />
-                </li>
-              ))}
-            </ol>
-          </details>
-        ))}
-      </div>
+      <RidePeople p={p} shownId={staffId} />
+      {hops ? (
+        <>
+          <RideHops p={p} hops={hops} />
+          <p className="sub">
+            次の訪問に間に合う便のうち、いちばん遅く出られるものです。{rideSourceText(d.data.transit)}
+            によるもので、遅れは入っていません。
+          </p>
+        </>
+      ) : (
+        <p className="sub" data-testid="ride-empty">
+          {staffId
+            ? `${d.staffName(staffId)}さんには、この日に出せる乗り継ぎがありません。`
+            : `${d.terms.staff}を選ぶと、その人の乗る便と時刻が出ます。`}
+        </p>
+      )}
     </section>
+  );
+}
+
+/** 1区間の乗る便の吹き出し */
+export function RidePopover({ p }: { p: PlanCtx }) {
+  const { shown, close } = p.ridePop;
+  const id = useId();
+  if (!shown) return null;
+  const { hop, staffId, anchorId, placeId } = shown;
+  const toCard = () => {
+    close();
+    requestAnimationFrame(() => {
+      const card = document.getElementById(CARD_ID);
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    });
+  };
+  return (
+    <DetailPopover
+      key={`${anchorId}-${hop.key}`}
+      id={id}
+      anchorId={anchorId}
+      placeId={placeId}
+      title={
+        <span className="with-staff-mark">
+          <StaffMark staff={p.d.staffById.get(staffId)} size="sm" />
+          {p.d.staffName(staffId)}
+        </span>
+      }
+      titleId={`${id}-title`}
+      onClose={close}
+      testId="ride-pop"
+    >
+      <p className="ride-hop-title">
+        {hop.from} → {hop.to}
+      </p>
+      <RideBar ride={hop.ride} scale={minutesOf(hop.ride)} />
+      <button type="button" className="btn btn-small detail-popover-link" onClick={toCard} data-testid="ride-pop-all">
+        この人の1日の乗り継ぎを見る
+      </button>
+    </DetailPopover>
   );
 }
