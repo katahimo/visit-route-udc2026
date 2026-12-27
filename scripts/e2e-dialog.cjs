@@ -40,7 +40,7 @@ async function shape(page, where) {
       title: t?.textContent ?? '',
       body: b?.textContent ?? '',
       rootInert: document.getElementById('root')?.inert ?? false,
-      overflow: getComputedStyle(document.body).overflow,
+      overflow: getComputedStyle(document.documentElement).overflow,
       cx: r.left + r.width / 2,
       cy: r.top + r.height / 2,
       vw: innerWidth,
@@ -187,7 +187,7 @@ async function rules(page) {
     await focused(page),
   );
   const rootInert = await page.evaluate(() => document.getElementById('root')?.inert ?? false);
-  const overflow = await page.evaluate(() => getComputedStyle(document.body).overflow);
+  const overflow = await page.evaluate(() => getComputedStyle(document.documentElement).overflow);
   check(!rootInert && overflow !== 'hidden', '条件を消す：閉じたら inert・巻かないを戻す', { rootInert, overflow });
   // 取り消す
   await btn.click();

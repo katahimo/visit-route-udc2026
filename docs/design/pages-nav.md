@@ -87,7 +87,7 @@
 - 左から出す。body の直下（`createPortal`）、`role="dialog"`・`aria-modal`・名前「メニュー」。開いているあいだ `#root` を `inert`
 - 開いたら今の画面の項目へフォーカス。Esc・外（背景）・× で閉じる。項目を押すと閉じる
 - Tab は中で回す（`components/ui.tsx` の `FOCUSABLE`）。閉じたら「メニュー」ボタンへ
-- 裏のスクロールは `components/useBodyScrollLock`（`lib/scrollLock` の `createScrollLock`。数を数え、最後の解除で html と body の overflow を戻す。テストあり。`SidePanel` と共通）
+- 裏のスクロールは `components/useBodyScrollLock`（`lib/scrollLock` の `createScrollLock`。数を数え、最後の解除で html の overflow を戻す。body は hidden にしない＝sticky の左のメニュー・上の帯がずれるため。テストあり。`SidePanel` と共通）
 - z-index 1100（`SidePanel` と同じ。地図・下のタブより前、トーストより後ろ）
 
 ### スマホの CSS（`styles.css`）

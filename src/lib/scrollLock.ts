@@ -1,7 +1,7 @@
 // 裏の画面を巻かないようにする（PRD D133。design.md §4 app「スマホのメニュー」）。
 // 右の欄（SidePanel）とスマホのメニューの引き出しが重なっても、最後の1つが閉じるまで戻さないよう数を数える
 
-/** overflow を持つもの（html・body の style。テストでは素のオブジェクト） */
+/** overflow を持つもの（html の style。テストでは素のオブジェクト） */
 export type OverflowStyle = { overflow: string };
 
 /**
