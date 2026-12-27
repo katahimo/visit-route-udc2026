@@ -597,7 +597,13 @@ async function exceptions(page) {
     );
     const fold = page.getByTestId(detailsId);
     check((await fold.count()) === 1, `${to}：「詳しく」がある`);
-    check(!(await fold.evaluate((e) => e.open)), `${to}：「詳しく」は初め閉じている`);
+    // 日だけは開いて始まる（担当ごとの1日を見せる。ADR-0135）。閉じてから、ほかの画面と同じ形を確かめる
+    const startsOpen = to === '/plan';
+    check(
+      (await fold.evaluate((e) => e.open)) === startsOpen,
+      `${to}：「詳しく」は初め${startsOpen ? '開いている' : '閉じている'}`,
+    );
+    if (startsOpen) await page.getByTestId(`${detailsId}-summary`).click();
     for (const id of hidden) {
       const loc = page.getByTestId(id);
       check(
@@ -849,7 +855,12 @@ async function expertSame(page) {
     );
     const fold = page.getByTestId(detailsId);
     check((await fold.count()) === 1, `入 ${to}：「詳しく」がある`);
-    check(!(await fold.evaluate((e) => e.open)), `入 ${to}：「詳しく」は初め閉じている`);
+    const startsOpen = to === '/plan';
+    check(
+      (await fold.evaluate((e) => e.open)) === startsOpen,
+      `入 ${to}：「詳しく」は初め${startsOpen ? '開いている' : '閉じている'}`,
+    );
+    if (startsOpen) await page.getByTestId(`${detailsId}-summary`).click();
     const target = page.getByTestId(hidden);
     check(
       (await target.count()) === 0 || !(await target.first().isVisible()),
@@ -884,7 +895,7 @@ async function expertSame(page) {
   await open1(page, '/plan');
   check(
     !(await page.getByTestId('day-details').evaluate((e) => e.open)),
-    '入 日：月を開いても日は閉じたまま（画面ごと）',
+    '入 日：閉じた日は、月を開いても閉じたまま（画面ごと）',
   );
   await open1(page, '/month');
   await toggleDetails(page, 'month-details', 'month');

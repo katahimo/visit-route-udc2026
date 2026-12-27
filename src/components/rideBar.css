@@ -81,6 +81,10 @@
   color: var(--danger);
   font-weight: 700;
 }
+.ride-late-list {
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .ride-hop-title {
   margin: 0 0 4px;
 }

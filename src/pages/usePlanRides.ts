@@ -1,9 +1,11 @@
 // 日の予定の実際の便（PRD D503・D504。ADR-0133・ADR-0135）：〈スタッフ〉ごとの行き方と区間の一覧、横棒・時間軸の移動を押して出す吹き出しの開け閉め
 import { useEffect, useMemo, useState } from 'react';
 import type { RidePress } from '../components/dayLines';
-import { useRideTable } from '../components/useRideTable';
+import { useRidePaths, useRideTable } from '../components/useRideTable';
 import type { useRouteSelection } from '../components/useRouteSelection';
+import type { LatLng } from '../contracts/documents';
 import { own } from '../lib/common';
+import { type HopPath, hopPathFinder } from '../lib/ridePaths';
 import { type DayRides, dayRides, type RideHop, rideHops } from '../lib/rides';
 import type { PlanData } from './usePlanData';
 import { PLAN_SET } from './usePlanNav';
@@ -41,6 +43,25 @@ export function useRideHops(
     const startOf = (id: string) => explained.get(id)?.timing?.start;
     return new Map([...rides].map(([sid, r]) => [sid, rideHops(sid, own(routes, sid) ?? [], r, nameOf, startOf)]));
   }, [rides, routes, visitById, clientById, explained]);
+}
+
+/** 選んだ〈スタッフ〉1人の乗り継ぎの道すじ（PRD D505）。全員を見ているとき・便の出ない人は undefined（直線で結ぶ） */
+export function useHopPaths(
+  d: PlanData,
+  hops: ReadonlyMap<string, readonly RideHop[]>,
+  focusStaff: string | null,
+): ((legKey: string, from: LatLng, to: LatLng) => HopPath | null) | undefined {
+  const own = focusStaff ? hops.get(focusStaff) : undefined;
+  const table = useRideTable(d.data);
+  const paths = useRidePaths(own !== undefined);
+  const find = useMemo(() => (table && paths ? hopPathFinder(table, paths) : null), [table, paths]);
+  return useMemo(() => {
+    if (!own || !find) return undefined;
+    return (key, from, to) => {
+      const hop = own.find((h) => h.key === key);
+      return hop ? find(from, to, hop.ride) : null;
+    };
+  }, [own, find]);
 }
 
 type OpenRide = Parameters<RidePress>[0];

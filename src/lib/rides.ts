@@ -152,6 +152,10 @@ export const rideCounts = (hops: readonly RideHop[]): { boards: number; late: nu
   late: hops.filter((h) => h.ride.late > 0).length,
 });
 
+/** 間に合う便の無い区間（〈スタッフ〉の順・訪問の順） */
+export const lateRides = (byStaff: ReadonlyMap<string, readonly RideHop[]>): { staffId: string; hop: RideHop }[] =>
+  [...byStaff].flatMap(([staffId, hops]) => hops.filter((h) => h.ride.late > 0).map((hop) => ({ staffId, hop })));
+
 /** 便の時刻の出どころ「京都市営バスの時刻表（2026-12-17公開）」（時刻表が2つ以上なら「と」でつなぐ） */
 export const rideSourceText = (transit: DemoData['transit']): string =>
   (transit?.feeds ?? [])

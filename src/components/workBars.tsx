@@ -54,8 +54,8 @@ export function SpanBar({ stat, range }: { stat: WorkStat; range: { start: numbe
   );
 }
 
-/** 横棒の上の押せる範囲（棒の高さいっぱいの透明な当たり）。domId は吹き出しの位置を合わせる要素の id */
-export type BarHit = Span & { key: string; domId: string; title: string };
+/** 横棒の上の押せる範囲（棒の高さいっぱいの透明な当たり）。late（間に合う便が無い）は赤い枠と「!」。domId は吹き出しの位置を合わせる要素の id */
+export type BarHit = Span & { key: string; domId: string; title: string; late: boolean };
 
 /**
  * 時間軸の上の区間の横棒（稼働の見込みの SpanBar と、日の画面の担当ごとの1日（PRD D84）で共通）。
@@ -116,7 +116,7 @@ export function PartsBar({
         <span
           key={`hit-${x.key}`}
           id={x.domId}
-          className="work-part bar-seg work-hit"
+          className={`work-part bar-seg work-hit${x.late ? ' is-late' : ''}`}
           style={at(x)}
           data-ride-key={x.key}
           title={x.title}

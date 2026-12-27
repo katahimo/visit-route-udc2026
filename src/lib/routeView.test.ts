@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeLegKey, NO_ROUTE_SEL, type RouteSelState, routeSelect, sameRouteSel } from './routeView';
+import { buildRouteMap, homeLegKey, NO_ROUTE_SEL, type RouteSelState, routeSelect, sameRouteSel } from './routeView';
 
 /** v1・v2 は s1、v3 は s2（集まり a）。集まり b では v1 は s2 */
 const owners: Record<string, Record<string, string>> = {
@@ -80,5 +80,55 @@ describe('routeSelect（地図で選んだものの遷移）', () => {
     expect(sameRouteSel(null, v('v1'))).toBe(false);
     expect(sameRouteSel(v('v1'), v('v1'))).toBe(true);
     expect(sameRouteSel(v('v1', 'b'), v('v1'))).toBe(false);
+  });
+});
+
+describe('buildRouteMap の道すじ（PRD D505）', () => {
+  const at = (n: number) => ({ lat: 35, lng: 135 + n / 100 });
+  const args = {
+    sets: [{ key: 'a', routes: { s1: ['v1', 'v2'] } }],
+    staffOrder: ['s1'],
+    staffById: new Map([['s1', { home: at(0) }]]),
+    visitById: new Map([
+      ['v1', { clientId: 'c1' }],
+      ['v2', { clientId: 'c2' }],
+    ]),
+    clientById: new Map([
+      ['c1', { displayName: 'あ', color: 0, place: at(1) }],
+      ['c2', { displayName: 'い', color: 0, place: at(2) }],
+    ]),
+    colorOfStaff: new Map([['s1', '#000']]),
+    focusStaff: 's1',
+    picked: null,
+    focusLeg: v('v2'),
+  } as unknown as Parameters<typeof buildRouteMap>[0];
+
+  it('道すじのある区間だけ道に沿い、ほかは直線で結ぶ', () => {
+    const stop = { ...at(1.5), name: '停留所' };
+    const m = buildRouteMap({
+      ...args,
+      pathOf: (key, from, to) =>
+        key === 'v2'
+          ? {
+              parts: [
+                { kind: 'walk', points: [from, stop] },
+                { kind: 'ride', points: [stop, to] },
+              ],
+              stops: [stop],
+            }
+          : null,
+    });
+    expect(m.stops).toEqual([{ ...stop, color: '#000', highlight: true }]);
+    expect(m.lines.map((l) => [l.points[0]!.lng, l.points.at(-1)!.lng, !!l.walk, !!l.highlight])).toEqual([
+      [135.01, 135.015, true, true],
+      [135.015, 135.02, false, true],
+      [135, 135.01, false, false],
+      [135.02, 135, false, false],
+    ]);
+  });
+  it('道すじが無ければ全部直線', () => {
+    const m = buildRouteMap(args);
+    expect(m.stops).toEqual([]);
+    expect(m.lines.at(-1)!.points).toHaveLength(4);
   });
 });

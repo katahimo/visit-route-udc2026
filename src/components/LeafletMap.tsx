@@ -2,14 +2,17 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
-import type { MapLine } from '../lib/routeView';
+import { RIDE_PATH_CREDIT } from '../lib/ridePaths';
+import type { MapLine, MapStop } from '../lib/routeView';
 import type { RouteMapProps } from './RouteMap';
+
+const NO_STOPS: MapStop[] = [];
 
 /**
  * 地図の本体（Leaflet）。別のチャンクに分けて、地図を出すときだけ読む（PRD D248。ADR-0039）。
  * 画面からは RouteMap（読み込み中の表示つき）を使う
  */
-export default function LeafletMap({ points, lines = [], height = 260, onPick }: RouteMapProps) {
+export default function LeafletMap({ points, lines = [], stops = NO_STOPS, height = 260, onPick }: RouteMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -53,7 +56,7 @@ export default function LeafletMap({ points, lines = [], height = 260, onPick }:
           color: line.color,
           weight: 7,
           opacity: 1,
-          dashArray: line.dashed ? '12 10' : undefined,
+          dashArray: line.walk ? '1 11' : line.dashed ? '12 10' : undefined,
         }).addTo(g);
         continue;
       }
@@ -61,10 +64,17 @@ export default function LeafletMap({ points, lines = [], height = 260, onPick }:
       L.polyline(latlngs, {
         color: line.color,
         weight: line.bold ? 7 : 4,
-        dashArray: line.dashed ? '8 8' : undefined,
+        dashArray: line.walk ? '1 8' : line.dashed ? '8 8' : undefined,
         opacity: hasHighlight ? 0.3 : line.bold ? 1 : 0.9,
       }).addTo(g);
     }
+    for (const s of stops) {
+      L.circleMarker([s.lat, s.lng], { radius: 6, color: s.color, weight: 3, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip(escapeHtml(s.name), { permanent: s.highlight, direction: 'right', offset: [8, 0] })
+        .addTo(g);
+    }
+    if (stops.length > 0) m.attributionControl.addAttribution(RIDE_PATH_CREDIT);
+    else m.attributionControl.removeAttribution(RIDE_PATH_CREDIT);
     for (const p of points) {
       const size = p.highlight ? 40 : 28;
       L.marker([p.lat, p.lng], {
@@ -83,7 +93,7 @@ export default function LeafletMap({ points, lines = [], height = 260, onPick }:
         maxZoom: 15,
         animate: false,
       });
-  }, [points, lines]);
+  }, [points, lines, stops]);
 
   return <div ref={el} className="map" style={{ height }} />;
 }

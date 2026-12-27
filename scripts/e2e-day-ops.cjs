@@ -107,6 +107,53 @@ async function ridePop(page) {
   check((await pop.count()) === 0, '「この人の1日の乗り継ぎを見る」で吹き出しを閉じる');
   await page.getByTestId('plan-rides').locator('.is-on[data-testid="ride-hop"]').waitFor();
   check((await pressed.getAttribute('data-staff')) === sid, 'カードに同じ人の1日が出て、押した区間に印が付く');
+  // 間に合う便が無い移動（ある日だけ）：帯・横棒の赤い印の数が合い、帯から吹き出しが出る
+  // その人に、間が5分しかない2件（離れた2人）を足して、間に合わない移動を作る
+  await page.evaluate(
+    ([key, staffId]) => {
+      const data = JSON.parse(localStorage.getItem(key));
+      const date = document.querySelector('.date-switch select').value;
+      const clients = data.clients.filter((c) => c.place.lat !== null).sort((a, b) => a.place.lat - b.place.lat);
+      const add = (id, clientId, at, durationMinutes) =>
+        data.visits.push({
+          id,
+          date,
+          clientId,
+          windowKind: 'fixed',
+          earliestStart: at,
+          latestStart: at,
+          start: at,
+          durationMinutes,
+          staffId,
+          cancelled: false,
+          note: '',
+        });
+      add('e2e-late-1', clients[0].id, '13:00', 30);
+      add('e2e-late-2', clients.at(-1).id, '13:35', 30);
+      localStorage.setItem(key, JSON.stringify(data));
+    },
+    [STORAGE_KEY, sid],
+  );
+  await page.reload();
+  await reveal(page, 'daylines');
+  await page.locator('.daylines-btn .work-hit').first().waitFor({ timeout: 30000 });
+  const late = page.getByTestId('ride-late-go');
+  const n = await late.count();
+  check(n > 0, '間に合う便が無い移動があると、帯が出る', n);
+  check((await page.locator('.daylines-btn .work-hit.is-late').count()) === n, '横棒の赤い印の数が帯の件数と同じ', n);
+  await late.first().click();
+  await pop.waitFor();
+  check(/分遅れます/.test(await pop.innerText()), '帯を押すと、遅れる移動の吹き出しが出る');
+  // 選んだ人の乗り継ぎの道すじ（PRD D505）。全員に戻すと直線だけになる
+  await page.keyboard.press('Escape');
+  const map = page.getByTestId('plan-map');
+  await map.scrollIntoViewIfNeeded();
+  await map.locator('.leaflet-tooltip').first().waitFor();
+  check((await map.locator('path[stroke-dasharray="1 8"]').count()) > 0, '選んだ人の地図に、徒歩の点線が出る');
+  check(/国土数値情報/.test(await map.innerText()), '道すじの出典が出る');
+  await map.getByRole('button', { name: '全員のルートを見る' }).click();
+  await settle(page, 300);
+  check((await page.getByTestId('ride-path-legend').count()) === 0, '全員の地図には道すじを出さない');
 }
 
 /** 初期データで日の予定（今日）を開く */

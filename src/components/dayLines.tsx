@@ -5,7 +5,7 @@
 import './dayLines.css';
 import { type MouseEvent, useId, useState } from 'react';
 import { type DayLine, dayLineText } from '../lib/dayLine';
-import { type RideHop, rideLegText, rideTimeText } from '../lib/rides';
+import { type RideHop, rideCounts, rideLegText, rideTimeText } from '../lib/rides';
 import { BarSwatch } from './loadBar';
 import { PersonInfo } from './PersonPopover';
 import { StaffMarkById } from './StaffMark';
@@ -37,6 +37,7 @@ const hitsOf = (hops: readonly RideHop[], shown: ReadonlySet<string | undefined>
       domId: `${idBase}-${h.key}`,
       start: h.ride.leave,
       end: h.ride.arrive - h.ride.late,
+      late: h.ride.late > 0,
       title: [rideTimeText(h.ride), ...h.ride.legs.map(rideLegText), '（押すと乗る便）'].join('\n'),
     }));
 
@@ -83,6 +84,8 @@ export function DayLines({
   if (lines.length === 0) return null;
   const len = Math.max(1, range.end - range.start);
   const hasBus = lines.some((x) => x.parts.some((p) => p.bus));
+  const lateOf = (sid: string) => rideCounts(ridesOf(sid) ?? []).late;
+  const hasLate = lines.some((x) => lateOf(x.staffId) > 0);
   const body = (
     <div className={`daylines-body${detailName ? ' has-info' : ''}`}>
       <div className="daylines-row daylines-head" aria-hidden="true">
@@ -100,7 +103,7 @@ export function DayLines({
         {lines.map((x) => {
           const rowId = `${idBase}-${x.staffId}`;
           const hits = hitsOf(ridesOf(x.staffId) ?? [], new Set(x.parts.map((p) => p.visitId)), rowId);
-          const text = `${nameOf(x.staffId)}さん：${dayLineText(x)}`;
+          const text = `${nameOf(x.staffId)}さん：${dayLineText(x)}${lateOf(x.staffId) > 0 ? `・間に合う便が無い移動 ${lateOf(x.staffId)}件` : ''}`;
           return (
             <li key={x.staffId} className="daylines-item">
               <button
@@ -145,6 +148,14 @@ export function DayLines({
           <span className="load-legend-item" data-testid="dayline-bus-legend">
             <BarSwatch level="st-bus" />
             乗車（移動の所を押すと、乗る便と時刻）
+          </span>
+        )}
+        {hasLate && (
+          <span className="load-legend-item" data-testid="dayline-late-legend">
+            <span className="load-swatch" aria-hidden="true">
+              <span className="bar-seg work-hit is-late" style={{ left: 0, right: 0 }} />
+            </span>
+            間に合う便が無い移動
           </span>
         )}
         <span>薄い灰は勤務外。押すとその{staffTerm}の列へ、訪問の所を押すとその訪問へ</span>

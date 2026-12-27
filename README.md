@@ -56,5 +56,6 @@ Cloudflare Workers（Worker 名 `visit-route-udc2026`。静的アセットだけ
 
 - 公共交通：GTFSデータリポジトリ（gtfs-data.jp）。デモの表は公共交通オープンデータセンター（ODPT）の京都市営バスの GTFS（公共交通オープンデータ基本ライセンス）から作った
 - 地下鉄の時刻表と駅の位置：「京都市営地下鉄時刻表」（京都市、CC BY 4.0）と「国土数値情報（鉄道データ）」（国土交通省、CC BY 4.0）。加工して使う（`scripts/data/kyoto-subway/README.md`）
+- 地図の乗り継ぎの道すじ：「国土数値情報（バス停留所データ・バスルートデータ・鉄道データ・道路データ）」（国土交通省、CC BY 4.0）を加工。作り方は `scripts/build-seed-ride-paths.ts`（ADR-0136）
 - 背景地図：国土地理院（地理院タイル）
 - 住所の検索：zipcloud（郵便番号）・国土地理院（住所検索）、道路の所要：OSRM（OpenStreetMap の道路データ）。どれも押したときだけ

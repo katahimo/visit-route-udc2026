@@ -224,6 +224,7 @@ function Leg({
         <button
           type="button"
           id={buttonId}
+          data-ride-leg={leg.parts && leg.kind !== 'toHome' ? leg.visitId : undefined}
           className={`tl-leg-btn leg-btn ${on ? 'is-on' : ''}`}
           aria-pressed={on}
           title={`${words}\n${leg.parts ? '乗る便を出し、地図でこの区間を強調する' : on ? '地図の区間の強調をやめる' : '地図でこの区間を強調する'}`}

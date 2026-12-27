@@ -4,6 +4,7 @@ import type { Problem } from '../contracts/problem';
 import { travelOf } from '../matching';
 import { colorOf, initialOf } from './colors';
 import { hasLocation, own, staffColor } from './common';
+import type { HopPath } from './ridePaths';
 
 /** 「最後の訪問先 → 自宅」の区間のキーの頭（区間のキーは訪問ID か `home:<staffId>`） */
 export const HOME_LEG = 'home:';
@@ -19,6 +20,8 @@ type LatLng = { lat: number; lng: number };
 
 /** 地図の点（components/RouteMap が描く）。highlight は選んだ訪問先（大きく・輪で囲み・前に出す） */
 export type MapPoint = { lat: number; lng: number; label: string; color: string; highlight?: boolean };
+/** 乗り降りする停留所の小さい点。名前は highlight（選んだ区間）なら出したまま、ほかは指す・押すと出す */
+export type MapStop = { lat: number; lng: number; name: string; color: string; highlight: boolean };
 /**
  * 地図の線（components/RouteMap が描く）。highlight は選んだ区間（太く・前に出す。dashed なら点線のまま）。区間があるときは、ほかの線を薄くする。
  * bold は目立たせたい区間（欠勤の振り直しで代行に入れた訪問へ来る区間など。ADR-0011）：太く描くだけで、ほかの線は薄くしない
@@ -29,11 +32,14 @@ export type MapLine = {
   dashed?: boolean;
   highlight?: boolean;
   bold?: boolean;
+  /** 停留所までの徒歩（細かい点線） */
+  walk?: boolean;
 };
 
 /**
  * 地図の点・線を作る。担当（staffOrder の順）ごと・集まりごとに、自宅 → 訪問先 → 自宅を結ぶ（線の色は担当の色）。
  * focusStaff があればその人だけ。picked の訪問先と、focusLeg の区間（と行き先の訪問先）を強調する。
+ * pathOf が道すじ（乗り継ぎの徒歩・乗車）を返す区間は、直線の代わりに道すじを描く。
  * 同じ訪問先の点は1つにまとめる。emphasize の訪問へ来る区間は太く描く（欠勤の振り直しの代行。ADR-0011）
  */
 export function buildRouteMap(args: {
@@ -47,13 +53,23 @@ export function buildRouteMap(args: {
   picked: RouteSel | null;
   focusLeg: RouteSel | null;
   emphasize?: ReadonlySet<string>;
-}): { points: MapPoint[]; lines: MapLine[] } {
+  pathOf?: (legKey: string, from: LatLng, to: LatLng) => HopPath | null;
+}): { points: MapPoint[]; lines: MapLine[]; stops: MapStop[] } {
   const { sets, staffOrder, staffById, visitById, clientById, colorOfStaff, focusStaff, picked, focusLeg } = args;
   const emphasize = args.emphasize ?? new Set<string>();
   const homes: MapPoint[] = [];
   /** 訪問ID → 点（同じ訪問は1つ） */
   const visitPts = new Map<string, MapPoint>();
   const lines: MapLine[] = [];
+  const stops: MapStop[] = [];
+  /** 道すじのある区間を描く（無ければ false） */
+  const drawPath = (key: string, from: LatLng, to: LatLng, line: Omit<MapLine, 'points'>): boolean => {
+    const path = args.pathOf?.(key, from, to);
+    if (!path) return false;
+    for (const part of path.parts) lines.push({ ...line, points: part.points, walk: part.kind === 'walk' });
+    for (const s of path.stops) stops.push({ ...s, color: line.color, highlight: line.highlight === true });
+    return true;
+  };
   const placeOf = (id: string): LatLng | null => {
     const c = clientById.get(visitById.get(id)?.clientId ?? '');
     return c && hasLocation(c.place) ? { lat: c.place.lat, lng: c.place.lng } : null;
@@ -78,7 +94,8 @@ export function buildRouteMap(args: {
       const ids = own(set.routes, sid) ?? [];
       if (ids.length === 0) continue;
       const legOn = focusLeg?.set === set.key ? focusLeg.id : null;
-      const path: LatLng[] = [];
+      /** 直線で結ぶ所（道すじで描いた区間で切れる） */
+      let path: LatLng[] = [];
       if (home) {
         path.push(home);
         if (!homeShown) homes.push({ ...home, label: '家', color });
@@ -89,8 +106,11 @@ export function buildRouteMap(args: {
         const at = placeOf(id);
         if (!at) continue;
         const prev = path[path.length - 1];
-        if (id === legOn && prev) lines.push({ points: [prev, at], color, dashed: set.dashed, highlight: true });
-        else if (emphasize.has(id) && prev) lines.push({ points: [prev, at], color, dashed: set.dashed, bold: true });
+        const mark = id === legOn ? { highlight: true } : emphasize.has(id) ? { bold: true } : null;
+        if (prev && drawPath(id, prev, at, { color, dashed: set.dashed, ...mark })) {
+          lines.push({ points: path, color, dashed: set.dashed });
+          path = [];
+        } else if (prev && mark) lines.push({ points: [prev, at], color, dashed: set.dashed, ...mark });
         path.push(at);
         const p = visitPoint(id, at);
         if ((picked?.id === id && picked.set === set.key) || id === legOn) p.highlight = true;
@@ -98,17 +118,19 @@ export function buildRouteMap(args: {
       }
       const last = path[path.length - 1];
       if (home && lastId && last) {
-        if (legOn === homeLegKey(sid)) {
-          lines.push({ points: [last, home], color, dashed: set.dashed, highlight: true });
+        const on = legOn === homeLegKey(sid);
+        const drawn = drawPath(homeLegKey(sid), last, home, { color, dashed: set.dashed, highlight: on });
+        if (on) {
+          if (!drawn) lines.push({ points: [last, home], color, dashed: set.dashed, highlight: true });
           const p = visitPts.get(lastId);
           if (p) p.highlight = true;
         }
-        path.push(home);
+        if (!drawn) path.push(home);
       }
       lines.push({ points: path, color, dashed: set.dashed });
     }
   }
-  return { points: [...homes, ...visitPts.values()], lines };
+  return { points: [...homes, ...visitPts.values()], lines: lines.filter((l) => l.points.length > 1), stops };
 }
 
 /**

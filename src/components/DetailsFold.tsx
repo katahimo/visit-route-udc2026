@@ -5,7 +5,7 @@ import './detailsFold.css';
 
 /**
  * 「詳しく ▾」（点数・理由・件数の内訳・凡例・進み具合を畳む入れ物。PRD D384・D393。ADR-0073・ADR-0074）。
- * はじめは閉じている。screen を渡すと（予定の月・週・日・空き状況）開け閉めを画面ごとに端末に覚え、読み直しても開いたまま。
+ * はじめは閉じている（日の予定だけ defaultOpen で開いて始める。ADR-0135）。screen を渡すと（予定の月・週・日・空き状況）開け閉めを画面ごとに端末に覚え、読み直しても開いたまま。
  * heading を渡すと（入）、閉じていても読めるよう見出しの1行に要点の数（点数・移動・未確定など。lib/detailsHeading）を出す。
  * 中身が無いときは呼ぶ側が出さない（lib/exceptionView の foldedParts で、いま中身がある項目を確かめてから置く）
  */
@@ -14,6 +14,7 @@ export function DetailsFold({
   testId = 'details-fold',
   forceOpen = false,
   screen,
+  defaultOpen = false,
   heading,
 }: {
   children: ReactNode;
@@ -22,13 +23,15 @@ export function DetailsFold({
   forceOpen?: boolean;
   /** 開け閉めを覚える画面（予定の月・週・日と空き状況。無ければ覚えず、閉じて始める） */
   screen?: DetailsScreen;
+  /** まだ開け閉めしていないときに開いて始める（screen があるときだけ効く） */
+  defaultOpen?: boolean;
   /** 見出しの1行の数（空なら出さない） */
   heading?: string;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const stored = useSyncExternalStore(navOpenMemory.subscribe, navOpenMemory.read, navOpenMemory.cached);
   const key = screen ? detailsOpenKey(screen) : null;
-  const remembered = key ? stored[key] === true : undefined;
+  const remembered = key ? (stored[key] ?? defaultOpen) : undefined;
   useEffect(() => {
     if (forceOpen && ref.current) ref.current.open = true;
   }, [forceOpen]);

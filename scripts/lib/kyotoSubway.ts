@@ -121,10 +121,14 @@ export function subwayFeed(sheets: ReadonlyMap<string, string>, stations: Readon
 
 const DIR = 'scripts/data/kyoto-subway';
 
+const read = (name: string) => readFileSync(`${DIR}/${name}`, 'utf8');
+
+/** 駅の名前（「駅」を付けない）→ 位置 */
+export const readSubwayStations = (): Readonly<Record<string, LatLng>> => JSON.parse(read('stations.json'));
+
 /** リポジトリに置いた CSV と駅の位置から読む */
 export function readKyotoSubway(): Subway {
-  const read = (name: string) => readFileSync(`${DIR}/${name}`, 'utf8');
-  return subwayFeed(new Map(SHEETS.map((s) => [s.file, read(s.file)])), JSON.parse(read('stations.json')));
+  return subwayFeed(new Map(SHEETS.map((s) => [s.file, read(s.file)])), readSubwayStations());
 }
 
 /** 2つのフィードを1つにまとめる（便・運行の ID は重ならない前提。版は base のもの） */

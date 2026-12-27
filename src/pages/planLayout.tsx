@@ -139,8 +139,9 @@ export function PlanDetails({ p }: { p: PlanCtx }) {
           dropped: d.cs.dropped,
           hard: d.cs.hardViolations.length,
         });
+  // 担当ごとの1日を最初から見せる（スマホは出さないので閉じて始める。ADR-0135）
   return (
-    <DetailsFold testId="day-details" screen="day" heading={heading}>
+    <DetailsFold testId="day-details" screen="day" defaultOpen={parts.includes('dayLines')} heading={heading}>
       {parts.includes('care') && (
         <CareBand count={d.careCount} parts={d.careParts} unassigned={d.unassigned.length} onGoNone={nav.goToNone} />
       )}
@@ -223,13 +224,22 @@ function PlanMapCard({ p }: { p: PlanCtx }) {
       >
         地図{focusStaff ? `：${d.staffName(focusStaff)}` : ''}
       </SectionTitle>
-      <RouteMap points={p.map.points} lines={p.map.lines} height={v.wideMap ? 600 : 420} />
+      <RouteMap points={p.map.points} lines={p.map.lines} stops={p.map.stops} height={v.wideMap ? 600 : 420} />
       <StaffLegend
         staffIds={d.columns.filter((sid) => (own(d.routes, sid)?.length ?? 0) > 0)}
         staffName={d.staffName}
         focusStaff={focusStaff}
         onFocus={sel.focusOn}
-        extra={<span className="nowrap legend-item">「家」＝自宅</span>}
+        extra={
+          <>
+            <span className="nowrap legend-item">「家」＝自宅</span>
+            {p.map.stops.length > 0 && (
+              <span className="legend-item" data-testid="ride-path-legend">
+                実線＝バス・地下鉄、点線＝徒歩、白い丸＝乗り降りする停留所。道すじは目安
+              </span>
+            )}
+          </>
+        }
       />
     </aside>
   );
@@ -298,6 +308,7 @@ export function PlanDocks({ p }: { p: PlanCtx }) {
         target={p.v.mapCardRef}
         points={p.map.points}
         lines={p.map.lines}
+        stops={p.map.stops}
         title={`地図${focusStaff ? `：${d.staffName(focusStaff)}` : ''}`}
       />
       {flow.info && (

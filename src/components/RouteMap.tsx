@@ -1,7 +1,7 @@
 import { Component, type ReactNode, Suspense } from 'react';
 import { isChunkLoadError } from '../lib/chunkLoad';
 import { reloadPage } from '../lib/reloadPage';
-import type { MapLine, MapPoint } from '../lib/routeView';
+import type { MapLine, MapPoint, MapStop } from '../lib/routeView';
 import { flushSave } from '../store';
 import { lazyComponent } from './lazyComponent';
 
@@ -13,6 +13,8 @@ import { lazyComponent } from './lazyComponent';
 export type RouteMapProps = {
   points: MapPoint[];
   lines?: MapLine[];
+  /** 乗り降りする停留所（あれば道すじの出典も出す） */
+  stops?: MapStop[];
   height?: number;
   /** 指定すると地図をクリックした位置を返す（位置の訂正用） */
   onPick?: (p: { lat: number; lng: number }) => void;

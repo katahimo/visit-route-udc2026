@@ -185,6 +185,7 @@
 | [0133](adr/0133-real-departures-for-demo.md) | 実際の便の時刻を、デモの地点の組だけ表にして持つ |
 | [0134](adr/0134-kyoto-subway-city-open-data.md) | 地下鉄の時刻表は京都市オープンデータの CSV（CC BY 4.0）から作る |
 | [0135](adr/0135-day-first-and-one-person-rides.md) | 起動は日の予定・乗り継ぎは選んだ1人と吹き出し |
+| [0136](adr/0136-ride-paths-on-map.md) | 選んだ1人の乗り継ぎを道に沿って地図に描く |
 
 ## 文書の保ち方
 

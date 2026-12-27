@@ -5,7 +5,7 @@ import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testk
 import { decodeRides, type RideTable } from '../transit/rides';
 import { dayMailRows } from './dayMail';
 import { MAILTO_LIMIT } from './mailto';
-import { chooseRide, dayRides, rideCounts, rideHops, rideSourceText } from './rides';
+import { chooseRide, dayRides, lateRides, rideCounts, rideHops, rideSourceText } from './rides';
 import { type LegSpan, withRides } from './timeline';
 
 const HOME = { lat: 35.0, lng: 135.7 };
@@ -123,6 +123,7 @@ describe('rideHops・rideCounts（画面に出す区間）', () => {
       ['home:s1', 'v3様', '自宅'],
     ]);
     expect(rideCounts(hops)).toEqual({ boards: 3, late: 1 });
+    expect(lateRides(new Map([['s1', hops]])).map((x) => [x.staffId, x.hop.key])).toEqual([['s1', 'v3']]);
   });
   it('開始の時刻が分からない訪問の区間は出さない。帰りが無ければ自宅までを足さない', () => {
     expect(rideHops('s1', ['v1'], { hops: [ride(0)], back: null }, nameOf, () => undefined)).toEqual([]);
