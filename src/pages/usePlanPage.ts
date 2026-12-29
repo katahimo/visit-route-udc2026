@@ -19,7 +19,7 @@ import { usePlanData } from './usePlanData';
 import { usePlanDrag } from './usePlanDrag';
 import { useCancelPanel, useConfirmDay, usePlanEdits, useWriteWith } from './usePlanEdits';
 import { colHeadOf, usePlanNav } from './usePlanNav';
-import { useDayRides, useHopPaths, useRideHops, useRidePop } from './usePlanRides';
+import { useDayRides, useHopPaths, useNoRideNote, useRideHops, useRidePop } from './usePlanRides';
 import { useDayRows, usePlanMap, useStaffLines } from './usePlanShown';
 import { usePlanView } from './usePlanView';
 import { reassignShown, useReassignFlow } from './useReassignFlow';
@@ -179,6 +179,7 @@ export function usePlanPage() {
   const rideHops = useRideHops(d, rides);
   const map = usePlanMap(d, sel, flow.marks, useHopPaths(d, rideHops, sel.focusStaff));
   const ridePop = useRidePop(rideHops, sel);
+  const rideNote = useNoRideNote(d, rides);
   return {
     date,
     setDate,
@@ -204,6 +205,7 @@ export function usePlanPage() {
     rides,
     rideHops,
     ridePop,
+    rideNote,
     staffLines,
   };
 }

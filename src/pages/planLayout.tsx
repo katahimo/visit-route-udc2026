@@ -17,6 +17,7 @@ import { dateText } from '../lib/dateText';
 import { dayHeading } from '../lib/detailsHeading';
 import { ADD_VISIT_LABEL, foldedParts } from '../lib/exceptionView';
 import { typeOf } from '../lib/patternText';
+import { hasStraightLine, STRAIGHT_LINE_NOTE } from '../lib/routeView';
 import { showContactedButton } from '../lib/settledView';
 import { ReassignBar } from './absenceParts';
 import { CancelVisitPanel } from './cancelVisitPanel';
@@ -109,6 +110,7 @@ function PlanDayLines({ p }: { p: PlanCtx }) {
       onPick={nav.goToStaff}
       ridesOf={(sid) => p.rideHops.get(sid)}
       onRide={p.ridePop.press}
+      note={p.rideNote}
       staffTerm={d.terms.staff}
       collapsed={v.narrowOrPrint}
       detailName={(sid) => d.staffById.get(sid)?.name ?? ''}
@@ -236,6 +238,11 @@ function PlanMapCard({ p }: { p: PlanCtx }) {
             {p.map.stops.length > 0 && (
               <span className="legend-item" data-testid="ride-path-legend">
                 実線＝バス・地下鉄、点線＝徒歩、白い丸＝乗り降りする停留所。道すじは目安
+              </span>
+            )}
+            {hasStraightLine(p.map.lines) && (
+              <span className="legend-item" data-testid="straight-line-note">
+                {STRAIGHT_LINE_NOTE}
               </span>
             )}
           </>

@@ -57,6 +57,7 @@ export function DayLines({
   onPick,
   ridesOf,
   onRide,
+  note,
   staffTerm,
   collapsed,
   detailName,
@@ -69,6 +70,8 @@ export function DayLines({
   /** 実際の便がある人の区間（無い人は undefined） */
   ridesOf: (staffId: string) => readonly RideHop[] | undefined;
   onRide: RidePress;
+  /** 乗る便を出せない日の文（出せる日は null） */
+  note: string | null;
   /** org.terms.staff */
   staffTerm: string;
   /** 狭い幅：畳んで出す（押すと開く） */
@@ -160,6 +163,11 @@ export function DayLines({
         )}
         <span>薄い灰は勤務外。押すとその{staffTerm}の列へ、訪問の所を押すとその訪問へ</span>
       </p>
+      {note && (
+        <p className="daylines-legend sub" data-testid="dayline-no-ride">
+          {note}
+        </p>
+      )}
     </div>
   );
   if (!collapsed)

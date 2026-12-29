@@ -90,7 +90,7 @@ export function DayMailPanel({
   const setIncludeKeys = keys ? keys.set : setOwnKeys;
   const limit = useMailLimit();
   /** 実際の便の表（読めるまでは平均の目安で文を作る。PRD D503） */
-  const rideTable = useRideTable(data);
+  const rideTable = useRideTable(data) ?? null;
   /**
    * 本文の担当の言い方：確定の欄（confirm）から送るメールは、送ると確定になるので「確定した担当」と書く（PRD D346。
    * 前日の日のメールで確定を知らせる、と週のメールに書くのと合わせる）

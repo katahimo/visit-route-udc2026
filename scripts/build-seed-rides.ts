@@ -55,20 +55,24 @@ async function main() {
 
   const dates = Array.from({ length: DAYS }, (_, i) => addDays(FROM_DATE, i));
   const kindOf = (date: string) => KINDS.findIndex((k) => servicesOn(feed, date).has(k.base));
-  // 正月（02001 の別の便の日）のように、いつもの便の一部が走らない日は、共通の便を減らさず表から外す
   const tripsOf = (id: string) => feed.trips.filter((t) => t.serviceId === id).length;
+  /** その日に走る運行（便の少ないものを除く） */
+  const mainOf = (date: string) => [...servicesOn(feed, date)].filter((id) => tripsOf(id) >= MIN_TRIPS);
   const services = KINDS.map((_, k) => {
-    const sets = dates.filter((d) => kindOf(d) === k).map((d) => servicesOn(feed, d));
-    return new Set(
-      sets
-        .flatMap((s) => [...s])
-        .filter((id) => sets.filter((s) => s.has(id)).length >= sets.length * 0.8 && tripsOf(id) >= MIN_TRIPS),
-    );
+    const sets = dates.filter((d) => kindOf(d) === k).map(mainOf);
+    return new Set(sets.flat().filter((id) => sets.filter((s) => s.includes(id)).length >= sets.length * 0.8));
   });
+  // 年末年始のように、いつもの便の一部が走らない日は、共通の便を減らさず、運行の組ごとに種類を足す（番号と系統・停留所の番号が変わらないよう後ろに足す）
+  const special = new Map<string, number>();
   const days = Object.fromEntries(
     dates.flatMap((d) => {
       const k = kindOf(d);
-      return k >= 0 && [...services[k]!].every((id) => servicesOn(feed, d).has(id)) ? [[d, k]] : [];
+      if (k < 0) return [];
+      const main = mainOf(d).sort();
+      if ([...services[k]!].every((id) => main.includes(id))) return [[d, k]];
+      const key = main.join('+');
+      if (!special.has(key)) special.set(key, services.push(new Set(main)) - 1);
+      return [[d, special.get(key)!]];
     }),
   );
 

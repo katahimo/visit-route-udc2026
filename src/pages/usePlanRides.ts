@@ -6,7 +6,7 @@ import type { useRouteSelection } from '../components/useRouteSelection';
 import type { LatLng } from '../contracts/documents';
 import { own } from '../lib/common';
 import { type HopPath, hopPathFinder } from '../lib/ridePaths';
-import { type DayRides, dayRides, type RideHop, rideHops } from '../lib/rides';
+import { type DayRides, dayRides, noRideText, type RideHop, rideHops } from '../lib/rides';
 import type { PlanData } from './usePlanData';
 import { PLAN_SET } from './usePlanNav';
 
@@ -30,6 +30,16 @@ export function useDayRides(date: string, d: PlanData): ReadonlyMap<string, DayR
     }
     return out;
   }, [table, data, date, routes, columns, explained, staffById, visitById, clientById]);
+}
+
+/** 乗る便を出せない日の文（PRD D506）。便の表を読んでいるあいだは出さない */
+export function useNoRideNote(d: PlanData, rides: ReadonlyMap<string, DayRides>): string | null {
+  const table = useRideTable(d.data);
+  if (table === undefined) return null;
+  const moving = d.columns.flatMap((sid) =>
+    (own(d.routes, sid)?.length ?? 0) > 0 ? (d.staffById.get(sid) ?? []) : [],
+  );
+  return noRideText(d.data, moving, rides.size > 0);
 }
 
 /** 〈スタッフ〉ごとの区間の一覧（列の順） */
