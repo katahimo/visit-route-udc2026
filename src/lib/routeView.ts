@@ -34,7 +34,13 @@ export type MapLine = {
   bold?: boolean;
   /** 停留所までの徒歩（細かい点線） */
   walk?: boolean;
+  /** 道すじに沿った線（無ければ、場所と場所を結んだ直線） */
+  along?: boolean;
 };
+
+/** 地図に直線があるときに添える文（PRD D506） */
+export const STRAIGHT_LINE_NOTE = '直線は回る順番を示す線で、実際の道すじではありません';
+export const hasStraightLine = (lines: readonly MapLine[]): boolean => lines.some((l) => !l.along);
 
 /**
  * 地図の点・線を作る。担当（staffOrder の順）ごと・集まりごとに、自宅 → 訪問先 → 自宅を結ぶ（線の色は担当の色）。
@@ -66,7 +72,8 @@ export function buildRouteMap(args: {
   const drawPath = (key: string, from: LatLng, to: LatLng, line: Omit<MapLine, 'points'>): boolean => {
     const path = args.pathOf?.(key, from, to);
     if (!path) return false;
-    for (const part of path.parts) lines.push({ ...line, points: part.points, walk: part.kind === 'walk' });
+    for (const part of path.parts)
+      lines.push({ ...line, points: part.points, walk: part.kind === 'walk', along: true });
     for (const s of path.stops) stops.push({ ...s, color: line.color, highlight: line.highlight === true });
     return true;
   };

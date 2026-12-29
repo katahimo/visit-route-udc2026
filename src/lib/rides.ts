@@ -156,6 +156,19 @@ export const rideCounts = (hops: readonly RideHop[]): { boards: number; late: nu
 export const lateRides = (byStaff: ReadonlyMap<string, readonly RideHop[]>): { staffId: string; hop: RideHop }[] =>
   [...byStaff].flatMap(([staffId, hops]) => hops.filter((h) => h.ride.late > 0).map((hop) => ({ staffId, hop })));
 
+/**
+ * 公共交通で回る人がいるのに、乗る便を1つも出せない日に添える文（便の表に無い日・違う版の時刻表。PRD D506）。
+ * 時刻表から作った所要が無いデータでは、もともと便を出さないので添えない
+ */
+export function noRideText(
+  data: Pick<DemoData, 'transit'>,
+  moving: readonly Pick<Staff, 'travelMode'>[],
+  hasRides: boolean,
+): string | null {
+  if (!data.transit || hasRides || !moving.some((s) => s.travelMode === 'TRANSIT')) return null;
+  return 'この日の乗る便は出せません。公共交通の移動は、時刻表から作った平均の所要（目安）です';
+}
+
 /** 便の時刻の出どころ「京都市営バスの時刻表（2026-12-17公開）」（時刻表が2つ以上なら「と」でつなぐ） */
 export const rideSourceText = (transit: DemoData['transit']): string =>
   (transit?.feeds ?? [])

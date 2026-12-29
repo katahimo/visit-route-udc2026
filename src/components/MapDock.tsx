@@ -1,7 +1,7 @@
 import { ArrowDownToLine, Map as MapIcon, Maximize2, X } from 'lucide-react';
 import { type RefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { scrollBehavior } from '../lib/motion';
-import type { MapLine, MapPoint, MapStop } from '../lib/routeView';
+import { hasStraightLine, type MapLine, type MapPoint, type MapStop, STRAIGHT_LINE_NOTE } from '../lib/routeView';
 import { mapDockOpenKey, navOpenMemory } from '../store';
 import { useFloatingEdge } from './floating';
 import { RouteMap } from './RouteMap';
@@ -99,6 +99,7 @@ export function MapDock({
         <Maximize2 size={12} aria-hidden="true" />
         カードを押すと、ここに強調して出ます
       </span>
+      {hasStraightLine(lines) && <span className="map-dock-note sub">{STRAIGHT_LINE_NOTE}</span>}
     </section>
   );
 }

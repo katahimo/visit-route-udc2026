@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import type { TransitTable } from '../contracts/documents';
 import { client, DATE, makeData, staff, visit } from '../matching/fixtures.testkit';
+import ridesKyoto from '../seed/ridesKyoto.json';
 import { decodeRides, type RideTable } from '../transit/rides';
 import { dayMailRows } from './dayMail';
 import { MAILTO_LIMIT } from './mailto';
-import { chooseRide, dayRides, lateRides, rideCounts, rideHops, rideSourceText } from './rides';
+import { chooseRide, dayRides, lateRides, noRideText, rideCounts, rideHops, rideSourceText } from './rides';
 import { type LegSpan, withRides } from './timeline';
 
 const HOME = { lat: 35.0, lng: 135.7 };
@@ -158,5 +159,26 @@ describe('画面と文', () => {
     expect(t).toContain('※便の時刻はバスの時刻表（2026-10-01公開）によるもの');
     expect(t).toContain('■帰り\n移動：青葉様を11:02に出発 → 11:33着');
     expect(text(null)).toContain('公共交通で約40分');
+  });
+});
+
+describe('noRideText', () => {
+  const bus = [{ travelMode: 'TRANSIT' as const }];
+  it('公共交通で回る人がいて、乗る便が1つも無い日だけ文を返す', () => {
+    expect(noRideText({ transit }, bus, false)).toContain('乗る便は出せません');
+    expect(noRideText({ transit }, bus, true)).toBeNull();
+    expect(noRideText({ transit }, [{ travelMode: 'WALK' }], false)).toBeNull();
+  });
+  it('時刻表から作った所要が無いデータでは返さない', () => {
+    expect(noRideText({}, bus, false)).toBeNull();
+  });
+});
+
+describe('デモの便の表', () => {
+  it('年末年始を含めて、2026年12月〜2027年3月のどの日にも種類がある', () => {
+    const { days, rides } = ridesKyoto as RideTable;
+    expect(Object.keys(days)).toHaveLength(121);
+    for (const d of ['2026-12-29', '2027-01-01', '2027-01-02', '2027-01-03'])
+      expect(rides[days[d]!]?.some((x) => x !== '')).toBe(true);
   });
 });
